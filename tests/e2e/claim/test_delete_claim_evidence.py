@@ -109,7 +109,7 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
         return files, sds
 
     @staticmethod
-    def _create_file(session, file_type, office_id, firm_code):
+    def _create_file(session, file_type, office_id, firm_code, linked=True):
         application = create_application_in_db(
             session,
             provider_overrides={"firm_code": firm_code, "office_id": office_id},
@@ -127,9 +127,11 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
             session,
             office_id=office_id,
             sds_file_name="stored-file-key",
-            claim_id=claim.claim_id if file_type != "cost_template" else None,
+            claim_id=(
+                claim.claim_id if linked and file_type != "cost_template" else None
+            ),
         )
-        if file_type == "cost_template":
+        if linked and file_type == "cost_template":
             session.add(
                 ClaimCostTemplate(
                     claim_id=claim.claim_id,
@@ -155,7 +157,9 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
         self, session, client, sds_files, file_type, file_office, token_offices
     ):
         set_token_office_codes(token_offices)
-        evidence = self._create_file(session, file_type, file_office, "0A123B")
+        evidence = self._create_file(
+            session, file_type, file_office, "0A123B", linked=False
+        )
         evidence_id = evidence.claim_evidence_id
         files, sds = sds_files
 
@@ -182,6 +186,31 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
     ):
         set_token_office_codes({"0U651L"})
         evidence = self._create_file(session, file_type, file_office, firm_code)
+        evidence_id = evidence.claim_evidence_id
+        existing_claim_id = evidence.claim_id
+        files, sds = sds_files
+        headers = {"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"}
+
+        unknown_response = client.delete(f"/claims/{uuid.uuid4()}", headers=headers)
+        response = client.delete(f"/claims/{evidence_id}", headers=headers)
+
+        assert response.status_code == unknown_response.status_code == 404
+        assert response.json() == unknown_response.json()
+        session.expire_all()
+        stored = session.get(ClaimEvidence, evidence_id)
+        assert stored is not None
+        assert stored.claim_id == existing_claim_id
+        assert files["stored-file-key"] == b"file bytes"
+        sds.delete_claim_evidence.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "file_type", ["poa_evidence", "final_bill_evidence", "cost_template"]
+    )
+    def test_404_does_not_delete_file_when_it_is_linked_to_a_submitted_claim(
+        self, session, client, sds_files, file_type
+    ):
+        set_token_office_codes({"0U651L"})
+        evidence = self._create_file(session, file_type, "0U651L", "0A123B")
         evidence_id = evidence.claim_evidence_id
         existing_claim_id = evidence.claim_id
         files, sds = sds_files

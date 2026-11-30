@@ -324,6 +324,7 @@ class TestGetCoronersLetterById:
             file_name="upload.pdf",
             office_id="1A234B",
         )
+        mock_session.exec.return_value.one.return_value = False
         adapter = ApplicationRepositoryAdapter(mock_session)
 
         result = adapter.get_coroners_letter_by_id(coroners_letter_id)
@@ -336,6 +337,37 @@ class TestGetCoronersLetterById:
             file_name="upload.pdf",
             office_id="1A234B",
         )
+
+    def test_returns_is_submitted_true_when_letter_is_linked_to_an_application(
+        self, session
+    ):
+        letter = CoronersLetterModel(
+            sds_file_name="sds-file.pdf", file_name="upload.pdf", office_id="0U651L"
+        )
+        session.add(letter)
+        session.commit()
+        create_application_in_db(session, coroners_letter_id=letter.coroners_letter_id)
+        adapter = ApplicationRepositoryAdapter(session)
+
+        result = adapter.get_coroners_letter_by_id(letter.coroners_letter_id)
+
+        assert result is not None
+        assert result.is_submitted is True
+
+    def test_returns_is_submitted_false_when_letter_is_not_linked_to_an_application(
+        self, session
+    ):
+        letter = CoronersLetterModel(
+            sds_file_name="sds-file.pdf", file_name="upload.pdf", office_id="0U651L"
+        )
+        session.add(letter)
+        session.commit()
+        adapter = ApplicationRepositoryAdapter(session)
+
+        result = adapter.get_coroners_letter_by_id(letter.coroners_letter_id)
+
+        assert result is not None
+        assert result.is_submitted is False
 
 
 class TestUpdateDecision:

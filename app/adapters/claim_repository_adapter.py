@@ -792,11 +792,19 @@ class ClaimRepositoryAdapter(
         claim_evidence_model = self.session.get(ClaimEvidenceModel, claim_evidence_id)
         if claim_evidence_model is None:
             return None
+        is_cost_template = self.session.exec(
+            select(
+                exists().where(
+                    ClaimCostTemplate.claim_cost_template_file_id == claim_evidence_id
+                )
+            )
+        ).one()
         return DomainClaimEvidence(
             sds_file_name=claim_evidence_model.sds_file_name,
             file_name=claim_evidence_model.file_name,
             office_id=claim_evidence_model.office_id,
             file_size=claim_evidence_model.file_size,
+            is_submitted=claim_evidence_model.claim_id is not None or is_cost_template,
         )
 
     def delete_claim_evidence_by_id(

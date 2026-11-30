@@ -31,8 +31,10 @@ class DeleteClaimEvidenceUseCase:
         claim_evidence = self.get_claim_evidence_port.get_claim_evidence_by_id(
             claim_evidence_id
         )
-        if claim_evidence is None or not is_office_authorised(
-            claim_evidence.office_id, user_office_codes
+        if (
+            claim_evidence is None
+            or not is_office_authorised(claim_evidence.office_id, user_office_codes)
+            or claim_evidence.is_submitted
         ):
             logger.error(
                 "Claim evidence delete failed",
