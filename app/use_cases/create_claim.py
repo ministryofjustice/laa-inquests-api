@@ -1,7 +1,7 @@
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.domain.application import ApplicationDomain
@@ -82,6 +82,7 @@ class CreateClaimCommand:
     financial_recovery_interest: Decimal | None = None
     paying_party: str | None = None
     number_of_counsel_instructed: NumberOfCounselInstructed | None = None
+    last_working_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +181,7 @@ class CreateClaimUseCase:
                 financial_recovery_interest=command.financial_recovery_interest,
                 paying_party=command.paying_party,
                 number_of_counsel_instructed=command.number_of_counsel_instructed,
+                last_working_date=command.last_working_date,
             )
             validated_claim.validate_total_claim_cost()
         except ClaimValidationError as e:

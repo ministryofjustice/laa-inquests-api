@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock, call
 
@@ -782,6 +782,36 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
         get_claims_port.get_claims_by_application_id.assert_called_once_with(
             application.application_id
         )
+
+    def test_execute_passes_last_working_date_to_create_claim_port(self):
+        command = _make_command({"last_working_date": date(2024, 6, 1)})
+        create_claim_port = MagicMock(spec=CreateClaimPort)
+        create_claim_port.create_claim.return_value = _make_created_claim()
+        use_case = _make_use_case(
+            create_claim_port=create_claim_port,
+            application_lookup_port=_make_application_lookup_port(),
+            get_claims_for_application_port=_make_get_claims_port(),
+        )
+
+        use_case.execute(command)
+
+        _, kwargs = create_claim_port.create_claim.call_args
+        assert kwargs["claim"].last_working_date == date(2024, 6, 1)
+
+    def test_execute_passes_no_last_working_date_when_not_provided(self):
+        command = _make_command()
+        create_claim_port = MagicMock(spec=CreateClaimPort)
+        create_claim_port.create_claim.return_value = _make_created_claim()
+        use_case = _make_use_case(
+            create_claim_port=create_claim_port,
+            application_lookup_port=_make_application_lookup_port(),
+            get_claims_for_application_port=_make_get_claims_port(),
+        )
+
+        use_case.execute(command)
+
+        _, kwargs = create_claim_port.create_claim.call_args
+        assert kwargs["claim"].last_working_date is None
 
 
 class TestNotifiesProviderAndRecordsSubmissionHistory:
