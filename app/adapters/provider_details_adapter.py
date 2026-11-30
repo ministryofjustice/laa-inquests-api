@@ -160,12 +160,13 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
 
             response.raise_for_status()
 
+            office = response.json()["office"]
             address = Address(
-                address_line_1=response.json()["office"]["addressLine1"],
-                address_line_2=response.json()["office"]["addressLine2"],
-                postcode=response.json()["office"]["postCode"],
-                town_or_city=response.json()["office"]["city"],
-                county=response.json()["office"]["county"],
+                address_line_1=office["addressLine1"],
+                address_line_2=office.get("addressLine2"),
+                postcode=office["postCode"],
+                town_or_city=office["city"],
+                county=office.get("county"),
             )
             logger.info(
                 "Provider office address lookup succeeded",

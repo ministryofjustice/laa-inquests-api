@@ -339,7 +339,7 @@ class ClientCreate(BaseModel):
     prev_application_reference: str | None = PydanticField(
         default=None, examples=["TBD"]
     )
-    correspondence_address_source: str = PydanticField(
+    correspondence_address_source: AddressSource = PydanticField(
         examples=["USE_SPECIFIED_ADDRESS"]
     )
     correspondence_address: AddressCreate | None = None
@@ -363,6 +363,24 @@ class ClientCreate(BaseModel):
         if not self.has_no_fixed_abode and self.home_address is None:
             raise ValueError(
                 "home_address is required when has_no_fixed_abode is false"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_correspondence_address_is_available(self) -> "ClientCreate":
+        if (
+            self.correspondence_address_source == AddressSource.USE_SPECIFIED_ADDRESS
+            and self.correspondence_address is None
+        ):
+            raise ValueError(
+                "correspondence_address is required when correspondence_address_source is USE_SPECIFIED_ADDRESS"
+            )
+        if (
+            self.correspondence_address_source == AddressSource.USE_CLIENT_HOME_ADDRESS
+            and self.home_address is None
+        ):
+            raise ValueError(
+                "home_address is required when correspondence_address_source is USE_CLIENT_HOME_ADDRESS"
             )
         return self
 

@@ -488,6 +488,62 @@ class TestCreateApplication:
 
         assert response.status_code == 422
 
+    def test_422_rejected_when_specified_address_source_has_no_correspondence_address(
+        self, client
+    ):
+        body = _make_request_body(
+            {"correspondenceAddressSource": "USE_SPECIFIED_ADDRESS"}
+        )
+        del body["client"]["correspondenceAddress"]
+
+        response = client.post(
+            "/applications",
+            json=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}",
+            },
+        )
+
+        assert response.status_code == 422
+
+    def test_422_rejected_when_home_address_source_and_client_has_no_fixed_abode(
+        self, client
+    ):
+        body = _make_request_body(
+            {
+                "correspondenceAddressSource": "USE_CLIENT_HOME_ADDRESS",
+                "hasNoFixedAbode": True,
+                "homeAddress": None,
+            }
+        )
+        del body["client"]["correspondenceAddress"]
+
+        response = client.post(
+            "/applications",
+            json=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}",
+            },
+        )
+
+        assert response.status_code == 422
+
+    def test_422_rejected_when_correspondence_address_source_is_unknown(self, client):
+        body = _make_request_body({"correspondenceAddressSource": "SOMEWHERE_ELSE"})
+
+        response = client.post(
+            "/applications",
+            json=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}",
+            },
+        )
+
+        assert response.status_code == 422
+
     @pytest.mark.parametrize("field", ["clientFirstName", "clientLastName"])
     @pytest.mark.parametrize("value", ["=cmd", "+1", "-1", "@SUM(A1)", " =cmd"])
     def test_422_rejected_when_client_name_starts_with_formula_trigger(

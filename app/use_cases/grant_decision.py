@@ -13,6 +13,7 @@ from app.use_cases.create_certificate_context import CreateCertificateContextUse
 from app.use_cases.exceptions import (
     ApplicationAssessmentConflictError,
     ApplicationNotFoundError,
+    ClientAddressNotAvailableError,
     GrantDecisionError,
 )
 from app.use_cases.send_grant_email import SendGrantEmailUseCase
@@ -78,6 +79,11 @@ class GrantDecisionUseCase:
                 )
             )
 
+            if certificate_context.client_address is None:
+                raise ClientAddressNotAvailableError(
+                    f"No correspondence address available for application {laa_reference}"
+                )
+
             self.send_grant_email_use_case.execute(
                 application, proceeding, certificate_context
             )
@@ -118,6 +124,17 @@ class GrantDecisionUseCase:
 
             self.application_decision_port.commit()
             self.create_history_event_port.commit()
+        except ClientAddressNotAvailableError:
+            logger.warning(
+                "Grant blocked: no correspondence address available",
+                extra=build_log_extra(
+                    event="grant_decision_blocked_no_client_address",
+                    laa_reference=application.laa_reference,
+                ),
+            )
+            self.application_decision_port.rollback()
+            self.create_history_event_port.rollback()
+            raise
         except Exception as exception:
             logger.exception(
                 "Failed to grant application",

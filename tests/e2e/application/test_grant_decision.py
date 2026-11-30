@@ -74,6 +74,29 @@ def test_404_grant_decision_application_not_found(client):
     assert response.status_code == 404
 
 
+def test_422_grant_decision_when_correspondence_address_is_not_available(
+    session, client
+):
+    application = create_application_in_db(
+        session,
+        client_overrides={"correspondence_address_source": "USE_SPECIFIED_ADDRESS"},
+    )
+    laa_reference = application.laa_reference
+
+    response = client.patch(
+        f"/applications/{laa_reference}/grant-decision",
+        json=_grant_decision_payload(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",
+        },
+    )
+
+    assert response.status_code == 422
+    session.expire_all()
+    assert application.proceeding.merits_decision == MeritsDecision.SUBMITTED
+
+
 def test_422_grant_decision_missing_certificate_start_date(client):
     response = client.patch(
         "/applications/1/grant-decision",

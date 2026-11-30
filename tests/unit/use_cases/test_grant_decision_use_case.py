@@ -15,6 +15,7 @@ from app.ports.update_decision_port import ApplicationDecisionPort
 from app.use_cases.exceptions import (
     ApplicationAssessmentConflictError,
     ApplicationNotFoundError,
+    ClientAddressNotAvailableError,
     GrantDecisionError,
 )
 from app.use_cases.grant_decision import GrantDecisionUseCase
@@ -297,3 +298,24 @@ def test_grant_decision_raises_ApplicationAssessmentConflictError_when_applicati
     create_history_event_port.rollback.assert_not_called()
     send_grant_email_use_case.execute.assert_not_called()
     send_grant_letter_use_case.execute.assert_not_called()
+
+
+def test_grant_decision_raises_client_address_not_available_before_sending_anything(
+    use_case,
+    update_decision_port,
+    create_certificate_context_use_case,
+    send_grant_email_use_case,
+    send_grant_letter_use_case,
+    create_history_event_port,
+    grant_request,
+):
+    create_certificate_context_use_case.prepare_context_for_display.return_value.client_address = None
+
+    with pytest.raises(ClientAddressNotAvailableError):
+        use_case.execute("1", grant_request)
+
+    send_grant_email_use_case.execute.assert_not_called()
+    send_grant_letter_use_case.execute.assert_not_called()
+    update_decision_port.commit.assert_not_called()
+    update_decision_port.rollback.assert_called_once()
+    create_history_event_port.rollback.assert_called_once()
