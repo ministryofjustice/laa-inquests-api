@@ -484,6 +484,7 @@ class ClaimByIdResponse(ClaimSummaryBase):
     financial_recovery_interest: Decimal | None = None
     paying_party: str | None = None
     number_of_counsel_instructed: NumberOfCounselInstructed | None = None
+    last_working_date: date | None = None
 
 
 class UploadClaimEvidenceResponse(BaseModel):

@@ -1,3 +1,4 @@
+from datetime import date
 import uuid
 from decimal import Decimal
 from unittest.mock import MagicMock
@@ -32,6 +33,7 @@ from app.use_cases.get_claim import GetClaimUseCase
 from tests.unit.factories import (
     create_base_application,
     create_base_application_proceeding,
+    create_base_claim,
     create_base_poa_claim,
     create_base_proceeding,
     create_base_provider,
@@ -135,6 +137,21 @@ class TestGetClaimBaseProperties:
         assert result.total_funds_remaining_after_claim == Decimal(
             SUBSTANTIVE_CERTIFICATE_AMOUNT
         )
+
+    def test_returns_last_working_date_when_returning_final_bill_claim(self):
+        use_case = _build_use_case(
+            claim=create_base_claim(
+                claim_id=1,
+                application_id=1,
+                claim_reference="INQC-0000-0001",
+                last_working_date=date(2024, 6, 1)
+            ),
+            application=_application(),
+        )
+
+        result = use_case.execute("1", "INQC-0000-0001", PROVIDER)
+
+        assert result.last_working_date == date(2024, 6, 1)
 
 
 class TestGetClaimDecision:
