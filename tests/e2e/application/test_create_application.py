@@ -19,6 +19,7 @@ from app.use_cases.exceptions import ProviderOfficeNotFoundError
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
+
 def _make_request_body(client_overrides=None):
     client = {
         "clientFirstName": "Test",
@@ -77,6 +78,7 @@ def valid_application_body(session):
     body = _make_request_body()
     body["coronersLetterId"] = str(letter.coroners_letter_id)
     return body
+
 
 PERSON_NAME_CLIENT_FIELDS = [
     "clientFirstName",
@@ -607,8 +609,11 @@ class TestCreateApplication:
             ("Jose\u0301", "Jos\u00e9"),
         ],
     )
-    def test_201_stores_names_trimmed_and_normalised(self, client, value, expected):
-        body = _make_request_body({"clientFirstName": value})
+    def test_201_stores_names_trimmed_and_normalised(
+        self, client, value, expected, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["clientFirstName"] = value
         body["deceased"]["deceasedFirstName"] = value
 
         response = client.post(
@@ -668,9 +673,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_accepts_person_and_organisation_recipient_names(
-        self, client, recipient_type, value
+        self, client, recipient_type, value, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         _set_recipient(body, recipient_type, value)
 
         response = client.post(
@@ -696,9 +701,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_stores_recipient_name_trimmed_and_normalised(
-        self, client, value, expected
+        self, client, value, expected, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         _set_recipient(body, "ORGANISATION", value)
 
         response = client.post(
@@ -738,14 +743,18 @@ class TestCreateApplication:
 
     @pytest.mark.parametrize("value", ["AA123456A", "ab 123456 c", "JG123456D", None])
     def test_201_accepts_a_valid_or_absent_national_insurance_number(
-        self, client, value
+        self, client, value, valid_application_body
     ):
-        body = _make_request_body({"nationalInsuranceNumber": value})
+        body = valid_application_body
+        body["client"]["nationalInsuranceNumber"] = value
 
         assert _post_application(client, body).status_code == 201
 
-    def test_201_stores_national_insurance_number_trimmed_and_as_typed(self, client):
-        body = _make_request_body({"nationalInsuranceNumber": " ab 123456 c\n"})
+    def test_201_stores_national_insurance_number_trimmed_and_as_typed(
+        self, client, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["nationalInsuranceNumber"] = " ab 123456 c\n"
 
         response = _post_application(client, body)
 
@@ -765,8 +774,10 @@ class TestCreateApplication:
 
     @pytest.mark.parametrize("address_key", ADDRESS_KEYS)
     @pytest.mark.parametrize("value", ["SW1A 1AA", "M11AE", "EC1A1BB"])
-    def test_201_accepts_valid_postcodes(self, client, address_key, value):
-        body = _make_request_body()
+    def test_201_accepts_valid_postcodes(
+        self, client, address_key, value, valid_application_body
+    ):
+        body = valid_application_body
         body["client"][address_key]["postcode"] = value
 
         assert _post_application(client, body).status_code == 201
@@ -776,9 +787,9 @@ class TestCreateApplication:
         ("value", "expected"), [("sw1a 1aa", "SW1A 1AA"), (" M1 1AE\n", "M1 1AE")]
     )
     def test_201_stores_postcode_trimmed_and_uppercased(
-        self, client, address_key, value, expected
+        self, client, address_key, value, expected, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["client"][address_key]["postcode"] = value
 
         response = _post_application(client, body)
@@ -797,13 +808,19 @@ class TestCreateApplication:
         assert _post_application(client, body).status_code == 422
 
     @pytest.mark.parametrize("value", ["INQ-ABC-DEF", "1234567/A", "A" * 35, "", None])
-    def test_201_accepts_previous_application_reference_or_none(self, client, value):
-        body = _make_request_body({"prevApplicationReference": value})
+    def test_201_accepts_previous_application_reference_or_none(
+        self, client, value, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["prevApplicationReference"] = value
 
         assert _post_application(client, body).status_code == 201
 
-    def test_201_stores_previous_application_reference_trimmed(self, client):
-        body = _make_request_body({"prevApplicationReference": " INQ-ABC-DEF\n"})
+    def test_201_stores_previous_application_reference_trimmed(
+        self, client, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["prevApplicationReference"] = " INQ-ABC-DEF\n"
 
         response = _post_application(client, body)
 
@@ -831,8 +848,11 @@ class TestCreateApplication:
         "value",
         ["USE_CLIENT_HOME_ADDRESS", "USE_PROVIDER_ADDRESS", "USE_SPECIFIED_ADDRESS"],
     )
-    def test_201_accepts_each_known_correspondence_address_source(self, client, value):
-        body = _make_request_body({"correspondenceAddressSource": value})
+    def test_201_accepts_each_known_correspondence_address_source(
+        self, client, value, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["correspondenceAddressSource"] = value
 
         response = _post_application(client, body)
 
@@ -850,8 +870,8 @@ class TestCreateApplication:
 
         assert _post_application(client, body).status_code == 422
 
-    def test_201_trims_provider_office_id(self, client):
-        body = _make_request_body()
+    def test_201_trims_provider_office_id(self, client, valid_application_body):
+        body = valid_application_body
         body["provider"]["officeId"] = " 0U651L\n"
 
         response = _post_application(client, body)
@@ -889,8 +909,10 @@ class TestCreateApplication:
             "first.last_firm.com#EXT#@tenant.onmicrosoft.com",
         ],
     )
-    def test_201_accepts_mailbox_style_provider_emails(self, client, value):
-        body = _make_request_body()
+    def test_201_accepts_mailbox_style_provider_emails(
+        self, client, value, valid_application_body
+    ):
+        body = valid_application_body
         body["provider"]["emailAddress"] = value
 
         response = _post_application(client, body)
@@ -898,8 +920,8 @@ class TestCreateApplication:
         assert response.status_code == 201
         assert response.json()["provider"]["emailAddress"] == value
 
-    def test_201_stores_provider_email_trimmed(self, client):
-        body = _make_request_body()
+    def test_201_stores_provider_email_trimmed(self, client, valid_application_body):
+        body = valid_application_body
         body["provider"]["emailAddress"] = " provider@example.com\n"
 
         response = _post_application(client, body)
@@ -929,9 +951,9 @@ class TestCreateApplication:
         ["Department for Transport", "Department of Health and Social Care"],
     )
     def test_201_accepts_the_known_public_bodies_in_the_test_database(
-        self, client, value
+        self, client, value, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["publicBodies"] = [{"publicBodyId": value}]
 
         assert _post_application(client, body).status_code == 201
@@ -1019,9 +1041,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_accepts_address_field_with_allowed_characters(
-        self, client, address_key, field, value
+        self, client, address_key, field, value, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["client"][address_key][field] = value
 
         response = client.post(
@@ -1046,9 +1068,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_stores_address_fields_trimmed_and_normalised(
-        self, client, address_key, field, value, expected
+        self, client, address_key, field, value, expected, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["client"][address_key][field] = value
 
         response = client.post(
@@ -1151,9 +1173,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_accepts_deceased_field_with_allowed_characters(
-        self, client, field, value
+        self, client, field, value, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["deceased"][field] = value
 
         response = client.post(
@@ -1171,9 +1193,9 @@ class TestCreateApplication:
         "field", ["coronersReference", "clientRelationshipToDeceased"]
     )
     def test_201_accepts_empty_string_when_no_coroners_reference_or_relationship(
-        self, client, field
+        self, client, field, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["deceased"][field] = ""
 
         response = client.post(
@@ -1197,8 +1219,10 @@ class TestCreateApplication:
         assert _post_application(client, body).status_code == 422
 
     @pytest.mark.parametrize("value", ["ab", "A" * 500])
-    def test_201_accepts_further_information_at_the_ui_limits(self, client, value):
-        body = _make_request_body()
+    def test_201_accepts_further_information_at_the_ui_limits(
+        self, client, value, valid_application_body
+    ):
+        body = valid_application_body
         body["deceased"]["furtherInformation"] = value
 
         assert _post_application(client, body).status_code == 201
@@ -1234,9 +1258,9 @@ class TestCreateApplication:
         ],
     )
     def test_201_accepts_further_information_with_quotes_semicolons_and_newlines(
-        self, client, value
+        self, client, value, valid_application_body
     ):
-        body = _make_request_body()
+        body = valid_application_body
         body["deceased"]["furtherInformation"] = value
 
         response = client.post(
