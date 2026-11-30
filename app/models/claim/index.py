@@ -89,6 +89,9 @@ class ClaimBase(SQLModel):
             nullable=True,
         ),
     )
+    last_working_date: date | None = Field(
+        default=None, sa_column=Column(Date, nullable=True)
+    )
 
 
 class Claim(ClaimBase, table=True):

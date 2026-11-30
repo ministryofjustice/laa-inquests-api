@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.domain.claim_error import ClaimErrorCode, ClaimValidationError
@@ -134,6 +134,7 @@ class Claim:
     financial_recovery_interest: Decimal | None = None
     paying_party: str | None = None
     number_of_counsel_instructed: NumberOfCounselInstructed | None = None
+    last_working_date: date | None = None
 
     def __post_init__(self) -> None:
         self._validate_claim_type_poa_combination()
