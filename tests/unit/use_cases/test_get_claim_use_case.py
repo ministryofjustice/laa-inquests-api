@@ -1,5 +1,5 @@
-from datetime import date
 import uuid
+from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -144,7 +144,7 @@ class TestGetClaimBaseProperties:
                 claim_id=1,
                 application_id=1,
                 claim_reference="INQC-0000-0001",
-                last_working_date=date(2024, 6, 1)
+                last_working_date=date(2024, 6, 1),
             ),
             application=_application(),
         )
@@ -152,6 +152,18 @@ class TestGetClaimBaseProperties:
         result = use_case.execute("1", "INQC-0000-0001", PROVIDER)
 
         assert result.last_working_date == date(2024, 6, 1)
+
+    def test_returns_none_for_last_working_date_when_last_working_date_is_unset(self):
+        use_case = _build_use_case(
+            claim=create_base_poa_claim(
+                claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
+            ),
+            application=_application(),
+        )
+
+        result = use_case.execute("1", "INQC-0000-0001", PROVIDER)
+
+        assert result.last_working_date is None
 
 
 class TestGetClaimDecision:

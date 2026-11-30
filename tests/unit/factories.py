@@ -247,7 +247,7 @@ def create_base_application(
 def create_base_claim(**overrides) -> Claim:
     """Create a base claim with optional field overrides."""
     defaults = {
-        "claim_type_id": "FINAL_BILL",
+        "claim_type_id": ClaimType.FINAL_BILL,
         "status_id": ClaimStatus.SUBMITTED,
         "submission_date": datetime(2026, 1, 1, tzinfo=UTC),
     }
