@@ -97,6 +97,7 @@ GRANT_DELAY = timedelta(hours=2)
 ONE_SECOND = timedelta(seconds=1)
 AUTO_APPROVAL_EMAIL_DELAY = timedelta(seconds=60)
 FINAL_BILL_ASSESSMENT_DELAY = timedelta(seconds=120)
+FINAL_BILL_LAST_WORKING_DATE_OFFSET = timedelta(days=14)
 
 BULK_REFERENCE_ATTEMPTS = 10
 BULK_FIRM_CODES = Config.SEED_DEV_FIRM_CODES or (SEED_FIRM_CODE,)
@@ -446,6 +447,9 @@ class _ClaimSeeder:
             financial_recovery_interest=Decimal("50.00"),
             paying_party="Test Paying Party",
             number_of_counsel_instructed=NumberOfCounselInstructed.TWO,
+            last_working_date=(
+                spec.submitted_at.date() - FINAL_BILL_LAST_WORKING_DATE_OFFSET
+            ),
             claimant_id=SEED_CLAIMANT_ID,
             claim_evidence=[self._evidence(spec)],
             claim_inquest_outcomes=[
