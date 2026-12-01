@@ -98,7 +98,9 @@ def main(
 
     with session_factory() as session:
         backfilled = backfill_last_working_date(
-            session, apply=args.apply, rng=rng or random.Random()
+            session,
+            apply=args.apply,
+            rng=rng or random.Random(),  # nosec B311
         )
 
     mode = "Updated" if args.apply else "Dry run: would update"
