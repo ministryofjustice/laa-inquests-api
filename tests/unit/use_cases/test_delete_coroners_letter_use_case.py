@@ -84,6 +84,28 @@ def test_execute_raises_not_found_when_office_id_not_in_user_office_codes():
     delete_coroners_letter_port.delete_coroners_letter_by_id.assert_not_called()
 
 
+def test_execute_raises_not_found_when_coroners_letter_already_submitted():
+    get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
+    get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
+        create_base_coroners_letter_domain(is_submitted=True)
+    )
+
+    delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)
+    sds_port = MagicMock(spec=SdsPort)
+
+    use_case = DeleteCoronersLetterUseCase(
+        get_coroners_letter_port=get_coroners_letter_port,
+        delete_coroners_letter_port=delete_coroners_letter_port,
+        sds_port=sds_port,
+    )
+
+    with pytest.raises(CoronersLetterNotFoundError):
+        use_case.execute(uuid.uuid4(), frozenset({"0U651L"}))
+
+    sds_port.delete_coroners_letter.assert_not_called()
+    delete_coroners_letter_port.delete_coroners_letter_by_id.assert_not_called()
+
+
 def test_execute_raises_delete_error_when_sds_delete_fails():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (

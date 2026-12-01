@@ -181,6 +181,50 @@ class TestDeleteCoronersLetterOfficeIdCheck:
         sds.delete_coroners_letter.assert_not_called()
 
 
+class TestDeleteCoronersLetterAlreadySubmitted:
+    @pytest.fixture
+    def sds_files(self, client):
+        files = {"stored-file-key": b"file bytes"}
+        sds = MagicMock()
+        sds.delete_coroners_letter.side_effect = lambda key: files.pop(key)
+        api.dependency_overrides[get_sds_port] = lambda: sds
+        return files, sds
+
+    def test_404_does_not_delete_letter_when_it_is_linked_to_a_submitted_application(
+        self, session, client, sds_files
+    ):
+        set_token_office_codes({"0U651L"})
+        letter = CoronersLetter(
+            sds_file_name="stored-file-key",
+            file_name="letter.pdf",
+            office_id="0U651L",
+        )
+        session.add(letter)
+        session.commit()
+        letter_id = letter.coroners_letter_id
+        create_application_in_db(
+            session,
+            provider_overrides={"firm_code": "0A123B", "office_id": "0U651L"},
+            coroners_letter_id=letter_id,
+        )
+        files, sds = sds_files
+        headers = {"Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}"}
+
+        unknown_response = client.delete(
+            f"/applications/coroners-letter/{uuid.uuid4()}", headers=headers
+        )
+        response = client.delete(
+            f"/applications/coroners-letter/{letter_id}", headers=headers
+        )
+
+        assert response.status_code == unknown_response.status_code == 404
+        assert response.json() == unknown_response.json()
+        session.expire_all()
+        assert session.get(CoronersLetter, letter_id) is not None
+        assert files["stored-file-key"] == b"file bytes"
+        sds.delete_coroners_letter.assert_not_called()
+
+
 def test_500_delete_coroners_letter_failure_does_not_send_sds_file_key_to_sentry(
     client, captured_sentry_events
 ):

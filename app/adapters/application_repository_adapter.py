@@ -324,10 +324,14 @@ class ApplicationRepositoryAdapter(
         )
         if coroners_letter_model is None:
             return None
+        is_submitted = self.session.exec(
+            select(exists().where(Application.coroners_letter_id == coroners_letter_id))
+        ).one()
         return CoronersLetter(
             sds_file_name=coroners_letter_model.sds_file_name,
             file_name=coroners_letter_model.file_name,
             office_id=coroners_letter_model.office_id,
+            is_submitted=is_submitted,
         )
 
     def delete_coroners_letter_by_id(

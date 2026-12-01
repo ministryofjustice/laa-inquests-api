@@ -31,8 +31,10 @@ class DeleteCoronersLetterUseCase:
         coroners_letter = self.get_coroners_letter_port.get_coroners_letter_by_id(
             coroners_letter_id
         )
-        if coroners_letter is None or not is_office_authorised(
-            coroners_letter.office_id, user_office_codes
+        if (
+            coroners_letter is None
+            or not is_office_authorised(coroners_letter.office_id, user_office_codes)
+            or coroners_letter.is_submitted
         ):
             logger.error(
                 "Coroners letter delete failed",
