@@ -1,5 +1,6 @@
 """Use case for building email personalisation data from Application objects."""
 
+from app.models.application.enums import AddressSource
 from app.models.application.index import Address, Application
 from app.models.gov_notify_templates.application_submit_personalisation import (
     NotifyApplicationSubmitTemplatePersonalisation,
@@ -41,6 +42,8 @@ def create_application_submission_email_personalisation(
 
     if client.correspondence_address:
         correspondence_address = format_address(client.correspondence_address)
+    elif client.correspondence_address_source == AddressSource.USE_PROVIDER_ADDRESS:
+        correspondence_address = "Same as office address"
     else:
         correspondence_address = "Same as home address"
 
