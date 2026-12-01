@@ -25,7 +25,7 @@ from datetime import datetime
 from typing import Sequence, Union
 
 from alembic import op
-from sqlalchemy.orm import Session, defer
+from sqlalchemy.orm import Session, defer, load_only
 
 from app.models.claim.index import Claim, ClaimDecision
 from app.models.history.enums import HistoryEventReference
@@ -104,7 +104,19 @@ def backfill_history_claim_references(session: Session) -> int:
 
     Returns the number of events updated.
     """
-    claims = session.query(Claim).all()
+    claims = (
+        session.query(Claim)
+        .options(
+            load_only(
+                Claim.claim_id,
+                Claim.application_id,
+                Claim.claim_type_id,
+                Claim.claim_reference,
+                Claim.submission_date,
+            )
+        )
+        .all()
+    )
     submitted_index = _build_submitted_index(claims)
     assessment_index = _build_assessment_index(
         claims, session.query(ClaimDecision).all()

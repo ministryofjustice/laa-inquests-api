@@ -1,6 +1,6 @@
 """Add last_working_date column to the claims table
 
-Revision ID: 57896f1f254f
+Revision ID: idds_1282_last_working_date
 Revises: idds_1256_evidence_office_id
 Create Date: 2026-11-30 14:25:49.930747
 
@@ -9,12 +9,11 @@ Create Date: 2026-11-30 14:25:49.930747
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "57896f1f254f"
+revision: str = "idds_1282_last_working_date"
 down_revision: str | None = "idds_1256_evidence_office_id"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
