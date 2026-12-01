@@ -9,7 +9,7 @@ from sqlmodel import Session, exists, select
 from app.config import Config
 from app.domain.application_backlog_report import ApplicationBacklogRecord
 from app.domain.coroners_letter import CoronersLetter
-from app.domain.name_matching import name_match_key
+from app.domain.name_matching import names_match
 from app.domain.reference_rules import ReferenceRules
 from app.logging_utils import build_log_extra
 from app.models.application.enums import MeritsDecision
@@ -487,10 +487,10 @@ class ApplicationRepositoryAdapter(
 
         new_deceased = application.deceased
 
-        # A name match is only one signal, so while the threshold is 2 or more a duplicate
-        # must also match on at least one of these. Finding those candidates in SQL keeps
-        # the name comparison, which SQL cannot do reliably, out of the query.
-        shares_a_non_name_signal = or_(
+        # A name match counts as only one match, so while the threshold is 2 or more a
+        # duplicate must also match on at least one of these. Finding those candidates in
+        # SQL keeps the name comparison, which SQL cannot do reliably, out of the query.
+        has_a_non_name_match = or_(
             Deceased.deceased_date_of_birth == new_deceased.deceased_date_of_birth,
             Deceased.deceased_date_of_death == new_deceased.deceased_date_of_death,
             (
@@ -513,32 +513,33 @@ class ApplicationRepositoryAdapter(
                     self.ELIGIBLE_DUPLICATE_STATUS
                 )
             )
-            .where(shares_a_non_name_signal)
+            .where(has_a_non_name_match)
             .order_by(Application.application_id)
         ).all()
 
         return [
             candidate_id
             for candidate_id, candidate in candidates
-            if self._duplicate_signal_count(new_deceased, candidate)
+            if self._count_matching_details(new_deceased, candidate)
             >= self.DUPLICATE_MATCH_THRESHOLD
         ]
 
     @staticmethod
-    def _duplicate_signal_count(new_deceased: Deceased, other: Deceased) -> int:
-        """How many of the four duplicate signals the two deceased records share."""
-        same_name = name_match_key(other.deceased_first_name) == name_match_key(
-            new_deceased.deceased_first_name
-        ) and name_match_key(other.deceased_last_name) == name_match_key(
-            new_deceased.deceased_last_name
-        )
+    def _count_matching_details(new_deceased: Deceased, other: Deceased) -> int:
+        """How many of the four matching details the two deceased records share.
+
+        The details are date of birth, date of death, coroner's reference and name.
+        """
+        has_name_match = names_match(
+            other.deceased_first_name, new_deceased.deceased_first_name
+        ) and names_match(other.deceased_last_name, new_deceased.deceased_last_name)
         return sum(
             [
                 other.deceased_date_of_birth == new_deceased.deceased_date_of_birth,
                 other.deceased_date_of_death == new_deceased.deceased_date_of_death,
                 new_deceased.coroners_reference != ""
                 and other.coroners_reference == new_deceased.coroners_reference,
-                same_name,
+                has_name_match,
             ]
         )
 

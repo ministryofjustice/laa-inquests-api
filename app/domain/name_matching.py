@@ -26,13 +26,14 @@ _TRANSLATION = str.maketrans(
 )
 
 
-def name_match_key(value: str) -> str:
-    """A key for comparing names that ignores case, accents and punctuation variants.
+def normalise_name(value: str) -> str:
+    """Normalise a name so it can be compared ignoring case, accents and punctuation.
 
-    Two names with the same key are treated as the same name when looking for duplicate
-    applications. The stored name is never changed. Case folding comes first so that
-    letters like "ß" and "İ" are handled, and marks are dropped after decomposing so
-    "é" typed as one character or as "e" plus an accent gives the same key.
+    Two names that normalise to the same string are treated as the same name when
+    looking for duplicate applications. The stored name is never changed. Case folding
+    comes first so that letters like "ß" and "İ" are handled, and marks are dropped
+    after decomposing so "é" typed as one character or as "e" plus an accent gives the
+    same result.
     """
     folded = value.casefold().translate(_TRANSLATION)
     decomposed = unicodedata.normalize("NFKD", folded)
@@ -40,3 +41,7 @@ def name_match_key(value: str) -> str:
         char for char in decomposed if not unicodedata.combining(char)
     )
     return " ".join(without_marks.split())
+
+
+def names_match(first: str, second: str) -> bool:
+    return normalise_name(first) == normalise_name(second)

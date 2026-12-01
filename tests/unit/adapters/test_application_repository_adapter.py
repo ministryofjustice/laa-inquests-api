@@ -931,10 +931,10 @@ class TestIdentifyDuplicateApplications:
         result = adapter.identify_duplicates(application.application_id)
         assert result == []
 
-    def test_the_threshold_needs_a_signal_other_than_the_name(self):
+    def test_the_threshold_needs_a_match_other_than_the_name(self):
         """identify_duplicates finds candidates on date of birth, date of death or
         coroner's reference first, which is only correct while a name match alone
-        (one signal) cannot reach the threshold."""
+        (one match) cannot reach the threshold."""
         assert ApplicationRepositoryAdapter.DUPLICATE_MATCH_THRESHOLD >= 2
 
     def test_a_name_match_on_its_own_is_not_a_duplicate(self, session):
@@ -966,7 +966,7 @@ class TestIdentifyDuplicateApplications:
         ],
         ids=lambda fields: "+".join(field.replace("deceased_", "") for field in fields),
     )
-    def test_any_two_signals_make_a_duplicate(self, session, matching):
+    def test_any_two_matches_make_a_duplicate(self, session, matching):
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
         deceased = application.deceased
@@ -1004,7 +1004,7 @@ class TestIdentifyDuplicateApplications:
             application.application_id
         )
 
-    def test_two_empty_coroners_references_are_not_a_matching_signal(self, session):
+    def test_two_empty_coroners_references_are_not_a_match(self, session):
         application = session.exec(select(Application)).first()
         application.deceased.coroners_reference = ""
         session.add(application.deceased)
@@ -1099,7 +1099,7 @@ class TestIdentifyDuplicateApplications:
             session
         ).identify_duplicates(application.application_id)
 
-    def test_a_name_that_matches_only_after_folding_accents_is_still_just_one_signal(
+    def test_a_name_that_matches_only_after_folding_accents_is_still_just_one_match(
         self, session
     ):
         application = session.exec(select(Application)).first()

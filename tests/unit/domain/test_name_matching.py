@@ -1,6 +1,6 @@
 import pytest
 
-from app.domain.name_matching import name_match_key
+from app.domain.name_matching import names_match, normalise_name
 
 
 @pytest.mark.parametrize(
@@ -22,7 +22,7 @@ from app.domain.name_matching import name_match_key
     ],
 )
 def test_names_that_differ_only_in_accents_case_or_letter_form_match(first, second):
-    assert name_match_key(first) == name_match_key(second)
+    assert names_match(first, second)
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_names_that_differ_only_in_accents_case_or_letter_form_match(first, seco
     ],
 )
 def test_apostrophes_hyphens_and_runs_of_whitespace_do_not_stop_a_match(first, second):
-    assert name_match_key(first) == name_match_key(second)
+    assert names_match(first, second)
 
 
 @pytest.mark.parametrize(
@@ -52,18 +52,18 @@ def test_apostrophes_hyphens_and_runs_of_whitespace_do_not_stop_a_match(first, s
     ],
 )
 def test_different_names_do_not_match(first, second):
-    assert name_match_key(first) != name_match_key(second)
+    assert not names_match(first, second)
 
 
-def test_the_key_is_lower_case_ascii_for_common_latin_names():
-    assert name_match_key("José García") == "jose garcia"
+def test_the_normalised_name_is_lower_case_ascii_for_common_latin_names():
+    assert normalise_name("José García") == "jose garcia"
 
 
 @pytest.mark.parametrize("value", ["José García", "O'Brien", "Straße", "  Mary-Jane "])
-def test_the_key_is_stable_when_applied_again(value):
-    assert name_match_key(name_match_key(value)) == name_match_key(value)
+def test_normalising_a_name_twice_gives_the_same_result(value):
+    assert normalise_name(normalise_name(value)) == normalise_name(value)
 
 
 @pytest.mark.parametrize("value", ["", " ", "\n\t"])
-def test_blank_names_have_an_empty_key(value):
-    assert name_match_key(value) == ""
+def test_blank_names_normalise_to_an_empty_string(value):
+    assert normalise_name(value) == ""
