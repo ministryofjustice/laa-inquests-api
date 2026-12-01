@@ -131,6 +131,21 @@ uvicorn app:api --reload
    ```
    This will error if your models and migrations are out of sync.
 
+### One-off scripts
+
+One-off data fixes live in `bin/one_off/`.
+
+#### Run Instructions
+
+Run instructions can be found in the docstring of each script. To run a script locally, run:
+```bash
+python bin/one_off/<script_name>.py
+
+To run it against a deployed environment, run the same command inside an API pod:
+```bash
+kubectl exec -it deploy/<api-deployment> -n <namespace> -- python bin/one_off/<script_name>.py
+```
+
 ---
 ## Docs
 Swagger API documentation can be found at the `/` or `/docs` endpoint.
@@ -271,9 +286,9 @@ Ignore everything under `reports` and `docs` directories for `baseline` hook as 
        rev: v1.0.0
        hooks:
          - id: baseline
-            exclude: |
-            ^reports/|
-            ^docs/
+           exclude: |
+             ^reports/|
+             ^docs/
 ```
 
 Or one can also create a file with list of exclusions.
