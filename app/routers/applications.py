@@ -128,6 +128,7 @@ from app.use_cases.exceptions import (
     ApplicationNotGrantedError,
     ClaimAssessmentConflictError,
     ClaimNotFoundError,
+    ClientAddressNotAvailableError,
     CoronersLetterDeleteError,
     CoronersLetterNotFoundError,
     CoronersLetterRetrievalError,
@@ -1129,6 +1130,11 @@ def grant_decision(
         raise HTTPException(status_code=404, detail="Application not found")
     except ApplicationAssessmentConflictError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except ClientAddressNotAvailableError:
+        raise HTTPException(
+            status_code=422,
+            detail="Client correspondence address is not available",
+        )
 
     return Response(status_code=204)
 

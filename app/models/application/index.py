@@ -379,6 +379,24 @@ class ClientCreate(BaseModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_correspondence_address_is_available(self) -> "ClientCreate":
+        if (
+            self.correspondence_address_source == AddressSource.USE_SPECIFIED_ADDRESS
+            and self.correspondence_address is None
+        ):
+            raise ValueError(
+                "correspondence_address is required when correspondence_address_source is USE_SPECIFIED_ADDRESS"
+            )
+        if (
+            self.correspondence_address_source == AddressSource.USE_CLIENT_HOME_ADDRESS
+            and self.home_address is None
+        ):
+            raise ValueError(
+                "home_address is required when correspondence_address_source is USE_CLIENT_HOME_ADDRESS"
+            )
+        return self
+
 
 class DeceasedCreate(BaseModel):
     model_config = ConfigDict(

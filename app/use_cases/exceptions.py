@@ -138,6 +138,10 @@ class GrantDecisionError(Exception):
     pass
 
 
+class ClientAddressNotAvailableError(Exception):
+    pass
+
+
 class RefuseDecisionError(Exception):
     pass
 

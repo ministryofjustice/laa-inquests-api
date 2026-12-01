@@ -131,6 +131,18 @@ def test_create_application_submission_email_personalisation_handles_optional_fi
     assert result.deceased_has_other_related_applications == "No"
 
 
+def test_create_application_submission_email_personalisation_describes_provider_address_source():
+    client = create_base_client(
+        correspondence_address_source=AddressSource.USE_PROVIDER_ADDRESS,
+        correspondence_address=None,
+    )
+    application = create_base_application(client=client)
+
+    result = create_application_submission_email_personalisation(application)
+
+    assert result.correspondence_address == "Same as office address"
+
+
 def test_create_application_submission_email_personalisation_formats_address_correctly():
     """
     Test that addresses are formatted correctly with line breaks.

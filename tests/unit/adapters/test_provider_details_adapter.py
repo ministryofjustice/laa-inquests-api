@@ -201,6 +201,23 @@ def test_get_office_address_returns_full_address_from_successful_api_response(ad
     assert result.postcode == "AB12 3CD"
 
 
+def test_get_office_address_tolerates_missing_optional_address_fields(adapter):
+    mock_response = MagicMock()
+    mock_response.json.return_value = {
+        "office": {
+            "addressLine1": "123 Main St",
+            "city": "London",
+            "postCode": "AB12 3CD",
+        }
+    }
+
+    with patch("httpx.get", return_value=mock_response):
+        result = adapter.get_office_address("OFFICE123")
+
+    assert result.address_line_2 is None
+    assert result.county is None
+
+
 def test_get_office_address_raises_provider_details_retrieval_error_when_request_raises_exception(
     adapter,
 ):
