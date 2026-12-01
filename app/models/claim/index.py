@@ -295,6 +295,9 @@ class ClaimCreate(BaseModel):
     number_of_counsel_instructed: NumberOfCounselInstructed | None = PydanticField(
         default=None, examples=["2"]
     )
+    last_working_date: date | None = PydanticField(
+        default=None, examples=[date(2024, 6, 1)]
+    )
 
     @field_validator("inquest_outcomes", mode="before")
     @classmethod

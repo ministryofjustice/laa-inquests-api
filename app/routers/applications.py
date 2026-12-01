@@ -713,6 +713,7 @@ def create_claim(
             financial_recovery_interest=request.financial_recovery_interest,
             paying_party=request.paying_party,
             number_of_counsel_instructed=request.number_of_counsel_instructed,
+            last_working_date=request.last_working_date,
         )
         result = use_case.execute(command)
         response = ClaimResponse(claim_reference=result.claim.claim_reference)

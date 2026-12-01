@@ -75,6 +75,7 @@ def _make_command(overrides=None) -> CreateClaimCommand:
         "vat_zero_total": None,
         "claimant_id": "claimant-123@provider.co.uk",
         "claim_evidence_ids": [uuid.uuid4()],
+        "last_working_date": None,
     }
     if overrides is not None:
         payload.update(overrides)
