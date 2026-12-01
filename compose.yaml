@@ -18,6 +18,7 @@ x-app_db_env: &app_db_env
   DB_NAME: *db_name
   DB_HOST: *db_host
   DB_PORT: *db_port
+  DB_SSLMODE: prefer
 
 services:
   db:
