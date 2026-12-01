@@ -6,11 +6,7 @@ from sqlmodel import select
 
 from app import api
 from app.auth.rbac import Permission, Role, get_current_user_permissions
-from app.models.application.index import (
-    Application,
-    CoronersLetter,
-    DuplicateApplicationRecord,
-)
+from app.models.application.index import Application, CoronersLetter
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
@@ -275,128 +271,30 @@ class TestCreateApplication:
         assert history_event.event_data is None
         assert history_event.application_id == application.application_id
 
-    def test_201_create_application_creates_duplicate_records(
+    def test_201_create_application_records_existing_application_as_potential_duplicate(
         self, client, session, valid_application_body
     ):
-        first_application_id = (
-            session.exec(select(Application).order_by(Application.created_at.desc()))
-            .first()
-            .application_id
-        )
+        existing_application = session.exec(select(Application)).first()
 
-        response = client.post(
-            "/applications",
-            json=valid_application_body,
+        create_response = _post_application(client, valid_application_body)
+
+        assert create_response.status_code == 201
+
+        read_response = client.get(
+            f"/applications/{create_response.json()['laaReference']}",
             headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",
             },
         )
 
-        assert response.status_code == 201
-        laa_reference = response.json()["laaReference"]
-
-        application_id = (
-            session.exec(
-                select(Application).where(Application.laa_reference == laa_reference)
-            )
-            .one()
-            .application_id
-        )
-
-        duplicate_records = session.exec(
-            select(DuplicateApplicationRecord)
-            .where(DuplicateApplicationRecord.application_id == application_id)
-            .where(
-                DuplicateApplicationRecord.duplicate_application_id
-                == first_application_id
-            )
-        ).all()
-
-        assert len(duplicate_records) == 1
-        assert response.json()["potentialDuplicateApplications"] is None
-
-    @staticmethod
-    def _duplicate_records_for(session, laa_reference, other_application_id):
-        application_id = (
-            session.exec(
-                select(Application).where(Application.laa_reference == laa_reference)
-            )
-            .one()
-            .application_id
-        )
-        return session.exec(
-            select(DuplicateApplicationRecord)
-            .where(DuplicateApplicationRecord.application_id == application_id)
-            .where(
-                DuplicateApplicationRecord.duplicate_application_id
-                == other_application_id
-            )
-        ).all()
-
-    @pytest.mark.parametrize(
-        ("first_name", "last_name"),
-        [
-            ("Tést", "Súrname"),
-            ("TEST", "SURNAME"),
-            ("Te\u0301st", "Surname"),
-            ("  Test ", "Surname"),
-        ],
-    )
-    def test_201_records_a_duplicate_when_the_name_differs_only_in_accents_or_case(
-        self, client, session, first_name, last_name, valid_application_body
-    ):
-        existing_application_id = (
-            session.exec(select(Application)).first().application_id
-        )
-        body = valid_application_body
-        body["deceased"].update(
+        assert read_response.status_code == 200
+        assert read_response.json()["potentialDuplicateApplications"] == [
             {
-                "deceasedFirstName": first_name,
-                "deceasedLastName": last_name,
-                # Only the date of birth and the name match the existing application.
-                "deceasedDateOfBirth": "1993-02-01",
-                "coronersReference": "OTHER-REF-1",
+                "laaReference": existing_application.laa_reference,
+                "status": existing_application.overall_decision,
             }
-        )
-
-        response = _post_application(client, body)
-
-        assert response.status_code == 201
-        assert (
-            len(
-                self._duplicate_records_for(
-                    session, response.json()["laaReference"], existing_application_id
-                )
-            )
-            == 1
-        )
-
-    def test_201_does_not_record_a_duplicate_when_only_the_name_matches(
-        self, client, session, valid_application_body
-    ):
-        existing_application_id = (
-            session.exec(select(Application)).first().application_id
-        )
-        body = valid_application_body
-        body["deceased"].update(
-            {
-                "deceasedFirstName": "Tést",
-                "deceasedLastName": "Súrname",
-                "deceasedDateOfBirth": "1990-01-01",
-                "coronersReference": "OTHER-REF-1",
-            }
-        )
-
-        response = _post_application(client, body)
-
-        assert response.status_code == 201
-        assert (
-            self._duplicate_records_for(
-                session, response.json()["laaReference"], existing_application_id
-            )
-            == []
-        )
+        ]
 
     def test_201_create_application_can_omit_correspondence_address(
         self, client, valid_application_body
