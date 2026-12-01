@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import MagicMock, call
 
@@ -856,6 +856,22 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
             use_case.execute(command)
 
         assert exc_info.value.code == ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED
+        create_claim_port.create_claim.assert_not_called()
+
+    def test_execute_raises_when_last_working_date_is_in_the_future(self):
+        tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+        command = _make_command(_final_bill_overrides({"last_working_date": tomorrow}))
+        create_claim_port = MagicMock(spec=CreateClaimPort)
+        use_case = _make_use_case(
+            create_claim_port=create_claim_port,
+            application_lookup_port=_make_application_lookup_port(),
+            get_claims_for_application_port=_make_get_claims_port(),
+        )
+
+        with pytest.raises(InvalidClaimError) as exc_info:
+            use_case.execute(command)
+
+        assert exc_info.value.code == ClaimErrorCode.LAST_WORKING_DATE_IN_FUTURE
         create_claim_port.create_claim.assert_not_called()
 
 

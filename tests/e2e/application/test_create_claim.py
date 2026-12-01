@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -560,6 +560,31 @@ class TestCreateClaimFundsAndPersistence:
 
         assert response.status_code == 422
         assert response.json()["detail"]["errorCode"] == "COUNSEL_DETAILS_NOT_ALLOWED"
+
+    def test_422_create_final_bill_with_future_last_working_date(self, session, client):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+        tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body({"lastWorkingDate": tomorrow.isoformat()}),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["errorCode"] == "LAST_WORKING_DATE_IN_FUTURE"
+
+    def test_201_create_final_bill_with_last_working_date_today(self, session, client):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+        today = datetime.now(UTC).date().isoformat()
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body({"lastWorkingDate": today}),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 201
 
     def test_201_create_claim_without_optional_fields(self, session, client):
         laa_reference = session.exec(select(Application)).first().laa_reference

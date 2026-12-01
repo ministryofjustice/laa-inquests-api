@@ -712,6 +712,17 @@ class TestValidatesFinalBillAndCounselDetails:
             )
         assert exc_info.value.code == ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED
 
+    def test_raises_when_last_working_date_is_in_the_future(self):
+        tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+        with pytest.raises(ClaimValidationError) as exc_info:
+            _final_bill_claim({"last_working_date": tomorrow})
+        assert exc_info.value.code == ClaimErrorCode.LAST_WORKING_DATE_IN_FUTURE
+
+    def test_valid_when_last_working_date_is_today(self):
+        today = datetime.now(UTC).date()
+        claim = _final_bill_claim({"last_working_date": today})
+        assert claim.last_working_date == today
+
 
 class TestValidatesFinalAndNilBillTotals:
     def test_raises_when_final_bill_has_net_total(self):

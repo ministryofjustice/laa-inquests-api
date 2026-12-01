@@ -15,6 +15,7 @@ from app.domain.constants.claim_messages import (
     FINAL_BILL_DETAILS_NOT_ALLOWED_MESSAGE,
     FINAL_BILL_GROSS_MUST_BE_POSITIVE_MESSAGE,
     INQUEST_OUTCOMES_NOT_ALLOWED_MESSAGE,
+    LAST_WORKING_DATE_IN_FUTURE_MESSAGE,
     MISSING_COST_TEMPLATE_FILE_MESSAGE,
     MISSING_COUNSEL_DETAILS_MESSAGE,
     MISSING_FINAL_BILL_DETAILS_MESSAGE,
@@ -467,6 +468,15 @@ class Claim:
             raise ClaimValidationError(
                 ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED,
                 COUNSEL_DETAILS_NOT_ALLOWED_MESSAGE,
+            )
+
+        if (
+            self.last_working_date is not None
+            and self.last_working_date > datetime.now(UTC).date()
+        ):
+            raise ClaimValidationError(
+                ClaimErrorCode.LAST_WORKING_DATE_IN_FUTURE,
+                LAST_WORKING_DATE_IN_FUTURE_MESSAGE,
             )
 
     def _validate_profit_cost(self) -> None:
