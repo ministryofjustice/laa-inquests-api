@@ -448,6 +448,7 @@ class Claim:
         counsel_detail_values = (
             self.has_counsel_been_paid,
             self.number_of_counsel_instructed,
+            self.last_working_date,
         )
         has_any_counsel_detail = any(
             value is not None for value in counsel_detail_values

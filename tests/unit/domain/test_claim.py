@@ -19,6 +19,8 @@ from app.models.claim.enums import (
     POAType,
 )
 
+LAST_WORKING_DATE = date(2026, 6, 1)
+
 
 def test_resolve_claim_total_prefers_gross_when_both_present():
     assert resolve_claim_total(Decimal("1320.00"), Decimal("120.00")) == Decimal(
@@ -330,6 +332,7 @@ def test_no_validation_when_poa_type_is_none():
         financial_recovery_interest=Decimal("50.00"),
         paying_party="Test Council",
         number_of_counsel_instructed=NumberOfCounselInstructed.TWO,
+        last_working_date=LAST_WORKING_DATE,
     )
     claim.validate_total_claim_cost()
 
@@ -589,6 +592,7 @@ def test_valid_final_bill_with_final_bill_details():
         financial_recovery_interest=Decimal("50.00"),
         paying_party="Test Council",
         number_of_counsel_instructed=NumberOfCounselInstructed.TWO,
+        last_working_date=LAST_WORKING_DATE,
     )
     claim.validate_total_claim_cost()
 
@@ -612,6 +616,7 @@ def _final_bill_claim(overrides: dict | None = None) -> Claim:
         "financial_recovery_interest": Decimal("50.00"),
         "paying_party": "Test Council",
         "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+        "last_working_date": LAST_WORKING_DATE,
     }
     if overrides is not None:
         kwargs.update(overrides)
@@ -637,6 +642,31 @@ def _nil_bill_claim(overrides: dict | None = None) -> Claim:
     if overrides is not None:
         kwargs.update(overrides)
     return Claim(**kwargs)
+
+
+def test_raises_when_final_bill_missing_last_working_date():
+    with pytest.raises(ClaimValidationError) as exc_info:
+        _final_bill_claim({"last_working_date": None})
+    assert exc_info.value.code == ClaimErrorCode.MISSING_COUNSEL_DETAILS
+
+
+def test_raises_when_nil_bill_has_last_working_date():
+    with pytest.raises(ClaimValidationError) as exc_info:
+        _nil_bill_claim({"last_working_date": LAST_WORKING_DATE})
+    assert exc_info.value.code == ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED
+
+
+def test_raises_when_payment_on_account_has_last_working_date():
+    with pytest.raises(ClaimValidationError) as exc_info:
+        Claim(
+            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+            poa_type=POAType.PROFIT_COST,
+            net=Decimal("100.00"),
+            gross=Decimal("120.00"),
+            vat_zero_total=None,
+            last_working_date=LAST_WORKING_DATE,
+        )
+    assert exc_info.value.code == ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED
 
 
 def test_raises_when_final_bill_has_net_total():
@@ -1431,6 +1461,7 @@ def test_is_not_eligible_for_auto_approval_when_claim_is_not_payment_on_account(
         financial_recovery_interest=Decimal("50.00"),
         paying_party="Test Council",
         number_of_counsel_instructed=NumberOfCounselInstructed.TWO,
+        last_working_date=LAST_WORKING_DATE,
     )
     application = _make_application_with_certificate(start=None)
     application.status = "LIVE"

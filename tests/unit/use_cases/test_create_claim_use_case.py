@@ -82,6 +82,32 @@ def _make_command(overrides=None) -> CreateClaimCommand:
     return CreateClaimCommand(**payload)
 
 
+def _final_bill_overrides(overrides=None) -> dict:
+    payload = {
+        "claim_type": ClaimType.FINAL_BILL,
+        "poa_type": None,
+        "net": None,
+        "gross": Decimal("100.00"),
+        "vat_zero_total": None,
+        "inquest_outcomes": [InquestOutcomeCode.NATURAL_CAUSES],
+        "cost_template_file_id": uuid.uuid4(),
+        "cost_template_file_name": "costs.xlsx",
+        "has_counsel_been_paid": True,
+        "has_alternative_funding": False,
+        "has_recovery_costs_awarded": True,
+        "financial_recovery_previous_pre_certificate_costs": Decimal("100.00"),
+        "financial_recovery_cost": Decimal("200.00"),
+        "financial_recovery_damages": Decimal("300.00"),
+        "financial_recovery_interest": Decimal("50.00"),
+        "paying_party": "Test Council",
+        "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+        "last_working_date": date(2024, 6, 1),
+    }
+    if overrides is not None:
+        payload.update(overrides)
+    return payload
+
+
 def _make_created_claim() -> Claim:
     return Claim(
         claim_id=1,
@@ -506,6 +532,7 @@ class TestRejectsClaimWithMissingEvidenceOrInvalidCosts:
                 "financial_recovery_interest": Decimal("50.00"),
                 "paying_party": "Test Council",
                 "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+                "last_working_date": date(2024, 6, 1),
             }
         )
         port = MagicMock(spec=CreateClaimPort)
@@ -622,6 +649,7 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
                 "financial_recovery_interest": Decimal("50.00"),
                 "paying_party": "Test Council",
                 "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+                "last_working_date": date(2024, 6, 1),
             }
         )
         claim = _make_created_claim()
@@ -658,6 +686,7 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
                 "financial_recovery_interest": Decimal("50.00"),
                 "paying_party": "Test Council",
                 "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+                "last_working_date": date(2024, 6, 1),
             }
         )
         claim = _make_created_claim()
@@ -785,7 +814,7 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
         )
 
     def test_execute_passes_last_working_date_to_create_claim_port(self):
-        command = _make_command({"last_working_date": date(2024, 6, 1)})
+        command = _make_command(_final_bill_overrides())
         create_claim_port = MagicMock(spec=CreateClaimPort)
         create_claim_port.create_claim.return_value = _make_created_claim()
         use_case = _make_use_case(
@@ -799,20 +828,35 @@ class TestSavesClaimWithSubmittedDetailsAndLinkedRecords:
         _, kwargs = create_claim_port.create_claim.call_args
         assert kwargs["claim"].last_working_date == date(2024, 6, 1)
 
-    def test_execute_passes_no_last_working_date_when_not_provided(self):
-        command = _make_command()
+    def test_execute_raises_when_final_bill_has_no_last_working_date(self):
+        command = _make_command(_final_bill_overrides({"last_working_date": None}))
         create_claim_port = MagicMock(spec=CreateClaimPort)
-        create_claim_port.create_claim.return_value = _make_created_claim()
         use_case = _make_use_case(
             create_claim_port=create_claim_port,
             application_lookup_port=_make_application_lookup_port(),
             get_claims_for_application_port=_make_get_claims_port(),
         )
 
-        use_case.execute(command)
+        with pytest.raises(InvalidClaimError) as exc_info:
+            use_case.execute(command)
 
-        _, kwargs = create_claim_port.create_claim.call_args
-        assert kwargs["claim"].last_working_date is None
+        assert exc_info.value.code == ClaimErrorCode.MISSING_COUNSEL_DETAILS
+        create_claim_port.create_claim.assert_not_called()
+
+    def test_execute_raises_when_payment_on_account_has_last_working_date(self):
+        command = _make_command({"last_working_date": date(2024, 6, 1)})
+        create_claim_port = MagicMock(spec=CreateClaimPort)
+        use_case = _make_use_case(
+            create_claim_port=create_claim_port,
+            application_lookup_port=_make_application_lookup_port(),
+            get_claims_for_application_port=_make_get_claims_port(),
+        )
+
+        with pytest.raises(InvalidClaimError) as exc_info:
+            use_case.execute(command)
+
+        assert exc_info.value.code == ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED
+        create_claim_port.create_claim.assert_not_called()
 
 
 class TestNotifiesProviderAndRecordsSubmissionHistory:
@@ -1954,6 +1998,7 @@ class TestAutoApprovesEligiblePaymentOnAccountClaim:
                 "financial_recovery_interest": Decimal("50.00"),
                 "paying_party": "Test Council",
                 "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+                "last_working_date": date(2024, 6, 1),
             }
         )
         claim = _make_created_claim()
