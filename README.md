@@ -104,8 +104,7 @@ docker compose up db -d
 The app and Alembic connect to Postgres using the `DB_SSLMODE` environment variable
 (a libpq [`sslmode`](https://www.postgresql.org/docs/current/libpq-ssl.html#LIBPQ-SSL-SSLMODE-STATEMENTS)),
 which defaults to `require`. `compose.yaml` sets it to `prefer` because the local Docker
-Postgres container does not have SSL enabled. If you run the app outside Docker Compose
-against that container, set `DB_SSLMODE=prefer` (or `disable`).
+Postgres container does not have SSL enabled.
 
 To migrate the database to the latest revision run:
 ```bash
