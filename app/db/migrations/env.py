@@ -5,7 +5,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
-from app.db import db_url
+from app.db import db_connect_args, db_url
 
 # Imports all the models so Alembic knows what to generate migrations for.
 # As they are not directly used this raises the F403 exception, this can be ignored.
@@ -61,6 +61,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=db_connect_args(),
     )
 
     with connectable.connect() as connection:
