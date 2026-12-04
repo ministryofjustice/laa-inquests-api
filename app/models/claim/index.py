@@ -90,6 +90,9 @@ class ClaimBase(SQLModel):
             nullable=True,
         ),
     )
+    last_working_date: date | None = Field(
+        default=None, sa_column=Column(Date, nullable=True)
+    )
 
 
 class Claim(ClaimBase, table=True):
@@ -295,6 +298,9 @@ class ClaimCreate(BaseModel):
     number_of_counsel_instructed: NumberOfCounselInstructed | None = PydanticField(
         default=None, examples=["2"]
     )
+    last_working_date: date | None = PydanticField(
+        default=None, examples=[date(2024, 6, 1)]
+    )
 
     @field_validator("inquest_outcomes", mode="before")
     @classmethod
@@ -486,6 +492,7 @@ class ClaimByIdResponse(ClaimSummaryBase):
     financial_recovery_interest: Decimal | None = None
     paying_party: str | None = None
     number_of_counsel_instructed: NumberOfCounselInstructed | None = None
+    last_working_date: date | None = None
 
 
 class UploadClaimEvidenceResponse(BaseModel):

@@ -157,6 +157,7 @@ class ClaimRepositoryAdapter(
             financial_recovery_interest=claim.financial_recovery_interest,
             paying_party=claim.paying_party,
             number_of_counsel_instructed=claim.number_of_counsel_instructed,
+            last_working_date=claim.last_working_date,
         )
         self.session.add(new_claim)
         self.session.flush()

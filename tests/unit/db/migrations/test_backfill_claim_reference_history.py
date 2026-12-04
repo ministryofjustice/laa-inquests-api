@@ -2,6 +2,7 @@ import importlib.util
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlmodel import Session, SQLModel, StaticPool, create_engine
 
 from app.models.claim.enums import ClaimDecisionStatus, ClaimStatus, ClaimType
@@ -101,6 +102,25 @@ def test_backfill_populates_claim_reference_for_submitted_event():
         "claim_type": ClaimType.PAYMENT_ON_ACCOUNT.value,
         "claim_reference": "INQC-0010-0010",
     }
+
+
+def test_backfill_works_before_last_working_date_column_exists():
+    session = _make_session()
+    session.add(_make_claim(1, "INQC-0010-0010", ClaimType.PAYMENT_ON_ACCOUNT))
+    event = _make_event(
+        1,
+        HistoryEventReference.CLAIM_SUBMITTED,
+        {"claim_type": ClaimType.PAYMENT_ON_ACCOUNT.value},
+    )
+    session.add(event)
+    session.commit()
+    session.exec(text("ALTER TABLE claim DROP COLUMN last_working_date"))
+
+    updated = migration.backfill_history_claim_references(session)
+    session.refresh(event)
+
+    assert updated == 1
+    assert event.event_data["claim_reference"] == "INQC-0010-0010"
 
 
 def test_backfill_populates_claim_reference_for_assessment_event():

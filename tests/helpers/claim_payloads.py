@@ -36,6 +36,7 @@ def make_final_bill_claim_body(overrides=None):
             "financialRecoveryInterest": 50.00,
             "payingParty": "Test Council",
             "numberOfCounselInstructed": "2",
+            "lastWorkingDate": "2024-06-01",
         }
     )
     if overrides is not None:

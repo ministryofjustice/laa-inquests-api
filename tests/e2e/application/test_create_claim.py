@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -403,6 +403,7 @@ class TestCreateClaimFundsAndPersistence:
                     "financialRecoveryInterest": 50.00,
                     "payingParty": "Test Council",
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={
@@ -491,6 +492,100 @@ class TestCreateClaimFundsAndPersistence:
         assert get_response.status_code == 200
         assert get_response.json()["totalFundsRemainingAfterClaim"] == "8800.00"
 
+    def test_201_created_final_bill_returns_last_working_date_on_get(
+        self, session, client
+    ):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+
+        create_response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body(),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert create_response.status_code == 201
+        claim_reference = create_response.json()["claimReference"]
+        get_response = client.get(
+            f"/applications/{laa_reference}/claims/{claim_reference}",
+            headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
+        )
+
+        assert get_response.status_code == 200
+        assert get_response.json()["lastWorkingDate"] == "2024-06-01"
+
+    def test_422_create_final_bill_with_invalid_last_working_date(
+        self, session, client
+    ):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body(
+                {"lastWorkingDate": "2024-02-30"}
+            ),  # because Feb doesn't have 30 days
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 422
+
+    def test_422_create_final_bill_without_last_working_date(self, session, client):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+        body = make_final_bill_claim_body()
+        del body["lastWorkingDate"]
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=body,
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["errorCode"] == "MISSING_COUNSEL_DETAILS"
+
+    @pytest.mark.parametrize(
+        "make_body",
+        [make_poa_claim_request_body, make_nil_bill_claim_body],
+        ids=["payment_on_account", "nil_bill"],
+    )
+    def test_422_create_non_final_bill_with_last_working_date(
+        self, session, client, make_body
+    ):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_body({"lastWorkingDate": "2024-06-01"}),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["errorCode"] == "COUNSEL_DETAILS_NOT_ALLOWED"
+
+    def test_422_create_final_bill_with_future_last_working_date(self, session, client):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+        tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body({"lastWorkingDate": tomorrow.isoformat()}),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["errorCode"] == "LAST_WORKING_DATE_IN_FUTURE"
+
+    def test_201_create_final_bill_with_last_working_date_today(self, session, client):
+        laa_reference = session.exec(select(Application)).first().laa_reference
+        today = datetime.now(UTC).date().isoformat()
+
+        response = client.post(
+            f"/applications/{laa_reference}/claim",
+            json=make_final_bill_claim_body({"lastWorkingDate": today}),
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 201
+
     def test_201_create_claim_without_optional_fields(self, session, client):
         laa_reference = session.exec(select(Application)).first().laa_reference
 
@@ -516,6 +611,7 @@ class TestCreateClaimFundsAndPersistence:
                     "financialRecoveryInterest": 50.00,
                     "payingParty": "Test Council",
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={
@@ -663,6 +759,7 @@ class TestCreateClaimValidation:
                     "financialRecoveryInterest": 50.00,
                     "payingParty": "Test Council",
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={
@@ -826,6 +923,7 @@ class TestCreateClaimValidation:
                     "financialRecoveryInterest": 50.00,
                     "payingParty": "Test Council",
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={
@@ -932,6 +1030,7 @@ class TestCreateClaimValidation:
                 "payingParty": "Test Council",
                 "hasCounselBeenPaid": True,
                 "numberOfCounselInstructed": "2",
+                "lastWorkingDate": "2024-06-01",
             }
         )
         del body["claimEvidenceIds"]
@@ -1042,6 +1141,7 @@ class TestCreateClaimValidation:
                     "financialRecoveryInterest": 50.00,
                     "payingParty": "Test Council",
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={
@@ -1134,6 +1234,7 @@ class TestCreateClaimValidation:
                 {
                     "hasCounselBeenPaid": True,
                     "numberOfCounselInstructed": "2",
+                    "lastWorkingDate": "2024-06-01",
                 }
             ),
             headers={

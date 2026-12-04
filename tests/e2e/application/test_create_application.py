@@ -121,7 +121,6 @@ class TestCreateApplication:
     def test_201_create_application_response_contains_expected_base_properties(
         self, client, session
     ):
-
         letter = CoronersLetter(
             sds_file_name="test_sds_file.pdf",
             file_name="test_file.pdf",
@@ -1375,7 +1374,6 @@ class TestCreateApplication:
     def test_201_accepted_when_has_no_fixed_abode_is_false_and_home_address_is_provided(
         self, client, valid_application_body
     ):
-
         valid_application_body["client"]["hasNoFixedAbode"] = False
 
         response = client.post(

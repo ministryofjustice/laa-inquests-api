@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.domain.application_backlog_report import ApplicationBacklogRecord
@@ -247,7 +247,7 @@ def create_base_application(
 def create_base_claim(**overrides) -> Claim:
     """Create a base claim with optional field overrides."""
     defaults = {
-        "claim_type_id": "FINAL_BILL",
+        "claim_type_id": ClaimType.FINAL_BILL,
         "status_id": ClaimStatus.SUBMITTED,
         "submission_date": datetime(2026, 1, 1, tzinfo=UTC),
     }
@@ -298,6 +298,7 @@ def create_base_final_bill_claim_domain(**overrides) -> ClaimDomain:
         "financial_recovery_interest": Decimal("50.00"),
         "paying_party": "Test Council",
         "number_of_counsel_instructed": NumberOfCounselInstructed.TWO,
+        "last_working_date": date(2000, 1, 1),
     }
     return create_base_claim_domain(**(defaults | overrides))
 

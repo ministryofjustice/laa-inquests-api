@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.domain.claim_error import ClaimErrorCode, ClaimValidationError
@@ -15,6 +15,7 @@ from app.domain.constants.claim_messages import (
     FINAL_BILL_DETAILS_NOT_ALLOWED_MESSAGE,
     FINAL_BILL_GROSS_MUST_BE_POSITIVE_MESSAGE,
     INQUEST_OUTCOMES_NOT_ALLOWED_MESSAGE,
+    LAST_WORKING_DATE_IN_FUTURE_MESSAGE,
     MISSING_COST_TEMPLATE_FILE_MESSAGE,
     MISSING_COUNSEL_DETAILS_MESSAGE,
     MISSING_FINAL_BILL_DETAILS_MESSAGE,
@@ -134,6 +135,7 @@ class Claim:
     financial_recovery_interest: Decimal | None = None
     paying_party: str | None = None
     number_of_counsel_instructed: NumberOfCounselInstructed | None = None
+    last_working_date: date | None = None
 
     def __post_init__(self) -> None:
         self._validate_claim_type_poa_combination()
@@ -447,6 +449,7 @@ class Claim:
         counsel_detail_values = (
             self.has_counsel_been_paid,
             self.number_of_counsel_instructed,
+            self.last_working_date,
         )
         has_any_counsel_detail = any(
             value is not None for value in counsel_detail_values
@@ -465,6 +468,15 @@ class Claim:
             raise ClaimValidationError(
                 ClaimErrorCode.COUNSEL_DETAILS_NOT_ALLOWED,
                 COUNSEL_DETAILS_NOT_ALLOWED_MESSAGE,
+            )
+
+        if (
+            self.last_working_date is not None
+            and self.last_working_date > datetime.now(UTC).date()
+        ):
+            raise ClaimValidationError(
+                ClaimErrorCode.LAST_WORKING_DATE_IN_FUTURE,
+                LAST_WORKING_DATE_IN_FUTURE_MESSAGE,
             )
 
     def _validate_profit_cost(self) -> None:

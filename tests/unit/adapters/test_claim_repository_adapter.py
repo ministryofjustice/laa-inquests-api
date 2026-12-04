@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -155,6 +155,7 @@ class TestCreateClaim:
         assert stored.financial_recovery_interest == Decimal("50.00")
         assert stored.paying_party == "Test Council"
         assert stored.number_of_counsel_instructed == NumberOfCounselInstructed.TWO
+        assert stored.last_working_date == date(2000, 1, 1)
 
 
 class TestGetClaimsByApplicationId:

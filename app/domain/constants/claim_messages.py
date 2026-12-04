@@ -44,6 +44,7 @@ MISSING_COUNSEL_DETAILS_MESSAGE = "Counsel details are required for final bill c
 COUNSEL_DETAILS_NOT_ALLOWED_MESSAGE = (
     "Counsel details may only be provided for final bill claims"
 )
+LAST_WORKING_DATE_IN_FUTURE_MESSAGE = "Last working date must be today or in the past"
 NET_TOTAL_NOT_ALLOWED_FOR_BILL_MESSAGE = (
     "A net total may not be provided for final bill and nil bill claims"
 )

@@ -125,6 +125,7 @@ class TestGetClaimBaseProperties:
             "financialRecoveryInterest",
             "payingParty",
             "numberOfCounselInstructed",
+            "lastWorkingDate",
         }
 
     @pytest.mark.parametrize(
