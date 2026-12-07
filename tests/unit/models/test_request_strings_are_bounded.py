@@ -14,14 +14,6 @@ _BOUNDING_FORMATS = {"uuid", "date", "date-time", "time", "duration", "binary", 
 # Strings the schema cannot show a bound for. Each needs a reason, and the test fails if
 # an entry stops being unbounded so this list cannot go stale.
 ALLOWED_UNBOUNDED: dict[str, str] = {
-    "Body_upload_claim_evidence_claims_evidence_post.file": (
-        "Binary upload, not text. No application-level size cap exists; see the note in "
-        "the commit or PR about checking the ingress limit."
-    ),
-    "Body_upload_coroners_letter_applications_upload_coroners_letter_post.file": (
-        "Binary upload, not text. No application-level size cap exists; see the note in "
-        "the commit or PR about checking the ingress limit."
-    ),
     "POST /notifications/callback header authorization": (
         "The bearer token Notify sends. Its length is Notify's, and the server limits "
         "header size. It is compared in constant time."
