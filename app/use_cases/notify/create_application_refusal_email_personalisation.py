@@ -18,6 +18,6 @@ def create_application_refusal_email_personalisation(
         client_last_name=application.client.client_last_name,
         laa_reference=str(application.laa_reference),
         application_submitted_at=format_date(application.created_at),
-        reason_for_refusal=proceeding.reason_for_refusal,
+        reason_for_refusal=proceeding.reason_for_refusal.replace("_", " ").capitalize(),
         justification=proceeding.justification,
     )
