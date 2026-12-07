@@ -325,7 +325,7 @@ class CorrespondenceRecipientCreate(BaseModel):
         from_attributes=True,
     )
     recipient_type: CorrespondenceRecipientType
-    recipient_name: RecipientName
+    recipient_name: RecipientName = PydanticField(examples=["Fred Smith"])
 
 
 class ClientCreate(BaseModel):
