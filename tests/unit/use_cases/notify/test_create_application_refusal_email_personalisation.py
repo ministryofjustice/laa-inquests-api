@@ -56,8 +56,29 @@ def test_create_application_refusal_email_personalisation_returns_all_required_f
     assert result.client_last_name == "Doe"
     assert result.laa_reference == "INQ-YYY-YYY"
     assert result.application_submitted_at == "18 June 2026 14:03 UTC"
-    assert result.reason_for_refusal == "NOT_IN_SCOPE"
+    assert result.reason_for_refusal == "Not in scope"
     assert result.justification == "The matter does not meet scope requirements."
+
+
+@pytest.mark.parametrize(
+    "reason_for_refusal, expected",
+    [
+        ("NOT_IN_SCOPE", "Not in scope"),
+        ("INSUFFICIENT_INFORMATION", "Insufficient information"),
+        ("DUPLICATE_CASE", "Duplicate case"),
+    ],
+)
+def test_create_application_refusal_email_personalisation_converts_reason_for_refusal(
+    reason_for_refusal, expected
+):
+    application, proceeding = _create_test_application_and_proceeding(
+        application_id=12345
+    )
+    proceeding.reason_for_refusal = reason_for_refusal
+
+    result = create_application_refusal_email_personalisation(application, proceeding)
+
+    assert result.reason_for_refusal == expected
 
 
 def test_create_application_refusal_email_personalisation_rejects_missing_required_fields():
@@ -80,7 +101,7 @@ def test_create_application_refusal_email_personalisation_rejects_extra_fields()
             client_first_name="Jane",
             client_last_name="Doe",
             application_submitted_at="18 June 2026 14:03 UTC",
-            reason_for_refusal="NOT_IN_SCOPE",
+            reason_for_refusal="Not in scope",
             justification="The matter does not meet scope requirements.",
             unexpected_field="This should not be allowed",
         )
