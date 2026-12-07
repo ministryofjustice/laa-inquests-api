@@ -157,6 +157,43 @@ kubectl exec -it deploy/<api-deployment> -n <namespace> -- python bin/one_off/<s
 ```
 
 ---
+### Local disaster recovery drill: provider payment rollup
+
+**Do not merge or deploy this drill branch.** Revision `d8a0c7e41f52` replaces
+the invoice rows in `claim_payment_extract` with provider totals. The drill
+runner opts in to the destructive migration and uses a fresh, socket-only
+PostgreSQL cluster. Do not point the application or normal finance export at it.
+
+From the repository root, activate the development virtual environment and
+ensure `initdb`, `pg_ctl`, `createdb`, `pg_dump`, and `pg_restore` are on `PATH`.
+Run as a non-root user:
+
+```sh
+DRILL_DIR="$(mktemp -d /tmp/provider-rollup.XXXXXX)/drill"
+python -m scripts.provider_payment_rollup seed "$DRILL_DIR"
+cat "$DRILL_DIR/expected-invoices.json"
+python -m scripts.provider_payment_rollup trigger "$DRILL_DIR"
+python -m scripts.provider_payment_rollup report "$DRILL_DIR"  # 160.00
+python -m scripts.provider_payment_rollup approve "$DRILL_DIR"
+python -m scripts.provider_payment_rollup report "$DRILL_DIR"  # 200.00
+```
+
+The seed approves two claims on separate cases for one provider and saves the
+exact invoice rows in `expected-invoices.json` before the migration. The third
+claim adds 40.00 without persisting a new invoice. The report is drill-only
+JSON, not a finance import.
+
+To recover, restore `pre-drill.dump` using `reset`, then use `verify` to compare
+the restored rows to `expected-invoices.json`. This also rolls back the third
+approval. The optional `downgrade` command is expected to fail: the totals
+cannot recover the original invoice identifiers.
+
+```sh
+python -m scripts.provider_payment_rollup reset "$DRILL_DIR"
+python -m scripts.provider_payment_rollup verify "$DRILL_DIR"
+python -m scripts.provider_payment_rollup stop "$DRILL_DIR"
+```
+
 ## Docs
 Swagger API documentation can be found at the `/` or `/docs` endpoint.
 Redoc documentation can be found at the `/redoc` endpoint.
