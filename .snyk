@@ -55,3 +55,8 @@ ignore:
                 expires: 2027-01-03T00:00:00.000Z
                 created: 2026-12-04T00:00:00.000Z
                 reason: "No fixed version of httpx available (0.28.1 is latest); httpx is only used to call trusted internal services (SDS, provider details), not untrusted servers"
+    "SNYK-PYTHON-HTTPX2-23745956":
+          - "*":
+                expires: 2027-01-07T00:00:00.000Z
+                created: 2026-12-07T00:00:00.000Z
+                reason: "No fixed version of httpx2 available (2.18.0 is latest); iter_lines is not used within the application"
