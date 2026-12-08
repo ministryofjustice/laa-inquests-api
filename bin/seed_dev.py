@@ -182,6 +182,9 @@ class _FinalBillClaimSpec:
     evidence_sds_file_name: str = "seed-final-bill-claim-evidence"
     evidence_file_name: str = "final-bill-claim-evidence.pdf"
     cost_template_file_id: uuid.UUID | None = None
+    profit_cost_net: Decimal | None = None
+    profit_cost_gross: Decimal = Decimal("1200.00")
+    approved_amounts: PayInFullClaim | None = None
 
 
 def _history_event(
@@ -432,11 +435,11 @@ class _ClaimSeeder:
             claim_type_id=ClaimType.FINAL_BILL,
             status_id=(ClaimStatus.PAY_IN_FULL if spec.paid else ClaimStatus.SUBMITTED),
             submission_date=spec.submitted_at,
-            total_profit_cost_net=None,
-            total_profit_cost_gross=Decimal("1200.00"),
+            total_profit_cost_net=spec.profit_cost_net,
+            total_profit_cost_gross=spec.profit_cost_gross,
             total_profit_cost_vat_zero=None,
             total_funds_remaining_after_claim=self._funds_remaining_after(
-                Decimal("1200.00"), None
+                spec.profit_cost_gross, None
             ),
             poa_type_id=None,
             has_counsel_been_paid=True,
@@ -471,7 +474,7 @@ class _ClaimSeeder:
 
         if spec.paid:
             assessed_at = spec.submitted_at + FINAL_BILL_ASSESSMENT_DELAY
-            decision_amounts = PayInFullClaim(
+            decision_amounts = spec.approved_amounts or PayInFullClaim(
                 claim_type_id=ClaimType.FINAL_BILL,
                 **BULK_FINAL_BILL_DECISION_AMOUNT,
             )
@@ -585,6 +588,21 @@ class _ClaimSeeder:
                 disbursement_vat_zero=decision_amounts.disbursement_vat_zero,
             )
         )
+        self._store_payment_extracts(claim, decided_at, extract_lines)
+        self.approved.append(
+            ApprovedClaimAmount(
+                ClaimDecisionStatus.PAY_IN_FULL,
+                claim.total_profit_cost_gross,
+                claim.total_profit_cost_vat_zero,
+            )
+        )
+
+    def _store_payment_extracts(
+        self,
+        claim: Claim,
+        decided_at: datetime,
+        extract_lines: list[PaymentExtractLine],
+    ) -> None:
         self.db_session.add_all(
             ClaimPaymentExtract(
                 claim_id=claim.claim_id,
@@ -597,13 +615,6 @@ class _ClaimSeeder:
                 created_at=decided_at,
             )
             for line in extract_lines
-        )
-        self.approved.append(
-            ApprovedClaimAmount(
-                ClaimDecisionStatus.PAY_IN_FULL,
-                claim.total_profit_cost_gross,
-                claim.total_profit_cost_vat_zero,
-            )
         )
 
     def _final_bill_extract_lines(

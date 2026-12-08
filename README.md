@@ -185,6 +185,20 @@ exact invoice rows in `expected-invoices.json` before the migration. The third
 claim adds 40.00 without persisting a new invoice. The report is drill-only
 JSON, not a finance import.
 
+To seed your own **disposable local database**, set the usual `DB_HOST`,
+`DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSLMODE` settings. Then
+run:
+
+```sh
+python -m alembic upgrade idds_1282_last_working_date
+python -m bin.seed_provider_payment_rollup
+```
+
+The standalone seed refuses any other Alembic revision and does not run
+migrations or take a backup. Record the two invoice rows and back up that
+database before applying the rollup. The synthetic case references are
+`INQ-DRL-001`, `INQ-DRL-002`, and `INQ-DRL-003`.
+
 To recover, restore `pre-drill.dump` using `reset`, then use `verify` to compare
 the restored rows to `expected-invoices.json`. This also rolls back the third
 approval. The optional `downgrade` command is expected to fail: the totals

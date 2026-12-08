@@ -6,7 +6,6 @@ import os
 import shlex
 import subprocess
 import sys
-from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import Mock
@@ -22,17 +21,11 @@ from app.adapters.drill_provider_rollup_adapter import DrillProviderRollupAdapte
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.contexts.user import set_entra_user_context
 from app.use_cases.pay_in_full_claim import PayInFullClaimCommand, PayInFullClaimUseCase
-from tests.e2e.factories import (
-    create_application_in_db,
-    create_claim_in_db,
-    create_provider_in_db,
-)
+from bin.seed_provider_payment_rollup import BASE_REVISION, seed_provider_payment_rollup
 
-BASE_REVISION = "idds_1282_last_working_date"
 DRILL_REVISION = "d8a0c7e41f52"
 DATABASE = "provider_rollup_drill"
 USERNAME = "drill"
-SUBMISSION_DATE = datetime(2026, 12, 7, tzinfo=UTC)
 MARKER = ".provider-payment-rollup-drill"
 BACKUP = "pre-drill.dump"
 EXPECTED = "expected-invoices.json"
@@ -122,23 +115,7 @@ def _snapshot(engine: Engine) -> str:
         return json.dumps([dict(row) for row in rows], default=str, indent=2)
 
 
-def _seed(engine: Engine, workdir: Path) -> None:
-    _migrate(engine, BASE_REVISION)
-    with Session(engine) as session:
-        provider = create_provider_in_db(session, email_address="drill@example.invalid")
-        provider_id = provider.provider_id
-        for case in (1, 2, 3):
-            application = create_application_in_db(
-                session, provider_id=provider_id, laa_reference=f"INQ-DRL-{case:03d}"
-            )
-            create_claim_in_db(
-                session,
-                application_id=application.application_id,
-                claim_reference=f"INQC-D000-{case:04d}",
-                submission_date=SUBMISSION_DATE,
-            )
-        _approve(session, 1, "100.00")
-        _approve(session, 2, "60.00")
+def _backup(engine: Engine, workdir: Path) -> None:
     (workdir / EXPECTED).write_text(_snapshot(engine) + "\n", encoding="utf-8")
     _pg("pg_dump", *_connect_args(workdir), "-Fc", "-f", workdir / BACKUP, DATABASE)
 
@@ -161,6 +138,8 @@ def main() -> None:
         "action",
         choices=(
             "seed",
+            "prepare",
+            "backup",
             "trigger",
             "report",
             "approve",
@@ -175,7 +154,7 @@ def main() -> None:
     workdir = args.workdir.resolve()
     data = workdir / "data"
 
-    if args.action == "seed":
+    if args.action in ("seed", "prepare"):
         workdir.mkdir(mode=0o700)
         (workdir / MARKER).touch()
         socket = workdir / "socket"
@@ -222,8 +201,13 @@ def main() -> None:
     engine = _engine(workdir)
     try:
         _check_cluster(engine, workdir)
-        if args.action == "seed":
-            _seed(engine, workdir)
+        if args.action in ("seed", "prepare"):
+            _migrate(engine, BASE_REVISION)
+            if args.action == "seed":
+                seed_provider_payment_rollup(lambda: Session(engine))
+                _backup(engine, workdir)
+        elif args.action == "backup":
+            _backup(engine, workdir)
         elif args.action == "trigger":
             if not (workdir / BACKUP).is_file() or not (workdir / EXPECTED).is_file():
                 parser.error("Seed must complete before triggering the drill.")
