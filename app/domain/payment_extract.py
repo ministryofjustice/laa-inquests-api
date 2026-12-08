@@ -19,7 +19,7 @@ def bankers_round(value: Decimal) -> Decimal:
 @dataclass(frozen=True)
 class PaymentExtractLine:
     sequence_number: int
-    invoice_number: str
+    invoice_number: str | None
     invoice_amount: Decimal
     invoice_date: date
     invoice_type: InvoiceTypeCode
@@ -27,7 +27,7 @@ class PaymentExtractLine:
 
 
 def build_poa_profit_cost_extract(
-    claim_reference: str,
+    claim_reference: str | None,
     sequence: int,
     submission_date: datetime,
     net: Decimal | None,
@@ -44,7 +44,7 @@ def build_poa_profit_cost_extract(
 
     return PaymentExtractLine(
         sequence_number=sequence,
-        invoice_number=f"{claim_reference}_{sequence:03d}",
+        invoice_number=f"{claim_reference}_{sequence:03d}" if claim_reference else None,
         invoice_amount=invoice_amount,
         invoice_date=submission_date.date(),
         invoice_type=InvoiceTypeCode.POA,
@@ -53,7 +53,7 @@ def build_poa_profit_cost_extract(
 
 
 def build_poa_disbursement_extract(
-    claim_reference: str,
+    claim_reference: str | None,
     submission_date: datetime,
     gross: Decimal | None,
     vat_zero_amount: Decimal | None,
@@ -70,7 +70,9 @@ def build_poa_disbursement_extract(
         lines.append(
             PaymentExtractLine(
                 sequence_number=sequence,
-                invoice_number=f"{claim_reference}_{sequence:03d}",
+                invoice_number=f"{claim_reference}_{sequence:03d}"
+                if claim_reference
+                else None,
                 invoice_amount=bankers_round(vat_20_percent_amount),
                 invoice_date=invoice_date,
                 invoice_type=InvoiceTypeCode.POA,
@@ -83,7 +85,9 @@ def build_poa_disbursement_extract(
         lines.append(
             PaymentExtractLine(
                 sequence_number=sequence,
-                invoice_number=f"{claim_reference}_{sequence:03d}",
+                invoice_number=f"{claim_reference}_{sequence:03d}"
+                if claim_reference
+                else None,
                 invoice_amount=bankers_round(vat_zero_amount),
                 invoice_date=invoice_date,
                 invoice_type=InvoiceTypeCode.POA,
@@ -179,7 +183,7 @@ def build_final_bill_disbursement_extract(
 
 @dataclass(frozen=True)
 class RecoupmentSourceLine:
-    invoice_number: str
+    invoice_number: str | None
     invoice_amount: Decimal
     tax_code: TaxCode
 
@@ -196,7 +200,9 @@ def build_recoupment_extract(
             PaymentExtractLine(
                 sequence_number=sequence,
                 # Recoupments reclaim the original POA payment, so appear as a negative.
-                invoice_number=f"{original.invoice_number}-R",
+                invoice_number=(
+                    f"{original.invoice_number}-R" if original.invoice_number else None
+                ),
                 invoice_amount=bankers_round(-original.invoice_amount),
                 invoice_date=invoice_date,
                 invoice_type=InvoiceTypeCode.RECOUPED,
@@ -207,14 +213,19 @@ def build_recoupment_extract(
 
 
 def poa_claim_payment_extract_lines(
-    claim: Claim, decision_amounts: PayInFullClaim
+    claim: Claim,
+    decision_amounts: PayInFullClaim,
+    *,
+    include_invoice_number: bool = True,
 ) -> list[PaymentExtractLine]:
     """The payment extract line(s) for a Payment on account claim being
     paid in full -- identical rules for auto-approval and manual decisions."""
     if claim.poa_type_id == POAType.PROFIT_COST:
         return [
             build_poa_profit_cost_extract(
-                claim_reference=claim.claim_reference,
+                claim_reference=claim.claim_reference
+                if include_invoice_number
+                else None,
                 sequence=1,
                 submission_date=claim.submission_date,
                 net=decision_amounts.profit_cost_net,
@@ -223,7 +234,7 @@ def poa_claim_payment_extract_lines(
         ]
     if claim.poa_type_id in (POAType.EXPERT_COST, POAType.NON_EXPERT_DISBURSEMENT):
         return build_poa_disbursement_extract(
-            claim_reference=claim.claim_reference,
+            claim_reference=claim.claim_reference if include_invoice_number else None,
             submission_date=claim.submission_date,
             gross=decision_amounts.disbursement_gross,
             vat_zero_amount=decision_amounts.disbursement_vat_zero,

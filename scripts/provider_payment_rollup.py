@@ -17,7 +17,6 @@ from sqlmodel import Session
 
 from app.adapters.application_repository_adapter import ApplicationRepositoryAdapter
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
-from app.adapters.drill_provider_rollup_adapter import DrillProviderRollupAdapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.contexts.user import set_entra_user_context
 from app.use_cases.pay_in_full_claim import PayInFullClaimCommand, PayInFullClaimUseCase
@@ -71,7 +70,7 @@ def _migrate(engine: Engine, revision: str, *, downgrade: bool = False) -> None:
         migrate(config, revision)
 
 
-def _approve(session: Session, case: int, gross: str, *, rollup: bool = False) -> None:
+def _approve(session: Session, case: int, gross: str) -> None:
     claims = ClaimRepositoryAdapter(session)
     use_case = PayInFullClaimUseCase(
         application_lookup_port=ApplicationRepositoryAdapter(session),
@@ -86,9 +85,7 @@ def _approve(session: Session, case: int, gross: str, *, rollup: bool = False) -
         gov_notify_port=Mock(),
         get_claims_for_application_port=claims,
         get_payment_extracts_for_claim_port=claims,
-        create_payment_extract_port=DrillProviderRollupAdapter(session)
-        if rollup
-        else claims,
+        create_payment_extract_port=claims,
     )
     set_entra_user_context(None, "Synthetic Drill Caseworker")
     use_case.execute(
@@ -216,7 +213,7 @@ def main() -> None:
             _report(engine)
         elif args.action == "approve":
             with Session(engine) as session:
-                _approve(session, 3, "40.00", rollup=True)
+                _approve(session, 3, "40.00")
         elif args.action == "downgrade":
             _migrate(engine, BASE_REVISION, downgrade=True)
         elif args.action == "reset":

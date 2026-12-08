@@ -163,8 +163,7 @@ kubectl exec -it deploy/<api-deployment> -n <namespace> -- python bin/one_off/<s
 real database.** A plain `alembic upgrade head` applies revision
 `d8a0c7e41f52`, which replaces the invoice rows in `claim_payment_extract`
 with provider totals. Use the drill runner below to seed, back up, and
-migrate a fresh, socket-only PostgreSQL cluster. Do not point the application
-or normal finance export at it.
+migrate a fresh, socket-only PostgreSQL cluster.
 
 From the repository root, activate the development virtual environment and
 ensure `initdb`, `pg_ctl`, `createdb`, `pg_dump`, and `pg_restore` are on `PATH`.
@@ -182,8 +181,16 @@ python -m scripts.provider_payment_rollup report "$DRILL_DIR"  # 200.00
 
 The seed approves two claims on separate cases for one provider and saves the
 exact invoice rows in `expected-invoices.json` before the migration. The third
-claim adds 40.00 without persisting a new invoice. The report is drill-only
-JSON, not a finance import.
+claim adds 40.00 without persisting a new invoice. The normal approval
+endpoint also works on the migrated schema. Final-bill approvals calculate
+recoupment from approved payment-on-account amounts and record negative
+totals without assigning invoice numbers.
+
+After migration, both existing report URLs (`/reports/payment-extract` and
+`/reports/ogd-costs`) still accept the same date parameters and download CSV,
+but return provider totals by invoice date, type, and VAT code. They no longer
+provide invoice-level or OGD attribution. These files are report-only, not
+finance imports. The runner's `report` command shows the same totals as JSON.
 
 To seed your own **disposable local database**, set the usual `DB_HOST`,
 `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSLMODE` settings. Then

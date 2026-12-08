@@ -2,11 +2,11 @@ import logging
 import random
 import uuid
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import and_
+from sqlalchemy import and_, inspect, text
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, exists, select
 
@@ -20,7 +20,12 @@ from app.domain.cost_limit_forecast_report import (
     ForecastClaim,
 )
 from app.domain.ogd_costs_report import OgdCostsReportSourceLine
-from app.domain.payment_extract import PaymentExtractLine
+from app.domain.pay_in_full import PayInFullClaim
+from app.domain.payment_extract import (
+    PaymentExtractLine,
+    RecoupmentSourceLine,
+    poa_claim_payment_extract_lines,
+)
 from app.domain.payment_extract_report import (
     PaymentExtractReportSourceLine,
     PaymentLineType,
@@ -80,6 +85,10 @@ from app.ports.claim.list_auto_approved_poa_claims_port import (
 )
 from app.ports.claim.ogd_costs_report_port import OgdCostsReportPort
 from app.ports.claim.payment_extract_report_port import PaymentExtractReportPort
+from app.ports.claim.provider_payment_totals_port import (
+    ProviderPaymentTotal,
+    ProviderPaymentTotalsPort,
+)
 from app.ports.claim.update_claim_status_port import (
     UpdateClaimStatusPort,
 )
@@ -115,6 +124,7 @@ class ClaimRepositoryAdapter(
     DeleteClaimEvidencePort,
     ListAutoApprovedPoaClaimsPort,
     PaymentExtractReportPort,
+    ProviderPaymentTotalsPort,
     OgdCostsReportPort,
     CostLimitForecastReportPort,
 ):
@@ -301,13 +311,68 @@ class ClaimRepositoryAdapter(
 
     def get_payment_extracts_by_claim_id(
         self, claim_id: int
-    ) -> list[ClaimPaymentExtract]:
+    ) -> list[ClaimPaymentExtract] | list[RecoupmentSourceLine]:
+        if self.uses_provider_payment_totals():
+            claim = self.session.get(Claim, claim_id)
+            decision = self.session.exec(
+                select(ClaimDecision)
+                .where(
+                    ClaimDecision.claim_id == claim_id,
+                    ClaimDecision.decision == ClaimDecisionStatus.PAY_IN_FULL,
+                )
+                .order_by(ClaimDecision.claim_decision_id.desc())
+                .limit(1)
+            ).one()
+            amounts = self.session.exec(
+                select(ClaimDecisionAmount).where(
+                    ClaimDecisionAmount.claim_decision_id == decision.claim_decision_id
+                )
+            ).one()
+            approved = PayInFullClaim(
+                claim_type_id=claim.claim_type_id,
+                poa_type_id=claim.poa_type_id,
+                profit_cost_net=amounts.profit_cost_net,
+                profit_cost_gross=amounts.profit_cost_gross,
+                profit_cost_vat_zero=amounts.profit_cost_vat_zero,
+                disbursement_net=amounts.disbursement_net,
+                disbursement_gross=amounts.disbursement_gross,
+                disbursement_vat_zero=amounts.disbursement_vat_zero,
+            )
+            return [
+                RecoupmentSourceLine(None, line.invoice_amount, line.tax_code)
+                for line in poa_claim_payment_extract_lines(
+                    claim, approved, include_invoice_number=False
+                )
+            ]
         statement = (
             select(ClaimPaymentExtract)
             .where(ClaimPaymentExtract.claim_id == claim_id)
             .order_by(ClaimPaymentExtract.sequence_number.asc())
         )
         return list(self.session.exec(statement).all())
+
+    def uses_provider_payment_totals(self) -> bool:
+        return any(
+            column["name"] == "provider_id"
+            for column in inspect(self.session.connection()).get_columns(
+                "claim_payment_extract"
+            )
+        )
+
+    def get_provider_payment_totals(
+        self, from_date: date, before_date: date
+    ) -> list[ProviderPaymentTotal]:
+        rows = self.session.execute(
+            text("""
+                SELECT provider_id, invoice_date, invoice_type, tax_code,
+                       invoice_amount AS amount
+                FROM claim_payment_extract
+                WHERE invoice_date >= :start AND invoice_date < :end
+                ORDER BY provider_id, invoice_date, invoice_type, tax_code
+            """),
+            {"start": from_date, "end": before_date},
+        ).mappings()
+        return [ProviderPaymentTotal(**row) for row in rows]
 
     def get_payment_extract_firm_codes(
         self, created_from: datetime, created_before: datetime
@@ -695,6 +760,36 @@ class ClaimRepositoryAdapter(
         claim_id: int,
         lines: list[PaymentExtractLine],
     ) -> list[ClaimPaymentExtract]:
+        if not lines:
+            return []
+        if self.uses_provider_payment_totals():
+            provider_id = self.session.exec(
+                select(Provider.provider_id)
+                .join(Application, Application.provider_id == Provider.provider_id)
+                .join(Claim, Claim.application_id == Application.application_id)
+                .where(Claim.claim_id == claim_id)
+            ).one()
+            self.session.execute(
+                text("""
+                    INSERT INTO claim_payment_extract
+                        (provider_id, invoice_date, invoice_type, tax_code, invoice_amount)
+                    VALUES (:provider_id, :invoice_date, :invoice_type, :tax_code, :amount)
+                    ON CONFLICT (provider_id, invoice_date, invoice_type, tax_code)
+                    DO UPDATE SET invoice_amount =
+                        claim_payment_extract.invoice_amount + EXCLUDED.invoice_amount
+                """),
+                [
+                    {
+                        "provider_id": provider_id,
+                        "invoice_date": line.invoice_date,
+                        "invoice_type": line.invoice_type.name,
+                        "tax_code": line.tax_code.name,
+                        "amount": line.invoice_amount,
+                    }
+                    for line in lines
+                ],
+            )
+            return []
         payment_extracts: list[ClaimPaymentExtract] = []
         for line in lines:
             payment_extract = ClaimPaymentExtract(

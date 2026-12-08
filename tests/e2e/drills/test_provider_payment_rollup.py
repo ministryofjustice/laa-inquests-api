@@ -1,13 +1,24 @@
+import csv
 import json
 import os
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import psycopg2
 import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, create_engine
+
+from app import api
+from app.auth.rbac import Role
+from app.db import get_session
+from app.models.claim.enums import ClaimType, POAType
+from tests.e2e.factories import create_claim_in_db, get_application_id
 
 POSTGRES_TOOLS = ("initdb", "pg_ctl", "createdb", "pg_dump", "pg_restore")
 ROLLUP = {
@@ -22,7 +33,9 @@ ROLLUP = {
     os.geteuid() == 0 or not all(shutil.which(tool) for tool in POSTGRES_TOOLS),
     reason="requires local PostgreSQL tools and a non-root user",
 )
-def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore() -> None:
+def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     with TemporaryDirectory(prefix="rollup-", dir="/tmp") as temp:
         workdir = Path(temp) / "drill"
         database_env = os.environ | {
@@ -142,17 +155,111 @@ def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore() ->
             assert decisions() == pre_drill_decisions
             assert decision_amounts() == pre_drill_amounts
 
-            drill("approve")
-            assert_report("200.00")
-            assert query(
-                "SELECT count(*) FROM claim WHERE status_id = 'PAY_IN_FULL'"
-            ) == [(3,)]
-            assert len(decisions()) == len(pre_drill_decisions) + 1
+            engine = create_engine(
+                "postgresql+psycopg2://",
+                connect_args={
+                    "host": str(workdir / "socket"),
+                    "hostaddr": "",
+                    "port": 5432,
+                    "user": "drill",
+                    "dbname": "provider_rollup_drill",
+                },
+            )
 
-            downgrade = drill("downgrade", check=False)
-            assert downgrade.returncode != 0
-            assert "restore the pre-drill backup" in downgrade.stderr
-            assert_report("200.00")
+            def drill_session():
+                with Session(engine) as session:
+                    yield session
+
+            try:
+                monkeypatch.setitem(
+                    api.dependency_overrides, get_session, drill_session
+                )
+                approval = client.patch(
+                    "/applications/INQ-DRL-003/claims/INQC-D000-0003/pay-in-full",
+                    json={
+                        "profitCostNet": "33.33",
+                        "profitCostGross": "40.00",
+                        "disbursementNet": "0.00",
+                        "disbursementGross": "0.00",
+                    },
+                    headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
+                )
+                assert approval.status_code == 204, approval.text
+
+                for route in ("payment-extract", "ogd-costs"):
+                    report = client.get(
+                        f"/reports/{route}",
+                        params={"from": "2026-12-07", "to": "2026-12-07"},
+                        headers={"Authorization": f"Bearer {Role.FINANCE.value}"},
+                    )
+                    assert report.status_code == 200, report.text
+                    assert report.headers["content-type"].startswith("text/csv")
+                    assert "report-only.csv" in report.headers["content-disposition"]
+                    assert list(csv.DictReader(report.text.splitlines())) == [
+                        ROLLUP | {"provider_id": "1", "provider_total_gbp": "200.00"}
+                    ]
+                assert_report("200.00")
+                assert query(
+                    "SELECT count(*) FROM claim WHERE status_id = 'PAY_IN_FULL'"
+                ) == [(3,)]
+                assert len(decisions()) == len(pre_drill_decisions) + 1
+
+                downgrade = drill("downgrade", check=False)
+                assert downgrade.returncode != 0
+                assert "restore the pre-drill backup" in downgrade.stderr
+                assert_report("200.00")
+
+                # The submitted POA amount differs from the approved amount so
+                # the refund proves it uses the decision, not the submission.
+                with Session(engine) as session:
+                    application_id = get_application_id(session, "INQ-DRL-003")
+                    create_claim_in_db(
+                        session,
+                        application_id=application_id,
+                        submission_date=datetime(2026, 12, 7, tzinfo=UTC),
+                        claim_reference="INQC-D000-0010",
+                        claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+                        poa_type=POAType.PROFIT_COST,
+                    )
+                    create_claim_in_db(
+                        session,
+                        application_id=application_id,
+                        submission_date=datetime(2026, 12, 7, tzinfo=UTC),
+                        claim_reference="INQC-D000-0011",
+                    )
+                for ref, amounts in (
+                    (
+                        "INQC-D000-0010",
+                        {"profitCostNet": "50.00", "profitCostGross": "60.00"},
+                    ),
+                    (
+                        "INQC-D000-0011",
+                        {
+                            "profitCostNet": "100.00",
+                            "profitCostGross": "120.00",
+                            "disbursementNet": "0.00",
+                            "disbursementGross": "0.00",
+                        },
+                    ),
+                ):
+                    response = client.patch(
+                        f"/applications/INQ-DRL-003/claims/{ref}/pay-in-full",
+                        json=amounts,
+                        headers={
+                            "Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"
+                        },
+                    )
+                    assert response.status_code == 204, response.text
+                assert query(
+                    "SELECT invoice_type, invoice_amount, tax_code "
+                    "FROM claim_payment_extract WHERE invoice_type IN ('POA', 'RECOUPED') "
+                    "ORDER BY invoice_amount"
+                ) == [
+                    ("RECOUPED", Decimal("-48.00"), "GB_VAT_20"),
+                    ("POA", Decimal("48.00"), "GB_VAT_20"),
+                ]
+            finally:
+                engine.dispose()
 
             drill("reset")
             assert json.loads(drill("verify").stdout) == expected_invoices

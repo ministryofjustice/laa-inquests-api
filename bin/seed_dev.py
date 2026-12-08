@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlmodel import Session, exists, select
 
+from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.config import Config
 from app.db import CustomSessionLocal
 from app.domain.claim import ApprovedClaimAmount, calculate_available_funds
@@ -603,6 +604,10 @@ class _ClaimSeeder:
         decided_at: datetime,
         extract_lines: list[PaymentExtractLine],
     ) -> None:
+        claims = ClaimRepositoryAdapter(self.db_session)
+        if claims.uses_provider_payment_totals():
+            claims.create_payment_extract(claim.claim_id, extract_lines)
+            return
         self.db_session.add_all(
             ClaimPaymentExtract(
                 claim_id=claim.claim_id,

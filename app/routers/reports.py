@@ -48,9 +48,16 @@ from app.use_cases.generate_cost_limit_forecast_report import (
     GenerateCostLimitForecastReportUseCase,
 )
 from app.use_cases.generate_decisions_report import GenerateDecisionsReportUseCase
-from app.use_cases.generate_ogd_costs_report import GenerateOgdCostsReportUseCase
+from app.use_cases.generate_ogd_costs_report import (
+    MAX_OGD_COSTS_REPORT_RANGE_DAYS,
+    GenerateOgdCostsReportUseCase,
+)
 from app.use_cases.generate_payment_extract_report import (
+    MAX_REPORT_RANGE_DAYS,
     GeneratePaymentExtractReportUseCase,
+)
+from app.use_cases.generate_provider_payment_totals import (
+    GenerateProviderPaymentTotalsUseCase,
 )
 
 router = APIRouter(
@@ -107,6 +114,12 @@ def get_payment_extract_report_port(
     session: Session = Depends(get_session),
 ) -> PaymentExtractReportPort:
     return ClaimRepositoryAdapter(session=session)
+
+
+def get_generate_provider_payment_totals_use_case(
+    session: Session = Depends(get_session),
+) -> GenerateProviderPaymentTotalsUseCase:
+    return GenerateProviderPaymentTotalsUseCase(ClaimRepositoryAdapter(session))
 
 
 def get_generate_payment_extract_report_use_case(
@@ -294,10 +307,16 @@ def get_payment_extract_report(
         get_generate_payment_extract_report_use_case
     ),
     request: Request = None,
-) -> StreamingResponse:
-    """Stream a CSV of payment extract lines created between two dates (inclusive)."""
+    totals_use_case: GenerateProviderPaymentTotalsUseCase = Depends(
+        get_generate_provider_payment_totals_use_case
+    ),
+) -> Response:
+    """Download payment extracts, or provider totals after the rollup migration."""
 
     try:
+        totals = totals_use_case.execute(from_date, to_date, MAX_REPORT_RANGE_DAYS)
+        if totals is not None:
+            return _provider_totals_download(totals)
         chunks = use_case.execute(from_date, to_date)
     except InvalidDateRangeError as exc:
         raise HTTPException(
@@ -328,6 +347,16 @@ def get_payment_extract_report(
         chunks,
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+def _provider_totals_download(content: str) -> Response:
+    return Response(
+        content=content,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=provider-payment-totals-report-only.csv",
+        },
     )
 
 
@@ -463,9 +492,17 @@ def get_ogd_costs_report(
         get_generate_ogd_costs_report_use_case
     ),
     request: Request = None,
+    totals_use_case: GenerateProviderPaymentTotalsUseCase = Depends(
+        get_generate_provider_payment_totals_use_case
+    ),
 ) -> Response:
-    """Return a CSV of invoice lines by claim decision date between two dates (inclusive, UTC)."""
+    """Download OGD costs, or provider totals after the rollup migration."""
     try:
+        totals = totals_use_case.execute(
+            from_date, to_date, MAX_OGD_COSTS_REPORT_RANGE_DAYS
+        )
+        if totals is not None:
+            return _provider_totals_download(totals)
         csv_content = use_case.execute(from_date, to_date)
     except InvalidDateRangeError as exc:
         raise HTTPException(
