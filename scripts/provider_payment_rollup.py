@@ -6,9 +6,11 @@ import os
 import shlex
 import subprocess
 import sys
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import Mock
+from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
@@ -19,10 +21,12 @@ from app.adapters.application_repository_adapter import ApplicationRepositoryAda
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.contexts.user import set_entra_user_context
+from app.models.application.index import Provider
 from app.use_cases.pay_in_full_claim import PayInFullClaimCommand, PayInFullClaimUseCase
-from bin.seed_provider_payment_rollup import BASE_REVISION, seed_provider_payment_rollup
+from bin.seed_dev import SEED_FIRM_CODE, SEED_OFFICE_ID
+from bin.seed_provider_payment_rollup import DRILL_REVISION, seed_final_bill
 
-DRILL_REVISION = "d8a0c7e41f52"
+BASE_REVISION = "idds_1282_last_working_date"
 DATABASE = "provider_rollup_drill"
 USERNAME = "drill"
 MARKER = ".provider-payment-rollup-drill"
@@ -110,6 +114,27 @@ def _snapshot(engine: Engine) -> str:
             )
         ).mappings()
         return json.dumps([dict(row) for row in rows], default=str, indent=2)
+
+
+def _seed_recovery_fixture(engine: Engine) -> None:
+    with Session(engine) as session:
+        provider = Provider(
+            firm_code=SEED_FIRM_CODE,
+            office_id=SEED_OFFICE_ID,
+            email_address="drill@example.invalid",
+        )
+        for index, gross in enumerate(("100.00", "60.00", "40.00"), start=1):
+            seed_final_bill(
+                session,
+                case=f"INQ-DRL-{index:03d}",
+                claim=f"INQC-D000-{index:04d}",
+                provider=provider,
+                submitted_at=datetime(2026, 12, 7, tzinfo=UTC),
+                gross=Decimal(gross),
+                paid=index < 3,
+                letter_id=uuid4(),
+            )
+        session.commit()
 
 
 def _backup(engine: Engine, workdir: Path) -> None:
@@ -201,7 +226,7 @@ def main() -> None:
         if args.action in ("seed", "prepare"):
             _migrate(engine, BASE_REVISION)
             if args.action == "seed":
-                seed_provider_payment_rollup(lambda: Session(engine))
+                _seed_recovery_fixture(engine)
                 _backup(engine, workdir)
         elif args.action == "backup":
             _backup(engine, workdir)

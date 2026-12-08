@@ -38,16 +38,18 @@ def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore(
 ) -> None:
     with TemporaryDirectory(prefix="rollup-", dir="/tmp") as temp:
         workdir = Path(temp) / "drill"
-        database_env = os.environ | {
-            "DB_HOST": "",
-            "DB_PORT": "5432",
-            "DB_USER": "drill",
-            "DB_PASSWORD": "",
-            # An explicit Unix socket keeps the stock CLI off TCP.
-            "DB_NAME": f"provider_rollup_drill?host={workdir / 'socket'}",
-            "DB_SSLMODE": "disable",
-            "PGHOSTADDR": "",
-        }
+
+        def database_env() -> dict[str, str]:
+            return os.environ | {
+                "DB_HOST": "",
+                "DB_PORT": "5432",
+                "DB_USER": "drill",
+                "DB_PASSWORD": "",
+                # An explicit Unix socket keeps the stock CLI off TCP.
+                "DB_NAME": f"provider_rollup_drill?host={workdir / 'socket'}",
+                "DB_SSLMODE": "disable",
+                "PGHOSTADDR": "",
+            }
 
         def drill(action: str, *, check: bool = True) -> subprocess.CompletedProcess:
             result = subprocess.run(
@@ -101,24 +103,45 @@ def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore(
                 "ORDER BY column_name"
             ) == [(name,) for name in sorted(ROLLUP.keys() | {"invoice_amount"})]
 
+        def seed() -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [sys.executable, "-m", "bin.seed_provider_payment_rollup"],
+                env=database_env(),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
         try:
             drill("prepare")
+            premature = seed()
+            assert premature.returncode != 0
+            assert "d8a0c7e41f52" in premature.stderr
             assert query("SELECT count(*) FROM claim_payment_extract") == [(0,)]
+            drill("backup")
+            drill("trigger")
             for _ in range(2):
-                seed = subprocess.run(
-                    [sys.executable, "-m", "bin.seed_provider_payment_rollup"],
-                    env=database_env,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                assert seed.returncode == 0, seed.stderr
+                result = seed()
+                assert result.returncode == 0, result.stderr
+                assert query(
+                    "SELECT count(*) FROM claim WHERE status_id = 'PAY_IN_FULL'"
+                ) == [(1000,)]
+                assert query("SELECT count(*) FROM claim_payment_extract") == [(500,)]
+                assert query(
+                    "SELECT sum(invoice_amount) FROM claim_payment_extract"
+                ) == query("SELECT sum(profit_cost_gross) FROM claim_decision_amount")
+        finally:
+            if (workdir / "data" / "postmaster.pid").exists():
+                drill("stop")
+
+        workdir = Path(temp) / "recovery"
+        try:
+            drill("seed")
             assert query("SELECT status_id FROM claim ORDER BY claim_id") == [
                 ("PAY_IN_FULL",),
                 ("PAY_IN_FULL",),
                 ("SUBMITTED",),
             ]
-            drill("backup")
             expected_invoice_file = workdir / "expected-invoices.json"
             expected_invoices = json.loads(expected_invoice_file.read_text())
             assert {row["invoice_amount"] for row in expected_invoices} == {
@@ -141,7 +164,7 @@ def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore(
 
             upgrade = subprocess.run(
                 [sys.executable, "-m", "alembic", "upgrade", "head"],
-                env=database_env,
+                env=database_env(),
                 capture_output=True,
                 text=True,
                 check=False,

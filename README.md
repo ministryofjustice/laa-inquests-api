@@ -192,19 +192,20 @@ but return provider totals by invoice date, type, and VAT code. They no longer
 provide invoice-level or OGD attribution. These files are report-only, not
 finance imports. The runner's `report` command shows the same totals as JSON.
 
-To seed your own **disposable local database**, set the usual `DB_HOST`,
-`DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSLMODE` settings. Then
-run:
+For a separate, one-off seed on an **isolated test database** after deployment
+has applied revision `d8a0c7e41f52`, point the usual `DB_HOST`, `DB_PORT`,
+`DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSLMODE` settings at that
+database, then run:
 
 ```sh
-python -m alembic upgrade idds_1282_last_working_date
 python -m bin.seed_provider_payment_rollup
 ```
 
-The standalone seed refuses any other Alembic revision and does not run
-migrations or take a backup. Record the two invoice rows and back up that
-database before applying the rollup. The synthetic case references are
-`INQ-DRL-001`, `INQ-DRL-002`, and `INQ-DRL-003`.
+This seeds 1,000 approved synthetic final-bill claims across 20 providers
+and 25 recent invoice dates, producing 500 provider totals. Re-running the
+command does not add duplicates. It does not migrate or back up the
+database, and there are no original invoice rows to recover from this seed.
+Use the local runner above for the three-claim backup and recovery exercise.
 
 To recover, restore `pre-drill.dump` using `reset`, then use `verify` to compare
 the restored rows to `expected-invoices.json`. This also rolls back the third
