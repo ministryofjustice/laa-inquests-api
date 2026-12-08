@@ -159,10 +159,12 @@ kubectl exec -it deploy/<api-deployment> -n <namespace> -- python bin/one_off/<s
 ---
 ### Local disaster recovery drill: provider payment rollup
 
-**Do not merge or deploy this drill branch.** Revision `d8a0c7e41f52` replaces
-the invoice rows in `claim_payment_extract` with provider totals. The drill
-runner opts in to the destructive migration and uses a fresh, socket-only
-PostgreSQL cluster. Do not point the application or normal finance export at it.
+**Do not merge or deploy this drill branch or run its migrations against a
+real database.** A plain `alembic upgrade head` applies revision
+`d8a0c7e41f52`, which replaces the invoice rows in `claim_payment_extract`
+with provider totals. Use the drill runner below to seed, back up, and
+migrate a fresh, socket-only PostgreSQL cluster. Do not point the application
+or normal finance export at it.
 
 From the repository root, activate the development virtual environment and
 ensure `initdb`, `pg_ctl`, `createdb`, `pg_dump`, and `pg_restore` are on `PATH`.

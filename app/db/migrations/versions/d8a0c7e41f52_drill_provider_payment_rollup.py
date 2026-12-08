@@ -5,7 +5,7 @@ Revises: idds_1282_last_working_date
 """
 
 import sqlalchemy as sa
-from alembic import context, op
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "d8a0c7e41f52"
@@ -15,14 +15,6 @@ depends_on = None
 
 
 def upgrade() -> None:
-    if (
-        context.get_x_argument(as_dictionary=True).get("provider_payment_rollup_drill")
-        != "1"
-    ):
-        raise RuntimeError(
-            "Destructive DR drill: use the local provider payment rollup runner."
-        )
-
     # Prevent writes to invoice rows while copying and replacing the table.
     op.execute("LOCK TABLE claim_payment_extract IN ACCESS EXCLUSIVE MODE")
     op.create_table(

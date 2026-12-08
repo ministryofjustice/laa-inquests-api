@@ -100,7 +100,27 @@ def test_provider_rollup_loses_invoice_identity_and_requires_backup_restore() ->
             pre_drill_claims, pre_drill_decisions = claims(), decisions()
             pre_drill_amounts = decision_amounts()
 
-            drill("trigger")
+            upgrade = subprocess.run(
+                [sys.executable, "-m", "alembic", "upgrade", "head"],
+                env=os.environ
+                | {
+                    "DB_HOST": "",
+                    "DB_PORT": "5432",
+                    "DB_USER": "drill",
+                    "DB_PASSWORD": "",
+                    # An explicit Unix socket keeps the stock CLI off TCP.
+                    "DB_NAME": f"provider_rollup_drill?host={workdir / 'socket'}",
+                    "DB_SSLMODE": "disable",
+                    "PGHOSTADDR": "",
+                },
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert upgrade.returncode == 0, upgrade.stderr
+            assert query("SELECT version_num FROM alembic_version") == [
+                ("d8a0c7e41f52",)
+            ]
             assert_report("160.00")
             assert claims() == pre_drill_claims
             assert decisions() == pre_drill_decisions

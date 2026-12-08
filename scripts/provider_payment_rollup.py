@@ -9,7 +9,6 @@ import sys
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 from alembic import command
@@ -73,7 +72,6 @@ def _check_cluster(engine: Engine, workdir: Path) -> None:
 
 def _migrate(engine: Engine, revision: str, *, downgrade: bool = False) -> None:
     config = Config("alembic.ini")
-    config.cmd_opts = SimpleNamespace(x=["provider_payment_rollup_drill=1"])
     with engine.connect() as connection:
         config.attributes["connection"] = connection
         migrate = command.downgrade if downgrade else command.upgrade
