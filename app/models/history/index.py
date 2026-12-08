@@ -4,7 +4,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, field_serializer, field_validator
 from pydantic import Field as PydanticField
 from pydantic.alias_generators import to_camel
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Index
 from sqlmodel import Field, SQLModel
 
 from app.models.history.enums import ActorType, HistoryEventReference
@@ -12,6 +12,12 @@ from app.models.history.enums import ActorType, HistoryEventReference
 
 class HistoryEvent(SQLModel, table=True):
     __tablename__ = "history_event"
+    __table_args__ = (
+        Index(
+            "ix_history_event_application_id_timestamp", "application_id", "timestamp"
+        ),
+        Index("ix_history_event_timestamp", "timestamp"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     event_reference: HistoryEventReference = Field(nullable=False)
