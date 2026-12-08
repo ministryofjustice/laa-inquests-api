@@ -320,7 +320,12 @@ class CreateClaimUseCase:
                         actor=ActorType.SYSTEM,
                         actor_type=ActorType.SYSTEM,
                         application_id=application.application_id,
-                        event_data={"claim_reference": claim.claim_reference},
+                        event_data={
+                            "claim_reference": claim.claim_reference,
+                            "rejection_reasons": [
+                                reason.value for reason in rejection_reasons
+                            ],
+                        },
                     )
                     self.create_claim_port.commit()
                     claim.status_id = ClaimStatus.REJECTED
