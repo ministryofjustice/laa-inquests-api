@@ -225,7 +225,7 @@ def test_creates_pay_in_full_decision_amount_updates_status_and_commits():
         },
     )
     create_history_event_port.create_history_event.assert_any_call(
-        event_reference=HistoryEventReference.CLAIM_FINAL_BILL_PAID_EMAIL,
+        event_reference=HistoryEventReference.CLAIM_APPROVED_EMAIL,
         actor=ActorType.SYSTEM,
         actor_type=ActorType.SYSTEM,
         application_id=1,

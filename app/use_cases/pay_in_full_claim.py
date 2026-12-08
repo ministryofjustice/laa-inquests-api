@@ -350,7 +350,7 @@ class PayInFullClaimUseCase:
                 decision_amounts=decision_amounts,
             )
             self.create_history_event_port.create_history_event(
-                event_reference=HistoryEventReference.CLAIM_FINAL_BILL_PAID_EMAIL,
+                event_reference=HistoryEventReference.CLAIM_APPROVED_EMAIL,
                 actor=ActorType.SYSTEM,
                 actor_type=ActorType.SYSTEM,
                 application_id=application.application_id,

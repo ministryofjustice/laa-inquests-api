@@ -559,15 +559,12 @@ def test_204_pay_in_full_claim_creates_email_history_event(session, client):
             (HistoryEvent.application_id == application.application_id)
             & (
                 HistoryEvent.event_reference
-                == HistoryEventReference.CLAIM_FINAL_BILL_PAID_EMAIL
+                == HistoryEventReference.CLAIM_APPROVED_EMAIL
             )
         )
     ).one()
 
-    assert (
-        history_event.event_reference
-        == HistoryEventReference.CLAIM_FINAL_BILL_PAID_EMAIL
-    )
+    assert history_event.event_reference == HistoryEventReference.CLAIM_APPROVED_EMAIL
     assert history_event.actor == ActorType.SYSTEM
     assert history_event.actor_type == ActorType.SYSTEM
     assert history_event.event_data == {
