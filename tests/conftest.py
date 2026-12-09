@@ -173,18 +173,16 @@ def session_fixture(seeded_template_db):
         yield db_session
 
 
-@pytest.fixture(autouse=True)
-def fresh_rate_limiter():
-    # `api` is a module-level app, so without this the in-memory limiter is shared
-    # by every test in the run and later tests hit 429s.
-    previous_rate_limiter = api.state.rate_limiter
-    rate_limiter = create_rate_limiter(
-        Config.RATE_LIMIT_MAX, Config.RATE_WINDOW_MINUTES
-    )
-    api.state.rate_limiter = rate_limiter
+@pytest.fixture(scope="session", autouse=True)
+def unthrottled_rate_limiter():
+    # One high-limit limiter for the whole run, so tests are never rate limited
+    # and we don't start a background leaker thread per test.
+    original = api.state.rate_limiter
+    limiter = create_rate_limiter(10_000_000, Config.RATE_WINDOW_MINUTES)
+    api.state.rate_limiter = limiter
     yield
-    api.state.rate_limiter = previous_rate_limiter
-    rate_limiter.close()
+    api.state.rate_limiter = original
+    limiter.close()
 
 
 @pytest.fixture(name="client")
@@ -301,17 +299,9 @@ def client_fixture(session: Session):
     api.dependency_overrides[get_sds_port] = get_sds_port_override
     api.dependency_overrides[get_entra_auth_port] = get_entra_auth_port_override
 
-    # A fresh limiter per test stops request counts building up across the session.
-    previous_rate_limiter = api.state.rate_limiter
-    api.state.rate_limiter = create_rate_limiter(
-        Config.RATE_LIMIT_MAX, Config.RATE_WINDOW_MINUTES
-    )
-
     client = TestClient(api, raise_server_exceptions=False)
     yield client
     api.dependency_overrides.clear()
-    api.state.rate_limiter.close()
-    api.state.rate_limiter = previous_rate_limiter
 
 
 @pytest.fixture

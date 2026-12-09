@@ -632,7 +632,7 @@ class TestGetAuditTrailReport:
 
         assert row["Username"] == f"'{character}cmd@example.com"
 
-    @freeze_time("2026-09-01 16:45:01")
+    @freeze_time("2026-09-01 16:45:01", real_asyncio=True)
     def test_200_records_the_request_as_an_audit_trail_report_download(
         self, session, client
     ):
@@ -646,7 +646,7 @@ class TestGetAuditTrailReport:
         assert audit_entry.user_email_address == "test@example.com"
         assert audit_entry.parameters == params
 
-    @freeze_time("2026-09-01 16:45:01")
+    @freeze_time("2026-09-01 16:45:01", real_asyncio=True)
     def test_200_includes_the_request_itself_in_the_extract(self, client):
         params = {"from": "2026-09-01", "to": "2026-09-01"}
 
@@ -663,7 +663,7 @@ class TestGetAuditTrailReport:
             "Office account number": "",
         }
 
-    @freeze_time("2026-09-01 16:45:01")
+    @freeze_time("2026-09-01 16:45:01", real_asyncio=True)
     def test_200_includes_audit_rows_for_denied_attempts(self, client):
         params = {"from": "2026-09-01", "to": "2026-09-01"}
         denied = _get(

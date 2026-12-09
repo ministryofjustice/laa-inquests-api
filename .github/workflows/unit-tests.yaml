@@ -23,6 +23,7 @@ jobs:
         python -m pip install -r requirements/generated/requirements-testing.txt --upgrade pip
 
     - name: Test with pytest
+      timeout-minutes: 10
       run: |
         pip install pytest pytest-cov
         coverage run -m pytest
