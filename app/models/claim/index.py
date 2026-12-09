@@ -8,7 +8,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, computed_field, field_validator
 from pydantic import Field as PydanticField
 from pydantic.alias_generators import to_camel
-from sqlalchemy import Boolean, Column, Date, Numeric, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, Index, Numeric, UniqueConstraint
 from sqlmodel import Enum, Field, Relationship, SQLModel
 
 from app.domain.claim_total import resolve_claim_total
@@ -96,6 +96,16 @@ class ClaimBase(SQLModel):
 
 
 class Claim(ClaimBase, table=True):
+    __table_args__ = (
+        Index("ix_claim_application_id", "application_id"),
+        Index("ix_claim_status_id_submission_date", "status_id", "submission_date"),
+        Index(
+            "ix_claim_type_id_status_id_submission_date",
+            "claim_type_id",
+            "status_id",
+            "submission_date",
+        ),
+    )
     claim_id: int | None = Field(default=None, primary_key=True)
     application: Application | None = Relationship(
         sa_relationship_kwargs={"uselist": False}
@@ -136,6 +146,7 @@ class ClaimInquestOutcome(SQLModel, table=True):
 
 class ClaimDecision(SQLModel, table=True):
     __tablename__ = "claim_decision"
+    __table_args__ = (Index("ix_claim_decision_claim_id", "claim_id"),)
 
     claim_decision_id: int | None = Field(default=None, primary_key=True)
     claim_id: int = Field(foreign_key="claim.claim_id")
