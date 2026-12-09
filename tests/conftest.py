@@ -1,4 +1,7 @@
-import faulthandler
+import os
+import sys
+import threading
+import traceback
 from contextlib import nullcontext
 from unittest.mock import MagicMock
 
@@ -48,8 +51,28 @@ SECRET_KEY = "TEST_KEY"
 
 
 # Pytest diagnostics for tests that fail to shutdown in a timely manner
-def pytest_sessionfinish():
-    faulthandler.dump_traceback_later(120, exit=True)
+# def pytest_sessionfinish():
+#     faulthandler.dump_traceback_later(120, exit=True)
+def _report_shutdown_hang() -> None:
+    main = threading.main_thread()
+    threads = threading.enumerate()
+    lines = [f"=== SHUTDOWN HANG: {len(threads)} threads alive ==="]
+    lines += [
+        f"NON-DAEMON thread blocking exit: {t.name}"
+        for t in threads
+        if not t.daemon and t is not main
+    ]
+    lines.append("--- main thread stack ---")
+    lines += traceback.format_stack(sys._current_frames()[main.ident])
+    sys.stderr.write("\n".join(lines) + "\n")
+    sys.stderr.flush()
+    os._exit(1)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    timer = threading.Timer(120, _report_shutdown_hang)
+    timer.daemon = True
+    timer.start()
 
 
 def _new_engine():
