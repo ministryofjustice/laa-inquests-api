@@ -47,7 +47,8 @@ from app.routers.monitoring import get_readiness_session_factory
 SECRET_KEY = "TEST_KEY"
 
 
-def pytest_sessionfinish(session, exitstatus):
+# Pytest diagnostics for tests that fail to shutdown in a timely manner
+def pytest_sessionfinish():
     faulthandler.dump_traceback_later(120, exit=True)
 
 

@@ -29,7 +29,7 @@ jobs:
         PYTHONFAULTHANDLER: "1"
       run: |
         pip install pytest pytest-cov
-        coverage run -m pytest -o faulthandler_timeout=300 -p no:cacheprovider
+        coverage run -m pytest -o faulthandler_timeout=300
         coverage xml
 
     - name: Upload coverage report
