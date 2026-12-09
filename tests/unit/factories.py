@@ -11,6 +11,7 @@ from app.models.application.enums import (
     AddressSource,
     CorrespondenceRecipientType,
     MeritsDecision,
+    PreviousApplicationAnswer,
 )
 from app.models.application.index import (
     Address,
@@ -115,7 +116,7 @@ def create_base_client(
         "client_last_name_at_birth": "Smith",
         "date_of_birth": "15-06-1985",
         "national_insurance_number": "AB123456C",
-        "has_applied_previously": True,
+        "previous_application_answer": PreviousApplicationAnswer.YES,
         "prev_application_reference": "LAA-2024-001",
         "correspondence_address_source": AddressSource.USE_CLIENT_HOME_ADDRESS,
         "home_address_id": 1,

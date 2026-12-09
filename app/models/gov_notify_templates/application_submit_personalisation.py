@@ -24,7 +24,7 @@ class NotifyApplicationSubmitTemplatePersonalisation(BaseModel):
         default="N/A", description="Client's National Insurance number"
     )
     has_applied_previously: str = Field(
-        description="Whether client has applied previously (Yes/No)"
+        description="Whether client has applied previously (Yes/No/Don't know)"
     )
     prev_application_reference: str = Field(
         default="N/A", description="Previous application reference number"

@@ -36,6 +36,7 @@ from app.models.application.enums import (
     AddressSource,
     CorrespondenceRecipientType,
     MeritsDecision,
+    PreviousApplicationAnswer,
     ProceedingId,
     PublicBodyId,
 )
@@ -260,7 +261,7 @@ def _create_granted_application(
 
     client = Client(
         **client_fields,
-        has_applied_previously=False,
+        previous_application_answer=PreviousApplicationAnswer.NO,
         correspondence_address_source=AddressSource.USE_SPECIFIED_ADDRESS,
         correspondence_address_id=correspondence_address.address_id,
         home_address_id=home_address.address_id,

@@ -19,6 +19,12 @@ class AddressSource(str, enum.Enum):
     USE_SPECIFIED_ADDRESS = "USE_SPECIFIED_ADDRESS"
 
 
+class PreviousApplicationAnswer(str, enum.Enum):
+    YES = "YES"
+    NO = "NO"
+    DONT_KNOW = "DONT_KNOW"
+
+
 class CorrespondenceRecipientType(str, enum.Enum):
     PERSON = "PERSON"
     ORGANISATION = "ORGANISATION"
