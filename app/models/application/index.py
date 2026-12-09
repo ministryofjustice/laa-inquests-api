@@ -15,7 +15,7 @@ from pydantic import (
     Field as PydanticField,
 )
 from pydantic.alias_generators import to_camel
-from sqlalchemy import Column
+from sqlalchemy import Column, Index
 from sqlmodel import Enum, Field, Relationship, SQLModel
 
 from app.domain.constants.claims import SUBSTANTIVE_CERTIFICATE_AMOUNT
@@ -200,6 +200,7 @@ class CoronersLetter(SQLModel, table=True):
 
 
 class Application(ApplicationBase, table=True):
+    __table_args__ = (Index("ix_application", "laa_reference", unique=True),)
     proceeding: "ApplicationProceeding" = Relationship(back_populates="application")
     public_bodies: list["ApplicationPublicBody"] = Relationship(
         back_populates="application",
@@ -244,6 +245,14 @@ class ApplicationPublicBody(SQLModel, table=True):
 
 class ApplicationProceeding(SQLModel, table=True):
     __tablename__ = "application_proceeding"
+    __table_args__ = (
+        Index("ix_application_proceeding_merits_decision", "merits_decision"),
+        Index(
+            "ix_application_proceeding_application_id_merits_decision",
+            "application_id",
+            "merits_decision",
+        ),
+    )
     application_proceeding_id: int = Field(primary_key=True, nullable=False)
     client_involvement_type: str | None = "RESPONDENT"
     merits_decision: str = MeritsDecision.SUBMITTED

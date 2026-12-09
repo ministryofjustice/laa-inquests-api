@@ -125,6 +125,11 @@ uvicorn app:api --reload
 
 ### Keeping migrations in sync
 
+Before running any `alembic` commands, run the following:
+```
+export DB_SSLMODE=prefer
+```
+
 1. **When you change a model, run `alembic revision --autogenerate` immediately** as part of the same PR:
    ```bash
    alembic revision --autogenerate -m "describe the change"
