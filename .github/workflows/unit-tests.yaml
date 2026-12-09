@@ -23,9 +23,13 @@ jobs:
         python -m pip install -r requirements/generated/requirements-testing.txt --upgrade pip
 
     - name: Test with pytest
+      timeout-minutes: 10
+      env:
+        PYTHONUNBUFFERED: "1"
+        PYTHONFAULTHANDLER: "1"
       run: |
         pip install pytest pytest-cov
-        coverage run -m pytest
+        coverage run -m pytest -o faulthandler_timeout=300 -p no:cacheprovider
         coverage xml
 
     - name: Upload coverage report
