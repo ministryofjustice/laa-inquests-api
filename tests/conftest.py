@@ -1,4 +1,3 @@
-import faulthandler
 from contextlib import nullcontext
 from unittest.mock import MagicMock
 
@@ -45,36 +44,6 @@ from app.routers.dependencies import get_entra_auth_port
 from app.routers.monitoring import get_readiness_session_factory
 
 SECRET_KEY = "TEST_KEY"
-
-
-# Pytest diagnostics for tests that fail to shutdown in a timely manner
-_FAULTHANDLER_LOG = open("faulthandler.log", "w")  # noqa: SIM115
-
-
-def pytest_sessionfinish(session, exitstatus):
-    faulthandler.dump_traceback_later(120, exit=True, file=_FAULTHANDLER_LOG)
-
-
-# def _report_shutdown_hang() -> None:
-#     main = threading.main_thread()
-#     threads = threading.enumerate()
-#     lines = [f"=== SHUTDOWN HANG: {len(threads)} threads alive ==="]
-#     lines += [
-#         f"NON-DAEMON thread blocking exit: {t.name}"
-#         for t in threads
-#         if not t.daemon and t is not main
-#     ]
-#     lines.append("--- main thread stack ---")
-#     lines += traceback.format_stack(sys._current_frames()[main.ident])
-#     sys.stderr.write("\n".join(lines) + "\n")
-#     sys.stderr.flush()
-#     os._exit(1)
-
-
-# def pytest_sessionfinish(session, exitstatus):
-#     timer = threading.Timer(120, _report_shutdown_hang)
-#     timer.daemon = True
-#     timer.start()
 
 
 def _new_engine():
@@ -204,18 +173,16 @@ def session_fixture(seeded_template_db):
         yield db_session
 
 
-@pytest.fixture(autouse=True)
-def fresh_rate_limiter():
-    # `api` is a module-level app, so without this the in-memory limiter is shared
-    # by every test in the run and later tests hit 429s.
-    previous_rate_limiter = api.state.rate_limiter
-    rate_limiter = create_rate_limiter(
-        Config.RATE_LIMIT_MAX, Config.RATE_WINDOW_MINUTES
-    )
-    api.state.rate_limiter = rate_limiter
+@pytest.fixture(scope="session", autouse=True)
+def unthrottled_rate_limiter():
+    # One high-limit limiter for the whole run, so tests are never rate limited
+    # and we don't start a background leaker thread per test.
+    original = api.state.rate_limiter
+    limiter = create_rate_limiter(10_000_000, Config.RATE_WINDOW_MINUTES)
+    api.state.rate_limiter = limiter
     yield
-    api.state.rate_limiter = previous_rate_limiter
-    rate_limiter.close()
+    api.state.rate_limiter = original
+    limiter.close()
 
 
 @pytest.fixture(name="client")
@@ -332,17 +299,9 @@ def client_fixture(session: Session):
     api.dependency_overrides[get_sds_port] = get_sds_port_override
     api.dependency_overrides[get_entra_auth_port] = get_entra_auth_port_override
 
-    # A fresh limiter per test stops request counts building up across the session.
-    previous_rate_limiter = api.state.rate_limiter
-    api.state.rate_limiter = create_rate_limiter(
-        Config.RATE_LIMIT_MAX, Config.RATE_WINDOW_MINUTES
-    )
-
     client = TestClient(api, raise_server_exceptions=False)
     yield client
     api.dependency_overrides.clear()
-    api.state.rate_limiter.close()
-    api.state.rate_limiter = previous_rate_limiter
 
 
 @pytest.fixture
