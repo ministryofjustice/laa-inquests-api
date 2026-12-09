@@ -1,3 +1,4 @@
+import faulthandler
 from contextlib import nullcontext
 from unittest.mock import MagicMock
 
@@ -44,6 +45,10 @@ from app.routers.dependencies import get_entra_auth_port
 from app.routers.monitoring import get_readiness_session_factory
 
 SECRET_KEY = "TEST_KEY"
+
+
+def pytest_sessionfinish(session, exitstatus):
+    faulthandler.dump_traceback_later(120, exit=True)
 
 
 def _new_engine():
