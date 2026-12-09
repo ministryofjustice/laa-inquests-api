@@ -30,6 +30,11 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.execute(
+        "ALTER INDEX ix_view_application_pages_audit_event "
+        "RENAME TO ix_view_application_pages_audit_event_timestamp"
+    )
+
     # Convert application.created_at
     op.alter_column(
         "application",
@@ -170,4 +175,8 @@ def downgrade() -> None:
         type_=sa.DateTime(),
         existing_nullable=False,
         postgresql_using="created_at AT TIME ZONE 'UTC'",
+    )
+    op.execute(
+        "ALTER INDEX ix_view_application_pages_audit_event_timestamp "
+        "RENAME TO ix_view_application_pages_audit_event"
     )

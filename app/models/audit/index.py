@@ -24,7 +24,9 @@ class ReportAudit(BaseAuditEvent, table=True):
 
 class ViewApplicationPagesAudit(BaseAuditEvent, table=True):
     __tablename__ = "view_application_pages_audit_event"
-    __table_args__ = (Index("ix_view_application_pages_audit_event", "timestamp"),)
+    __table_args__ = (
+        Index("ix_view_application_pages_audit_event_timestamp", "timestamp"),
+    )
 
     laa_reference: str = Field(nullable=False)
     page: ApplicationPageType = Field(nullable=False)
