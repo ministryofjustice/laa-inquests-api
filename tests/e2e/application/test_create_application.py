@@ -117,6 +117,15 @@ def _post_application(client, body):
     )
 
 
+def _get_application(client, laa_reference):
+    response = client.get(
+        f"/applications/{laa_reference}",
+        headers={"Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}"},
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
 class TestCreateApplication:
     def test_201_create_application_response_contains_expected_base_properties(
         self, client, session
@@ -213,7 +222,7 @@ class TestCreateApplication:
             "county": "Greater London",
             "postcode": "SW1A 1AA",
         }
-        assert not client_data["hasAppliedPreviously"]
+        assert client_data["previousApplicationAnswer"] == "NO"
 
     def test_201_create_application_stores_authenticated_users_firm_code(
         self, client, session, valid_application_body
@@ -861,6 +870,53 @@ class TestCreateApplication:
 
         assert response.status_code == 201
         assert response.json()["client"]["prevApplicationReference"] == "INQ-ABC-DEF"
+
+    @pytest.mark.parametrize("answer", ["YES", "NO", "DONT_KNOW"])
+    def test_201_stores_previous_application_answer(
+        self, client, answer, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["previousApplicationAnswer"] = answer
+
+        response = _post_application(client, body)
+
+        assert response.status_code == 201
+        assert response.json()["client"]["previousApplicationAnswer"] == answer
+        stored = _get_application(client, response.json()["laaReference"])
+        assert stored["client"]["previousApplicationAnswer"] == answer
+
+    def test_201_stores_previous_application_reference_with_yes_answer(
+        self, client, valid_application_body
+    ):
+        body = valid_application_body
+        body["client"]["previousApplicationAnswer"] = "YES"
+        body["client"]["prevApplicationReference"] = "INQ-ABC-DEF"
+
+        response = _post_application(client, body)
+
+        assert response.status_code == 201
+        stored = _get_application(client, response.json()["laaReference"])
+        assert stored["client"]["previousApplicationAnswer"] == "YES"
+        assert stored["client"]["prevApplicationReference"] == "INQ-ABC-DEF"
+
+    def test_201_previous_application_answer_defaults_to_no_when_omitted(
+        self, client, valid_application_body
+    ):
+        body = valid_application_body
+        assert "previousApplicationAnswer" not in body["client"]
+
+        response = _post_application(client, body)
+
+        assert response.status_code == 201
+        assert response.json()["client"]["previousApplicationAnswer"] == "NO"
+
+    @pytest.mark.parametrize("value", ["MAYBE", "yes", "Don't know", "", True, None])
+    def test_422_rejected_when_previous_application_answer_is_invalid(
+        self, client, value
+    ):
+        body = _make_request_body({"previousApplicationAnswer": value})
+
+        assert _post_application(client, body).status_code == 422
 
     @pytest.mark.parametrize(
         "value",

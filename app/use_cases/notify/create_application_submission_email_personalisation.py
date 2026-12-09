@@ -1,10 +1,16 @@
 """Use case for building email personalisation data from Application objects."""
 
-from app.models.application.enums import AddressSource
+from app.models.application.enums import AddressSource, PreviousApplicationAnswer
 from app.models.application.index import Address, Application
 from app.models.gov_notify_templates.application_submit_personalisation import (
     NotifyApplicationSubmitTemplatePersonalisation,
 )
+
+PREVIOUS_APPLICATION_ANSWER_LABELS = {
+    PreviousApplicationAnswer.YES: "Yes",
+    PreviousApplicationAnswer.NO: "No",
+    PreviousApplicationAnswer.DONT_KNOW: "Don't know",
+}
 
 
 def create_application_submission_email_personalisation(
@@ -76,7 +82,9 @@ def create_application_submission_email_personalisation(
         client_last_name_at_birth=client.client_last_name_at_birth or "Not provided",
         date_of_birth=client.date_of_birth,
         national_insurance_number=client.national_insurance_number or "Not provided",
-        has_applied_previously="Yes" if client.has_applied_previously else "No",
+        has_applied_previously=PREVIOUS_APPLICATION_ANSWER_LABELS[
+            client.previous_application_answer
+        ],
         prev_application_reference=client.prev_application_reference or "Not provided",
         client_home_address=home_address or "No fixed abode",
         correspondence_address=correspondence_address,

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.models.application.enums import AddressSource
+from app.models.application.enums import AddressSource, PreviousApplicationAnswer
 from app.models.gov_notify_templates.application_submit_personalisation import (
     NotifyApplicationSubmitTemplatePersonalisation,
 )
@@ -56,6 +56,25 @@ def test_create_application_submission_email_personalisation_returns_all_require
     assert result.file_name == "N/A"
 
 
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (PreviousApplicationAnswer.YES, "Yes"),
+        (PreviousApplicationAnswer.NO, "No"),
+        (PreviousApplicationAnswer.DONT_KNOW, "Don't know"),
+    ],
+)
+def test_create_application_submission_email_personalisation_describes_previous_application_answer(
+    answer, expected
+):
+    client = create_base_client(previous_application_answer=answer)
+    application = create_base_application(client=client)
+
+    result = create_application_submission_email_personalisation(application)
+
+    assert result.has_applied_previously == expected
+
+
 def test_application_submit_email_personalisation_rejects_missing_required_fields():
     """
     Test that NotifyApplicationSubmitTemplatePersonalisation model rejects creation with missing required fields.
@@ -101,7 +120,7 @@ def test_create_application_submission_email_personalisation_handles_optional_fi
     client = create_base_client(
         client_last_name_at_birth=None,
         national_insurance_number=None,
-        has_applied_previously=False,
+        previous_application_answer=PreviousApplicationAnswer.NO,
         prev_application_reference=None,
         correspondence_address_source=AddressSource.USE_CLIENT_HOME_ADDRESS,
         correspondence_address=None,

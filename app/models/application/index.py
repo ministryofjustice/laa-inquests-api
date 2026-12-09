@@ -27,6 +27,7 @@ from app.models.application.enums import (
     AddressSource,
     CorrespondenceRecipientType,
     MeritsDecision,
+    PreviousApplicationAnswer,
     ProceedingId,
     PublicBodyId,
     ReasonForRefusal,
@@ -88,7 +89,10 @@ class ClientBase(SQLModel):
     client_last_name_at_birth: str | None = None
     date_of_birth: str
     national_insurance_number: str | None = None
-    has_applied_previously: bool = False
+    previous_application_answer: PreviousApplicationAnswer = Field(
+        default=PreviousApplicationAnswer.NO,
+        sa_column=Column(Enum(PreviousApplicationAnswer), nullable=False),
+    )
     prev_application_reference: str | None = None
     has_no_fixed_abode: bool = False
     correspondence_address_source: AddressSource = Field(
@@ -364,7 +368,9 @@ class ClientCreate(BaseModel):
             raise ValueError("date_of_birth must be in YYYY-MM-DD format")
         return v
 
-    has_applied_previously: bool = PydanticField(default=False, examples=[False])
+    previous_application_answer: PreviousApplicationAnswer = PydanticField(
+        default=PreviousApplicationAnswer.NO, examples=["NO"]
+    )
     prev_application_reference: PreviousReference | None = PydanticField(
         default=None, examples=["INQ-ABC-DEF"]
     )
@@ -569,7 +575,7 @@ class ClientResponse(BaseModel):
     correspondence_address_source: str
     correspondence_address: AddressResponse | None = None
     home_address: AddressResponse | None = None
-    has_applied_previously: bool = False
+    previous_application_answer: PreviousApplicationAnswer
     prev_application_reference: str | None = None
     has_no_fixed_abode: bool = False
     correspondence_recipient: CorrespondenceRecipientResponse | None = None
