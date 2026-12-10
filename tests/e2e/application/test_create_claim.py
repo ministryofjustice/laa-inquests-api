@@ -2052,6 +2052,23 @@ class TestCreateClaimAutoDecisionRules:
         assert set(claim["rejectionReasons"]) == expected_reasons
         assert len(claim["rejectionReasons"]) == 3
 
+        history_response = client.get(
+            f"/applications/{laa_reference}/history",
+            headers={"Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}"},
+        )
+        assert history_response.status_code == 200
+        auto_rejection_events = [
+            event
+            for event in history_response.json()
+            if event["eventReference"] == HistoryEventReference.POA_AUTO_REJECTED
+            and event["eventData"]["claimReference"] == claim["claimReference"]
+        ]
+        assert len(auto_rejection_events) == 1
+        assert (
+            set(auto_rejection_events[0]["eventData"]["rejectionReasons"])
+            == expected_reasons
+        )
+
         claim_id = (
             session.exec(
                 select(Claim).where(Claim.claim_reference == claim["claimReference"])
