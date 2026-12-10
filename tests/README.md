@@ -52,21 +52,57 @@ If you want direct access to this in-memory database for your tests you simply n
 defined in `tests/conftest.py`.
 
 ```python
-from sqlmodel import Session, select
-from app.models import Case
-from datetime import datetime as dt
+from sqlmodel import Session
+
+from app.models.application.index import Application
+from tests.factories import create_application
 
 
 def test_database(session: Session):
-    # Create a new case object
-    case = Case(id=1, name="test", category="Housing", time=dt.now())
-    session.add(case)  # Write it to the database
+    application = create_application(session)  # Written to the database
 
-    db_case = session.get(Case, 1)  # Read case with ID: 1 from the database
-    assert db_case == case  # Assert they are equal
+    db_application = session.get(Application, application.application_id)
+    assert db_application == application
 ```
-This session is a `sqlmodel.Session` object, it inherits from the SQLAlchemy session class.
+This session is a `sqlmodel.Session` object, it inherits from the SQLAlchemy session class. It already contains some
+seed data, see `seeded_template_db` in `tests/conftest.py`.
 View the SQLModel documentation [here](https://sqlmodel.tiangolo.com/).
+
+## Test factories
+Create test data with the factories in `tests/factories/`, not by constructing table models in the test. When a model
+changes, only its factory needs updating.
+
+Each entity has two functions with the same override style:
+
+- `build_<entity>(**overrides)` returns an unsaved instance.
+- `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to
+  flush without committing.
+
+Overrides use the model's field names and replace the defaults. Defaults are valid and unique, so you can create several
+records in one test without collisions.
+
+```python
+from tests.factories import create_application, create_claim
+
+
+def test_claim(session):
+    application = create_application(
+        session,
+        provider_overrides={"firm_code": "0A123B"},
+        deceased_overrides={"coroners_reference": "COR-1"},
+    )
+    claim = create_claim(session, application_id=application.application_id)
+```
+
+`create_application` also creates the provider, client and deceased. Customise them with `provider_overrides`,
+`client_overrides`, `deceased_overrides` and `proceeding_overrides`. Parent keys such as `application_id` and `claim_id`
+are passed as overrides.
+
+When you add a model, add its `build_` and `create_` functions to `tests/factories/` and export them from
+`tests/factories/__init__.py`.
+
+`tests/unit/factories.py` still holds the older in-memory `create_base_*` helpers used by some unit tests. They are being
+moved into `tests/factories/`.
 
 ## Claim assessment regression checks
 

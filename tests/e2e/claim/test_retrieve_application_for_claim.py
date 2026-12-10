@@ -6,8 +6,7 @@ from tests.e2e.auth import (
     TEST_PROVIDER_OFFICE_ID,
     set_token_office_codes,
 )
-from tests.e2e.factories import create_claim_in_db
-from tests.factories import create_application
+from tests.factories import create_application, create_claim
 
 UNKNOWN_CLAIM_REFERENCE = "INQC-ZZZZ-ZZZZ"
 
@@ -23,7 +22,7 @@ def test_200_retrieve_application_for_claim_returns_application_reference(
     session, client
 ):
     application = create_application(session)
-    claim = create_claim_in_db(
+    claim = create_claim(
         session,
         application_id=application.application_id,
     )
@@ -73,7 +72,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _retrieve_application(client, claim.claim_reference)
 
@@ -96,7 +95,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
                 "firm_code": firm_code,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         unknown_response = _retrieve_application(client, UNKNOWN_CLAIM_REFERENCE)
         response = _retrieve_application(client, claim.claim_reference)
@@ -118,7 +117,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _retrieve_application(client, claim.claim_reference, caseworker_role)
 

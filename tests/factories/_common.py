@@ -20,3 +20,11 @@ def persist[ModelT: SQLModel](
 
 def new_laa_reference() -> str:
     return f"INQ-{uuid.uuid4().hex[:3].upper()}-{uuid.uuid4().hex[:3].upper()}"
+
+
+def new_claim_reference() -> str:
+    return f"INQC-{uuid.uuid4().hex[:4].upper()}-{uuid.uuid4().hex[:4].upper()}"
+
+
+def new_invoice_number() -> str:
+    return f"INV-{uuid.uuid4().hex[:12].upper()}"

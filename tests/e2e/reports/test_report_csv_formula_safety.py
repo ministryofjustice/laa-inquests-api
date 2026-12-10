@@ -9,10 +9,9 @@ from app import api
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
 from app.models.application.index import Application
-from app.models.claim.enums import ClaimStatus, ClaimType, InvoiceTypeCode, TaxCode
-from app.models.claim.index import ClaimPaymentExtract
+from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.applications import get_provider_details_port
-from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_claim, create_claim_payment_extract
 from tests.helpers.csv_helpers import parse_csv_rows
 
 FORMULA_TRIGGERS = [
@@ -55,10 +54,10 @@ class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
 
     def test_claims_backlog(self, session, client, firm_name):
         application = session.exec(select(Application)).first()
-        create_claim_in_db(
+        create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
             total_profit_cost_vat_zero=Decimal("0.00"),
         )
@@ -76,24 +75,19 @@ class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
 
     def test_payment_extract_vendor_name(self, session, client, firm_name):
         application = session.exec(select(Application)).first()
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            claim_type=ClaimType.FINAL_BILL,
+            claim_type_id=ClaimType.FINAL_BILL,
         )
-        session.add(
-            ClaimPaymentExtract(
-                claim_id=claim.claim_id,
-                sequence_number=1,
-                invoice_number=f"{claim.claim_reference}_001",
-                invoice_amount=Decimal("-100.00"),
-                invoice_date=datetime(2025, 3, 10, tzinfo=UTC).date(),
-                invoice_type=InvoiceTypeCode.FINAL_BILL_FEES,
-                tax_code=TaxCode.GB_VAT_20,
-                created_at=datetime(2025, 3, 15, 12, 0, tzinfo=UTC),
-            )
+        create_claim_payment_extract(
+            session,
+            claim_id=claim.claim_id,
+            invoice_number=f"{claim.claim_reference}_001",
+            invoice_amount=Decimal("-100.00"),
+            invoice_date=datetime(2025, 3, 10, tzinfo=UTC).date(),
+            created_at=datetime(2025, 3, 15, 12, 0, tzinfo=UTC),
         )
-        session.commit()
         _provider_details_with_firm_name(firm_name)
 
         response = client.get(

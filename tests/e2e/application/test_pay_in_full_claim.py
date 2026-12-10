@@ -1,5 +1,3 @@
-import uuid
-from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlmodel import select
@@ -22,11 +20,12 @@ from app.models.claim.index import (
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.models.notifications.enums import NotificationType
-from tests.e2e.factories import (
-    create_claim_in_db,
-    get_application_id,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_payment_extract,
 )
-from tests.factories import create_application
+from tests.helpers.application_lookup import get_application_id
 
 
 def _pay_in_full_payload(overrides=None):
@@ -50,11 +49,11 @@ def _seed_claim(
     claimant_id: str | None = "claimant-123@provider.co.uk",
     claim_type: ClaimType = ClaimType.FINAL_BILL,
 ) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=get_application_id(session, laa_reference),
-        status=status,
-        claim_type=claim_type,
+        status_id=status,
+        claim_type_id=claim_type,
         claimant_id=claimant_id,
     )
 
@@ -618,41 +617,32 @@ def _seed_paid_poa_claim_with_extract(session, laa_reference: int) -> Claim:
         .one()
         .application_id
     )
-    poa_claim = Claim(
+    poa_claim = create_claim(
+        session,
         application_id=application_id,
         claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         status_id=ClaimStatus.PAY_IN_FULL,
-        submission_date=datetime.now(UTC),
         poa_type_id=POAType.PROFIT_COST,
-        claim_reference=f"INQC-{uuid.uuid4().hex[:4].upper()}-{uuid.uuid4().hex[:4].upper()}",
     )
-    session.add(poa_claim)
-    session.commit()
-    session.refresh(poa_claim)
 
-    session.add_all(
-        [
-            ClaimPaymentExtract(
-                claim_id=poa_claim.claim_id,
-                sequence_number=1,
-                invoice_number=f"{poa_claim.claim_reference}_001",
-                invoice_amount=Decimal("800.00"),
-                invoice_date=datetime.now(UTC).date(),
-                invoice_type=InvoiceTypeCode.POA,
-                tax_code=TaxCode.GB_VAT_20,
-            ),
-            ClaimPaymentExtract(
-                claim_id=poa_claim.claim_id,
-                sequence_number=2,
-                invoice_number=f"{poa_claim.claim_reference}_002",
-                invoice_amount=Decimal("200.00"),
-                invoice_date=datetime.now(UTC).date(),
-                invoice_type=InvoiceTypeCode.POA,
-                tax_code=TaxCode.ZERO_VAT,
-            ),
-        ]
+    create_claim_payment_extract(
+        session,
+        claim_id=poa_claim.claim_id,
+        sequence_number=1,
+        invoice_number=f"{poa_claim.claim_reference}_001",
+        invoice_amount=Decimal("800.00"),
+        invoice_type=InvoiceTypeCode.POA,
+        tax_code=TaxCode.GB_VAT_20,
     )
-    session.commit()
+    create_claim_payment_extract(
+        session,
+        claim_id=poa_claim.claim_id,
+        sequence_number=2,
+        invoice_number=f"{poa_claim.claim_reference}_002",
+        invoice_amount=Decimal("200.00"),
+        invoice_type=InvoiceTypeCode.POA,
+        tax_code=TaxCode.ZERO_VAT,
+    )
     return poa_claim
 
 
@@ -971,21 +961,17 @@ def _seed_poa_claim(
         .one()
         .application_id
     )
-    claim = Claim(
+    claim = create_claim(
+        session,
         application_id=application_id,
         claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         status_id=ClaimStatus.SUBMITTED,
-        submission_date=datetime.now(UTC),
         total_profit_cost_net=net,
         total_profit_cost_gross=gross,
         total_profit_cost_vat_zero=vat_zero,
         poa_type_id=poa_type,
         claimant_id="claimant-123@provider.co.uk",
-        claim_reference=f"INQC-{uuid.uuid4().hex[:4].upper()}-{uuid.uuid4().hex[:4].upper()}",
     )
-    session.add(claim)
-    session.commit()
-    session.refresh(claim)
     return claim
 
 

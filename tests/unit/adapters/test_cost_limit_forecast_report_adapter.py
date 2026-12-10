@@ -11,8 +11,7 @@ from app.models.application.index import (
     Proceeding,
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
-from tests.e2e.factories import create_claim_in_db
-from tests.factories import create_application
+from tests.factories import create_application, create_claim
 
 
 def _certified_application(
@@ -146,27 +145,27 @@ def test_iter_forecast_candidates_returns_every_public_body_without_duplicating(
 def test_iter_forecast_candidates_returns_the_claims_of_each_application(session):
     first = _certified_application(session, "INQ-000-001", date(2026, 3, 1))
     second = _certified_application(session, "INQ-000-002", date(2026, 3, 2))
-    create_claim_in_db(
+    create_claim(
         session,
         application_id=first.application_id,
-        status=ClaimStatus.PAY_IN_FULL,
-        claim_type=ClaimType.FINAL_BILL,
+        status_id=ClaimStatus.PAY_IN_FULL,
+        claim_type_id=ClaimType.FINAL_BILL,
         total_profit_cost_gross="1200.50",
         total_profit_cost_vat_zero="0.00",
         submission_date=datetime(2026, 4, 1, tzinfo=UTC),
     )
-    create_claim_in_db(
+    create_claim(
         session,
         application_id=first.application_id,
-        status=ClaimStatus.REJECTED,
-        claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+        status_id=ClaimStatus.REJECTED,
+        claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         total_profit_cost_gross="10.00",
         total_profit_cost_vat_zero="5.00",
     )
-    create_claim_in_db(
+    create_claim(
         session,
         application_id=second.application_id,
-        status=ClaimStatus.SUBMITTED,
+        status_id=ClaimStatus.SUBMITTED,
         total_profit_cost_gross="75.00",
     )
 
@@ -199,9 +198,9 @@ def test_iter_forecast_candidates_attaches_claims_only_to_their_own_application(
 ):
     first = _certified_application(session, "INQ-000-001", date(2026, 3, 1))
     second = _certified_application(session, "INQ-000-002", date(2027, 3, 1))
-    create_claim_in_db(session, application_id=first.application_id)
-    create_claim_in_db(session, application_id=second.application_id)
-    create_claim_in_db(session, application_id=second.application_id)
+    create_claim(session, application_id=first.application_id)
+    create_claim(session, application_id=second.application_id)
+    create_claim(session, application_id=second.application_id)
 
     claim_counts = {c.laa_reference: len(c.claims) for c in _candidates(session)}
 

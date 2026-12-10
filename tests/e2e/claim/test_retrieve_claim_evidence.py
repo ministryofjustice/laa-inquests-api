@@ -9,28 +9,26 @@ from app import api
 from app.auth.rbac import Role
 from app.models.application.index import Application
 from app.models.claim.enums import ClaimType
-from app.models.claim.index import Claim, ClaimCostTemplate, ClaimEvidence
+from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import SDSClaimEvidenceRetrievalError
 from tests.e2e.auth import set_token_office_codes
-from tests.e2e.factories import (
-    create_claim_evidence_in_db,
-    create_claim_in_db,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_cost_template,
+    create_claim_evidence,
 )
-from tests.factories import create_application
 
 
 def _create_claim_evidence(session, claim_id: int | None = None) -> ClaimEvidence:
-    claim_evidence = ClaimEvidence(
+    return create_claim_evidence(
+        session,
         sds_file_name="stored-claim-evidence_abc123.pdf",
         file_name="claim_evidence.pdf",
         office_id="0U651L",
         claim_id=claim_id,
     )
-    session.add(claim_evidence)
-    session.commit()
-    session.refresh(claim_evidence)
-    return claim_evidence
 
 
 class TestRetrieveClaimEvidence:
@@ -84,14 +82,11 @@ class TestRetrieveClaimEvidence:
         self, session, client
     ):
         application = session.exec(select(Application)).first()
-        claim = Claim(
+        claim = create_claim(
+            session,
             application_id=application.application_id,
-            claim_type_id="PAYMENT_ON_ACCOUNT",
-            claim_reference=f"INQC-{uuid.uuid4().hex[:4].upper()}-{uuid.uuid4().hex[:4].upper()}",
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
-        session.add(claim)
-        session.commit()
-        session.refresh(claim)
         claim_evidence = _create_claim_evidence(session, claim_id=claim.claim_id)
 
         response = client.get(
@@ -103,14 +98,12 @@ class TestRetrieveClaimEvidence:
         assert response.content == b"file bytes"
 
     def test_200_retrieve_claim_evidence_returns_xlsx_content(self, session, client):
-        claim_evidence = ClaimEvidence(
+        claim_evidence = create_claim_evidence(
+            session,
             sds_file_name="stored-claim-evidence_abc123.xlsx",
             file_name="claim_cost_template.xlsx",
             office_id="0U651L",
         )
-        session.add(claim_evidence)
-        session.commit()
-        session.refresh(claim_evidence)
 
         response = client.get(
             f"/claims/{claim_evidence.claim_evidence_id}",
@@ -129,14 +122,12 @@ class TestRetrieveClaimEvidence:
         )
 
     def test_200_retrieve_claim_evidence_returns_xls_content(self, session, client):
-        claim_evidence = ClaimEvidence(
+        claim_evidence = create_claim_evidence(
+            session,
             sds_file_name="stored-claim-evidence_abc123.xls",
             file_name="claim_cost_template.xls",
             office_id="0U651L",
         )
-        session.add(claim_evidence)
-        session.commit()
-        session.refresh(claim_evidence)
 
         response = client.get(
             f"/claims/{claim_evidence.claim_evidence_id}",
@@ -162,14 +153,12 @@ class TestRetrieveClaimEvidence:
     def test_415_retrieve_claim_evidence_returns_415_for_unsupported_mime_type(
         self, session, client
     ):
-        claim_evidence = ClaimEvidence(
+        claim_evidence = create_claim_evidence(
+            session,
             sds_file_name="stored-claim-evidence_abc123.exe",
             file_name="claim_evidence.exe",
             office_id="0U651L",
         )
-        session.add(claim_evidence)
-        session.commit()
-        session.refresh(claim_evidence)
 
         response = client.get(
             f"/claims/{claim_evidence.claim_evidence_id}",
@@ -213,16 +202,16 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
             session,
             provider_overrides={"firm_code": firm_code, "office_id": office_id},
         )
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            claim_type=(
+            claim_type_id=(
                 ClaimType.PAYMENT_ON_ACCOUNT
                 if file_type == "poa_evidence"
                 else ClaimType.FINAL_BILL
             ),
         )
-        evidence = create_claim_evidence_in_db(
+        evidence = create_claim_evidence(
             session,
             office_id=office_id,
             sds_file_name="stored-file-key",
@@ -230,14 +219,12 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
             claim_id=claim.claim_id if file_type != "cost_template" else None,
         )
         if file_type == "cost_template":
-            session.add(
-                ClaimCostTemplate(
-                    claim_id=claim.claim_id,
-                    claim_cost_template_file_id=evidence.claim_evidence_id,
-                    claim_cost_template_file_name="evidence.pdf",
-                )
+            create_claim_cost_template(
+                session,
+                claim_id=claim.claim_id,
+                claim_cost_template_file_id=evidence.claim_evidence_id,
+                claim_cost_template_file_name="evidence.pdf",
             )
-            session.commit()
         return evidence
 
     @pytest.mark.parametrize("disposition", ["inline", "attachment"])

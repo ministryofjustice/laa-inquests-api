@@ -7,11 +7,8 @@ from app.models.claim.index import Claim, ClaimDecision, DecisionReason
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.models.notifications.enums import NotificationType
-from tests.e2e.factories import (
-    create_claim_in_db,
-    get_application_id,
-)
-from tests.factories import create_application
+from tests.factories import create_application, create_claim
+from tests.helpers.application_lookup import get_application_id
 
 
 def _reject_payload(overrides=None):
@@ -28,11 +25,11 @@ def _seed_claim(
     claimant_id: str | None = "claimant-123@provider.co.uk",
     claim_type: ClaimType = ClaimType.PAYMENT_ON_ACCOUNT,
 ) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=get_application_id(session, laa_reference),
-        status=status,
-        claim_type=claim_type,
+        status_id=status,
+        claim_type_id=claim_type,
         claimant_id=claimant_id,
     )
 

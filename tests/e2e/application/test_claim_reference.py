@@ -6,7 +6,7 @@ from app.auth.rbac import Role
 from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus
 from app.models.claim.index import Claim
-from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_claim
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 CLAIM_REFERENCE_PATTERN = re.compile(r"^INQC-[A-Z0-9]{4}-[A-Z0-9]{4}$")
@@ -85,10 +85,10 @@ class TestClaimReferenceGeneration:
 
     def test_claim_reference_exposed_in_claim_list(self, session, client):
         application = session.exec(select(Application)).first()
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
         )
 
         list_response = client.get(

@@ -13,7 +13,7 @@ from app.models.claim.enums import ClaimType, InvoiceTypeCode, POAType, TaxCode
 from app.models.claim.index import Claim, ClaimPaymentExtract
 from app.routers.applications import get_provider_details_port
 from app.use_cases.exceptions import ProviderDetailsRetrievalError
-from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_claim, create_claim_payment_extract
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 PAYMENT_EXTRACT_REPORT_HEADERS = [
@@ -48,11 +48,11 @@ def _claim(
     claim_type: ClaimType = ClaimType.FINAL_BILL,
     poa_type: POAType | None = None,
 ) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=_application(session).application_id,
-        claim_type=claim_type,
-        poa_type=poa_type,
+        claim_type_id=claim_type,
+        poa_type_id=poa_type,
     )
 
 
@@ -76,7 +76,8 @@ def _add_extract(
     invoice_date: date = date(2025, 3, 10),
     created_at: datetime = IN_RANGE,
 ) -> ClaimPaymentExtract:
-    extract = ClaimPaymentExtract(
+    return create_claim_payment_extract(
+        session,
         claim_id=claim.claim_id,
         sequence_number=sequence_number,
         invoice_number=invoice_number
@@ -87,10 +88,6 @@ def _add_extract(
         tax_code=tax_code,
         created_at=created_at,
     )
-    session.add(extract)
-    session.commit()
-    session.refresh(extract)
-    return extract
 
 
 def _get(client, params: dict | None = None):

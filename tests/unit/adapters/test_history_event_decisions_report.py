@@ -4,8 +4,7 @@ from app.adapters import history_event_repository_adapter as history_adapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
-from tests.e2e.factories import create_claim_in_db
-from tests.factories import create_application
+from tests.factories import create_application, create_claim
 
 FROM = datetime(2025, 3, 1, tzinfo=UTC)
 BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
@@ -173,7 +172,7 @@ def test_records_are_ordered_by_timestamp_then_id(session):
 def test_claim_events_include_claim_submission_date(session):
     application = _application(session)
     claim_submitted_at = datetime(2025, 3, 4, 8, 0, tzinfo=UTC)
-    claim = create_claim_in_db(
+    claim = create_claim(
         session,
         application_id=application.application_id,
         submission_date=claim_submitted_at,
@@ -221,7 +220,7 @@ def test_more_claims_than_one_lookup_batch_are_resolved(session, monkeypatch):
     monkeypatch.setattr(history_adapter, "CLAIM_LOOKUP_BATCH_SIZE", 2)
     application = _application(session)
     claims = [
-        create_claim_in_db(session, application_id=application.application_id)
+        create_claim(session, application_id=application.application_id)
         for _ in range(3)
     ]
     for claim in claims:

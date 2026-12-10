@@ -16,13 +16,13 @@ from app.models.application.index import (
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.reports import get_cost_limit_forecast_report_port
-from tests.e2e.factories import create_claim_in_db
 from tests.factories import (
     build_application,
     build_application_proceeding,
     build_application_public_body,
     create_application,
     create_application_public_body,
+    create_claim,
 )
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
@@ -96,11 +96,11 @@ def _claim(
     claim_type: ClaimType = ClaimType.PAYMENT_ON_ACCOUNT,
     submission_date: datetime | None = None,
 ):
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=application.application_id,
-        status=status,
-        claim_type=claim_type,
+        status_id=status,
+        claim_type_id=claim_type,
         total_profit_cost_gross=gross,
         total_profit_cost_vat_zero="0.00",
         submission_date=submission_date,

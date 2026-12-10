@@ -16,40 +16,39 @@ from app.models.claim.enums import (
 )
 from app.models.claim.index import (
     Claim,
-    ClaimCostTemplate,
     ClaimDecision,
-    ClaimEvidence,
-    ClaimInquestOutcome,
 )
 from tests.e2e.auth import (
     TEST_PROVIDER_FIRM_CODE,
     TEST_PROVIDER_OFFICE_ID,
     set_token_office_codes,
 )
-from tests.e2e.factories import (
-    create_claim_decision_amount_in_db,
-    create_claim_decision_in_db,
-    create_claim_evidence_in_db,
-    create_claim_in_db,
-    create_decision_reason_in_db,
-    get_application_id,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_cost_template,
+    create_claim_decision,
+    create_claim_decision_amount,
+    create_claim_evidence,
+    create_claim_inquest_outcome,
+    create_decision_reason,
 )
-from tests.factories import create_application
+from tests.helpers.application_lookup import get_application_id
 
 UNKNOWN_LAA_REFERENCE = "999999"
 
 
 def _seed_claim(session, laa_reference: str, **overrides) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session, application_id=get_application_id(session, laa_reference), **overrides
     )
 
 
 def _seed_decision(session, claim_id: int) -> ClaimDecision:
-    decision = create_claim_decision_in_db(
-        session, claim_id, ClaimDecisionStatus.REJECT
+    decision = create_claim_decision(
+        session, claim_id=claim_id, decision=ClaimDecisionStatus.REJECT
     )
-    create_decision_reason_in_db(session, decision.claim_decision_id)
+    create_decision_reason(session, claim_decision_id=decision.claim_decision_id)
     session.refresh(decision)
     return decision
 
@@ -57,10 +56,12 @@ def _seed_decision(session, claim_id: int) -> ClaimDecision:
 def _seed_pay_in_full_decision(
     session, claim_id: int, **amounts: Decimal | None
 ) -> ClaimDecision:
-    decision = create_claim_decision_in_db(
-        session, claim_id, ClaimDecisionStatus.PAY_IN_FULL
+    decision = create_claim_decision(
+        session, claim_id=claim_id, decision=ClaimDecisionStatus.PAY_IN_FULL
     )
-    create_claim_decision_amount_in_db(session, decision.claim_decision_id, **amounts)
+    create_claim_decision_amount(
+        session, claim_decision_id=decision.claim_decision_id, **amounts
+    )
     return decision
 
 
@@ -79,8 +80,8 @@ class TestGetClaimBaseProperties:
         claim = _seed_claim(
             session,
             laa_reference,
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
-            poa_type=POAType.PROFIT_COST,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
+            poa_type_id=POAType.PROFIT_COST,
             total_profit_cost_net=Decimal("1000.00"),
             total_profit_cost_gross=Decimal("1200.00"),
             total_profit_cost_vat_zero=Decimal("500.00"),
@@ -144,8 +145,8 @@ class TestGetClaimBaseProperties:
         claim = _seed_claim(
             session,
             laa_reference,
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
-            poa_type=POAType.EXPERT_COST,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
+            poa_type_id=POAType.EXPERT_COST,
             total_profit_cost_net=Decimal(net),
             total_profit_cost_gross=Decimal(gross),
             total_profit_cost_vat_zero=Decimal(vat_zero),
@@ -164,7 +165,7 @@ class TestGetClaimBaseProperties:
         claim = _seed_claim(
             session,
             laa_reference,
-            claim_type=ClaimType.FINAL_BILL,
+            claim_type_id=ClaimType.FINAL_BILL,
             total_profit_cost_net=None,
             total_profit_cost_gross=None,
             total_profit_cost_vat_zero=None,
@@ -247,7 +248,7 @@ class TestGetClaimEvidence:
     def test_200_get_claim_by_id_includes_claim_evidence(self, session, client):
         laa_reference = session.exec(select(Application)).first().laa_reference
         claim = _seed_claim(session, laa_reference)
-        evidence = create_claim_evidence_in_db(
+        evidence = create_claim_evidence(
             session, claim_id=claim.claim_id, file_name="evidence.pdf"
         )
 
@@ -267,7 +268,7 @@ class TestGetClaimEvidence:
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
         claim = _seed_claim(session, laa_reference)
-        create_claim_evidence_in_db(session, claim_id=claim.claim_id, file_size=104448)
+        create_claim_evidence(session, claim_id=claim.claim_id, file_size=104448)
 
         response = client.get(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}",
@@ -282,7 +283,7 @@ class TestGetClaimEvidence:
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
         claim = _seed_claim(session, laa_reference)
-        create_claim_evidence_in_db(session, claim_id=claim.claim_id)
+        create_claim_evidence(session, claim_id=claim.claim_id)
 
         response = client.get(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}",
@@ -335,7 +336,7 @@ class TestGetClaimDecision:
         self, session, client
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
+        claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         _seed_pay_in_full_decision(
             session,
             claim.claim_id,
@@ -364,7 +365,7 @@ class TestGetClaimDecision:
         self, session, client
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
+        claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         _seed_pay_in_full_decision(
             session,
             claim.claim_id,
@@ -417,20 +418,17 @@ class TestGetClaimInquestOutcomes:
         self, session, client
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
-        session.add_all(
-            [
-                ClaimInquestOutcome(
-                    claim_id=claim.claim_id,
-                    inquest_outcome_id=InquestOutcomeCode.NARRATIVE_CONCLUSION,
-                ),
-                ClaimInquestOutcome(
-                    claim_id=claim.claim_id,
-                    inquest_outcome_id=InquestOutcomeCode.NATURAL_CAUSES,
-                ),
-            ]
+        claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
+        create_claim_inquest_outcome(
+            session,
+            claim_id=claim.claim_id,
+            inquest_outcome_id=InquestOutcomeCode.NARRATIVE_CONCLUSION,
         )
-        session.commit()
+        create_claim_inquest_outcome(
+            session,
+            claim_id=claim.claim_id,
+            inquest_outcome_id=InquestOutcomeCode.NATURAL_CAUSES,
+        )
 
         response = client.get(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}",
@@ -461,16 +459,14 @@ class TestGetClaimInquestOutcomes:
 class TestGetClaimCostTemplate:
     def test_200_get_claim_by_id_includes_cost_template_file(self, session, client):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
+        claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         file_id = uuid.uuid4()
-        session.add(
-            ClaimCostTemplate(
-                claim_id=claim.claim_id,
-                claim_cost_template_file_id=file_id,
-                claim_cost_template_file_name="final_bill_costs.xlsx",
-            )
+        create_claim_cost_template(
+            session,
+            claim_id=claim.claim_id,
+            claim_cost_template_file_id=file_id,
+            claim_cost_template_file_name="final_bill_costs.xlsx",
         )
-        session.commit()
 
         response = client.get(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}",
@@ -489,25 +485,22 @@ class TestGetClaimCostTemplate:
         self, session, client
     ):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
+        claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         file_id = uuid.uuid4()
-        session.add(
-            ClaimEvidence(
-                claim_evidence_id=file_id,
-                sds_file_name="template_abc123.xlsx",
-                file_name="final_bill_costs.xlsx",
-                office_id="0U651L",
-                file_size=20480,
-            )
+        create_claim_evidence(
+            session,
+            claim_evidence_id=file_id,
+            sds_file_name="template_abc123.xlsx",
+            file_name="final_bill_costs.xlsx",
+            office_id="0U651L",
+            file_size=20480,
         )
-        session.add(
-            ClaimCostTemplate(
-                claim_id=claim.claim_id,
-                claim_cost_template_file_id=file_id,
-                claim_cost_template_file_name="final_bill_costs.xlsx",
-            )
+        create_claim_cost_template(
+            session,
+            claim_id=claim.claim_id,
+            claim_cost_template_file_id=file_id,
+            claim_cost_template_file_name="final_bill_costs.xlsx",
         )
-        session.commit()
 
         response = client.get(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}",
@@ -588,7 +581,7 @@ class TestGetClaimOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _get_claim(client, application.laa_reference, claim.claim_reference)
 
@@ -611,7 +604,7 @@ class TestGetClaimOfficeIdCheck:
                 "firm_code": firm_code,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         unknown_response = _get_claim(
             client, UNKNOWN_LAA_REFERENCE, claim.claim_reference
@@ -635,7 +628,7 @@ class TestGetClaimOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _get_claim(
             client, application.laa_reference, claim.claim_reference, caseworker_role

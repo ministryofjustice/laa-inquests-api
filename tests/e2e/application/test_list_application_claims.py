@@ -18,12 +18,12 @@ from tests.e2e.auth import (
     TEST_PROVIDER_OFFICE_ID,
     set_token_office_codes,
 )
-from tests.e2e.factories import (
-    create_claim_decision_in_db,
-    create_claim_in_db,
-    get_application_id,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_decision,
 )
-from tests.factories import create_application
+from tests.helpers.application_lookup import get_application_id
 
 
 def _seed_claim(
@@ -35,12 +35,12 @@ def _seed_claim(
     poa_type = (
         POAType.PROFIT_COST if claim_type == ClaimType.PAYMENT_ON_ACCOUNT else None
     )
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=get_application_id(session, laa_reference),
-        status=status,
-        claim_type=claim_type,
-        poa_type=poa_type,
+        status_id=status,
+        claim_type_id=claim_type,
+        poa_type_id=poa_type,
         total_profit_cost_net=Decimal("1000.00"),
         total_profit_cost_gross=Decimal("1200.00"),
         total_profit_cost_vat_zero=Decimal("500.00"),
@@ -54,11 +54,11 @@ def _seed_final_bill_claim(
     status: ClaimStatus,
     claim_type: ClaimType = ClaimType.NIL_BILL,
 ) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=get_application_id(session, laa_reference),
-        status=status,
-        claim_type=claim_type,
+        status_id=status,
+        claim_type_id=claim_type,
         total_profit_cost_gross=0,
         total_profit_cost_net=None,
         total_profit_cost_vat_zero=None,
@@ -161,7 +161,9 @@ def test_200_includes_claim_status_for_each_claim(session, client):
 def test_200_includes_claim_decision_status_when_a_decision_exists(session, client):
     laa_reference = session.exec(select(Application)).first().laa_reference
     claim = _seed_claim(session, laa_reference, ClaimStatus.REJECTED)
-    create_claim_decision_in_db(session, claim.claim_id, ClaimDecisionStatus.REJECT)
+    create_claim_decision(
+        session, claim_id=claim.claim_id, decision=ClaimDecisionStatus.REJECT
+    )
 
     response = client.get(
         f"/applications/{laa_reference}/claims?assessed=true",
@@ -321,7 +323,7 @@ class TestListApplicationClaimsOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _list_claims(client, application.laa_reference)
 
@@ -345,7 +347,7 @@ class TestListApplicationClaimsOfficeIdCheck:
                 "firm_code": firm_code,
             },
         )
-        create_claim_in_db(session, application_id=application.application_id)
+        create_claim(session, application_id=application.application_id)
 
         unknown_response = _list_claims(
             client, UNKNOWN_LAA_REFERENCE, assessed=assessed
@@ -369,7 +371,7 @@ class TestListApplicationClaimsOfficeIdCheck:
                 "firm_code": TEST_PROVIDER_FIRM_CODE,
             },
         )
-        claim = create_claim_in_db(session, application_id=application.application_id)
+        claim = create_claim(session, application_id=application.application_id)
 
         response = _list_claims(client, application.laa_reference, role=caseworker_role)
 

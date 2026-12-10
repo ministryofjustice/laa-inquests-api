@@ -7,7 +7,7 @@ from app.auth.rbac import Role
 from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus
 from app.models.claim.index import Claim
-from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_claim
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 CLAIMS_BACKLOG_REPORT_HEADERS = [
@@ -37,10 +37,10 @@ class TestGetClaimBacklogReport:
             sys.modules["app.routers.reports"], "datetime", FixedDatetime
         )
         application = session.exec(select(Application)).first()
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
         )
 
@@ -76,17 +76,17 @@ class TestGetClaimBacklogReport:
         self, session, client
     ):
         application = session.exec(select(Application)).first()
-        claim_one = create_claim_in_db(
+        claim_one = create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
             claim_reference="INQC-AAAA-1111",
         )
-        claim_two = create_claim_in_db(
+        claim_two = create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 2, tzinfo=UTC),
             claim_reference="INQC-BBBB-2222",
         )
@@ -107,22 +107,22 @@ class TestGetClaimBacklogReport:
     def test_200_csv_excludes_non_open_claims(self, session, client):
         application = session.exec(select(Application)).first()
 
-        create_claim_in_db(
+        create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 4, 2, tzinfo=UTC),
         )
-        create_claim_in_db(
+        create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.REJECTED,
+            status_id=ClaimStatus.REJECTED,
             submission_date=datetime(2026, 4, 2, tzinfo=UTC),
         )
-        create_claim_in_db(
+        create_claim(
             session,
             application_id=application.application_id,
-            status=ClaimStatus.SUBMITTED,
+            status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 4, 1, tzinfo=UTC),
         )
 
