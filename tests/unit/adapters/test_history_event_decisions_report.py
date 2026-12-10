@@ -4,7 +4,8 @@ from app.adapters import history_event_repository_adapter as history_adapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
-from tests.e2e.factories import create_application_in_db, create_claim_in_db
+from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_application
 
 FROM = datetime(2025, 3, 1, tzinfo=UTC)
 BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
@@ -37,7 +38,7 @@ def _add_event(
 
 
 def _application(session):
-    return create_application_in_db(session, created_at=SUBMITTED_AT)
+    return create_application(session, created_at=SUBMITTED_AT)
 
 
 def _records(session):

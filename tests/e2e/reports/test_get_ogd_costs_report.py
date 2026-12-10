@@ -23,6 +23,7 @@ from app.models.claim.enums import (
 from app.models.claim.index import Claim, ClaimDecision, ClaimPaymentExtract
 from app.routers.reports import get_ogd_costs_report_port
 from tests.e2e.factories import create_claim_decision_in_db, create_claim_in_db
+from tests.factories import create_application_public_body
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 OGD_COSTS_REPORT_HEADERS = [
@@ -115,12 +116,9 @@ def _set_public_bodies(session: Session, bodies: list[PublicBodyId]) -> None:
         session.delete(existing)
     session.commit()
     for body in bodies:
-        session.add(
-            ApplicationPublicBody(
-                application_id=application.application_id, public_body_id=body
-            )
+        create_application_public_body(
+            session, application_id=application.application_id, public_body_id=body
         )
-    session.commit()
 
 
 def _set_deceased(session: Session, **fields) -> None:

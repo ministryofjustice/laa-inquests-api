@@ -6,12 +6,13 @@ from sqlmodel import select
 
 from app import api
 from app.auth.rbac import Permission, Role, get_current_user_permissions
-from app.models.application.index import Application, CoronersLetter
+from app.models.application.index import Application
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
 from app.routers.dependencies.entra_auth import get_current_provider_office_codes
 from app.use_cases.exceptions import ProviderOfficeNotFoundError
+from tests.factories import create_coroners_letter
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
@@ -62,14 +63,7 @@ def _make_request_body(client_overrides=None):
 
 @pytest.fixture
 def valid_application_body(session):
-    letter = CoronersLetter(
-        sds_file_name="test_sds_file.pdf",
-        file_name="test_file.pdf",
-        office_id="0U651L",
-    )
-    session.add(letter)
-    session.commit()
-    session.refresh(letter)
+    letter = create_coroners_letter(session)
 
     body = _make_request_body()
     body["coronersLetterId"] = str(letter.coroners_letter_id)
@@ -130,14 +124,7 @@ class TestCreateApplication:
     def test_201_create_application_response_contains_expected_base_properties(
         self, client, session
     ):
-        letter = CoronersLetter(
-            sds_file_name="test_sds_file.pdf",
-            file_name="test_file.pdf",
-            office_id="0U651L",
-        )
-        session.add(letter)
-        session.commit()
-        session.refresh(letter)
+        letter = create_coroners_letter(session)
 
         body = _make_request_body()
         body["coronersLetterId"] = str(letter.coroners_letter_id)
@@ -402,13 +389,12 @@ class TestCreateApplication:
     def test_404_create_application_rejects_another_offices_letter(
         self, client, session, mock_gov_notify
     ):
-        letter = CoronersLetter(
+        letter = create_coroners_letter(
+            session,
             sds_file_name="other-office.pdf",
             file_name="letter.pdf",
             office_id="OTHER_OFFICE",
         )
-        session.add(letter)
-        session.commit()
 
         initial_count = len(session.exec(select(Application)).all())
         body = _make_request_body()
@@ -450,13 +436,12 @@ class TestCreateApplication:
     def test_404_create_application_rejects_letter_from_other_authorised_office(
         self, client, session, mock_gov_notify
     ):
-        letter = CoronersLetter(
+        letter = create_coroners_letter(
+            session,
             sds_file_name="other-office.pdf",
             file_name="letter.pdf",
             office_id="OTHER_OFFICE",
         )
-        session.add(letter)
-        session.commit()
 
         api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
             {"0U651L", "OTHER_OFFICE"}

@@ -27,7 +27,6 @@ from tests.e2e.auth import (
     set_token_office_codes,
 )
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_decision_amount_in_db,
     create_claim_decision_in_db,
     create_claim_evidence_in_db,
@@ -35,6 +34,7 @@ from tests.e2e.factories import (
     create_decision_reason_in_db,
     get_application_id,
 )
+from tests.factories import create_application
 
 UNKNOWN_LAA_REFERENCE = "999999"
 
@@ -555,7 +555,7 @@ class TestGetClaimNotFound:
 
     def test_404_when_claim_belongs_to_another_application(self, session, client):
         existing = session.exec(select(Application)).first()
-        other_application = create_application_in_db(session)
+        other_application = create_application(session)
 
         claim = _seed_claim(session, existing.laa_reference)
 
@@ -581,7 +581,7 @@ class TestGetClaimOfficeIdCheck:
         self, session, client, application_office_id, token_office_ids
     ):
         set_token_office_codes(token_office_ids)
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -604,7 +604,7 @@ class TestGetClaimOfficeIdCheck:
         self, session, client, firm_code, application_office_id
     ):
         set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -628,7 +628,7 @@ class TestGetClaimOfficeIdCheck:
     def test_200_caseworker_can_get_claim_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": TEST_PROVIDER_OFFICE_ID,

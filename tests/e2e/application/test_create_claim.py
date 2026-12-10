@@ -30,11 +30,11 @@ from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.models.notifications.enums import NotificationType
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_decision_in_db,
     create_claim_in_db,
     get_application_id,
 )
+from tests.factories import create_application
 from tests.helpers.claim_payloads import (
     make_final_bill_claim_body,
     make_nil_bill_claim_body,
@@ -85,7 +85,7 @@ class TestCreateClaimBaseBehaviour:
     def test_404_create_claim_when_application_belongs_to_another_firm(
         self, session, client
     ):
-        other_application = create_application_in_db(
+        other_application = create_application(
             session,
             provider_overrides={
                 "firm_code": "ZZ999Z",
@@ -1667,7 +1667,7 @@ class TestCreateClaimValidation:
     def test_403_create_claim_when_provider_has_office_id_not_matching_application(
         self, session, client
     ):
-        other_application = create_application_in_db(
+        other_application = create_application(
             session,
             provider_overrides={
                 "firm_code": "0A123B",

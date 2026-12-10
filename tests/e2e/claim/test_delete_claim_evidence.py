@@ -13,10 +13,10 @@ from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import ClaimEvidenceDeleteError
 from tests.e2e.auth import set_token_office_codes
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_evidence_in_db,
     create_claim_in_db,
 )
+from tests.factories import create_application
 
 
 def _upload_evidence_and_get_id(client, auth_token):
@@ -110,7 +110,7 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
 
     @staticmethod
     def _create_file(session, file_type, office_id, firm_code, linked=True):
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={"firm_code": firm_code, "office_id": office_id},
         )

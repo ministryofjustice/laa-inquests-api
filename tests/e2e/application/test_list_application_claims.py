@@ -19,11 +19,11 @@ from tests.e2e.auth import (
     set_token_office_codes,
 )
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_decision_in_db,
     create_claim_in_db,
     get_application_id,
 )
+from tests.factories import create_application
 
 
 def _seed_claim(
@@ -314,7 +314,7 @@ class TestListApplicationClaimsOfficeIdCheck:
         self, session, client, application_office_id, token_office_ids
     ):
         set_token_office_codes(token_office_ids)
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -338,7 +338,7 @@ class TestListApplicationClaimsOfficeIdCheck:
         self, session, client, firm_code, application_office_id, assessed
     ):
         set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -362,7 +362,7 @@ class TestListApplicationClaimsOfficeIdCheck:
     def test_200_caseworker_can_list_claims_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": TEST_PROVIDER_OFFICE_ID,

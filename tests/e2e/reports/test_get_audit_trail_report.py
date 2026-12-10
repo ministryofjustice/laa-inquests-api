@@ -15,7 +15,7 @@ from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
 from app.use_cases.exceptions import ProviderDetailsRetrievalError
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 AUDIT_TRAIL_REPORT_HEADERS = [
@@ -47,7 +47,7 @@ def _application(session: Session) -> Application:
 
 
 def _other_provider_application(session: Session) -> Application:
-    return create_application_in_db(
+    return create_application(
         session,
         provider_overrides={"firm_code": "0B999C", "office_id": "0X111Z"},
         laa_reference="INQ-777-888",

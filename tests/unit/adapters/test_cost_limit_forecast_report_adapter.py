@@ -11,7 +11,8 @@ from app.models.application.index import (
     Proceeding,
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
-from tests.e2e.factories import create_application_in_db, create_claim_in_db
+from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_application
 
 
 def _certified_application(
@@ -23,7 +24,7 @@ def _certified_application(
     end_date: date | None = None,
     merits_decision: MeritsDecision = MeritsDecision.GRANTED,
 ) -> Application:
-    return create_application_in_db(
+    return create_application(
         session,
         laa_reference=laa_reference,
         status="LIVE",

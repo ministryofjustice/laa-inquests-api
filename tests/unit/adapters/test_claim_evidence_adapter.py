@@ -5,10 +5,10 @@ import pytest
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.models.claim.index import ClaimCostTemplate, ClaimEvidence
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_evidence_in_db,
     create_claim_in_db,
 )
+from tests.factories import create_application
 from tests.unit.factories import create_base_claim_evidence_domain
 
 
@@ -41,7 +41,7 @@ class TestGetClaimEvidenceById:
     def test_returns_is_submitted_true_when_evidence_is_linked_to_a_claim(
         self, session, adapter
     ):
-        application = create_application_in_db(session)
+        application = create_application(session)
         claim = create_claim_in_db(session, application_id=application.application_id)
         stored = create_claim_evidence_in_db(session, claim_id=claim.claim_id)
 
@@ -52,7 +52,7 @@ class TestGetClaimEvidenceById:
     def test_returns_is_submitted_true_when_evidence_is_a_claim_cost_template(
         self, session, adapter
     ):
-        application = create_application_in_db(session)
+        application = create_application(session)
         claim = create_claim_in_db(session, application_id=application.application_id)
         stored = create_claim_evidence_in_db(session)
         session.add(

@@ -10,7 +10,8 @@ from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
-from tests.e2e.factories import create_application_in_db, create_claim_in_db
+from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_application
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 URL = "/reports/decisions"
@@ -44,7 +45,7 @@ CASEWORKER_EMAIL = "jane.smith@example.com"
 
 
 def _application(session, created_at: datetime = SUBMITTED_AT) -> Application:
-    return create_application_in_db(session, created_at=created_at)
+    return create_application(session, created_at=created_at)
 
 
 def _add_event(

@@ -26,7 +26,7 @@ from app.models.application.index import (
 from app.models.application.index import (
     CoronersLetter as CoronersLetterModel,
 )
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 
 
 def _make_request(with_addresses: bool = True) -> ApplicationCreate:
@@ -119,12 +119,12 @@ class TestGetApplicationBacklogRecords:
     def test_includes_each_laa_reference_once_for_repeated_duplicate_records(
         self, session
     ):
-        first = create_application_in_db(
+        first = create_application(
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
-        second = create_application_in_db(
+        second = create_application(
             session,
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
@@ -150,7 +150,7 @@ class TestGetApplicationBacklogRecords:
         assert records[1].potential_duplicate_applications == [first.laa_reference]
 
     def test_excludes_self_referencing_duplicate_records(self, session):
-        application = create_application_in_db(session)
+        application = create_application(session)
         session.add(
             DuplicateApplicationRecord(
                 application_id=application.application_id,
@@ -167,7 +167,7 @@ class TestGetApplicationBacklogRecords:
         assert records[0].potential_duplicate_applications == []
 
     def test_uses_pending_applications_to_select_report_records(self, session):
-        create_application_in_db(session)
+        create_application(session)
         adapter = ApplicationRepositoryAdapter(session)
 
         with patch.object(
@@ -179,12 +179,12 @@ class TestGetApplicationBacklogRecords:
         assert records == []
 
     def test_returns_all_required_report_fields(self, session):
-        first = create_application_in_db(
+        first = create_application(
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
-        second = create_application_in_db(
+        second = create_application(
             session,
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
@@ -346,7 +346,7 @@ class TestGetCoronersLetterById:
         )
         session.add(letter)
         session.commit()
-        create_application_in_db(session, coroners_letter_id=letter.coroners_letter_id)
+        create_application(session, coroners_letter_id=letter.coroners_letter_id)
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.get_coroners_letter_by_id(letter.coroners_letter_id)
@@ -550,7 +550,7 @@ class TestGetLaaReference:
 
         # Create an application with a specific reference to simulate an existing reference
         existing_reference = "INQ-AAA-AAA"
-        create_application_in_db(
+        create_application(
             session,
             laa_reference=existing_reference,
         )
@@ -582,7 +582,7 @@ class TestGetPendingApplications:
     def test_eager_loads_provider_and_proceeding_to_prevent_N_plus_1_query_problem_with_lazy_loading(
         self, session
     ):
-        application = create_application_in_db(session)
+        application = create_application(session)
         laa_reference = application.laa_reference
 
         # A fresh session prevents setup from preloading relationships.
@@ -645,7 +645,7 @@ class TestGetPendingApplications:
         session.add(app.proceeding)
         session.flush()
 
-        older_app = create_application_in_db(
+        older_app = create_application(
             session,
             created_at=datetime(2019, 1, 1, tzinfo=UTC),
         )
@@ -732,7 +732,7 @@ class TestIdentifyDuplicateApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -752,7 +752,7 @@ class TestIdentifyDuplicateApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -772,7 +772,7 @@ class TestIdentifyDuplicateApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -791,7 +791,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        create_application_in_db(
+        create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -811,7 +811,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -830,7 +830,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -849,7 +849,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -866,7 +866,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -885,7 +885,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application_one = create_application_in_db(
+        duplicate_application_one = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -896,7 +896,7 @@ class TestIdentifyDuplicateApplications:
             },
         )
 
-        duplicate_application_two = create_application_in_db(
+        duplicate_application_two = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -922,7 +922,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate_application = create_application_in_db(
+        duplicate_application = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -941,7 +941,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        create_application_in_db(
+        create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -973,7 +973,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        create_application_in_db(
+        create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -1011,7 +1011,7 @@ class TestIdentifyDuplicateApplications:
         }
         overrides = different | {field: getattr(deceased, field) for field in matching}
 
-        duplicate = create_application_in_db(session, deceased_overrides=overrides)
+        duplicate = create_application(session, deceased_overrides=overrides)
 
         assert duplicate.application_id in adapter.identify_duplicates(
             application.application_id
@@ -1021,7 +1021,7 @@ class TestIdentifyDuplicateApplications:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        duplicate = create_application_in_db(
+        duplicate = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -1043,7 +1043,7 @@ class TestIdentifyDuplicateApplications:
         session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
-        other = create_application_in_db(
+        other = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -1069,7 +1069,7 @@ class TestIdentifyDuplicateApplications:
         application.deceased.deceased_last_name = new_names[1]
         session.add(application.deceased)
         session.commit()
-        other = create_application_in_db(
+        other = create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
@@ -1138,7 +1138,7 @@ class TestIdentifyDuplicateApplications:
         application.deceased.deceased_first_name = "José"
         session.add(application.deceased)
         session.commit()
-        create_application_in_db(
+        create_application(
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
@@ -1169,9 +1169,9 @@ class TestCreateDuplicateRecords:
         application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        create_application_in_db(session)
-        create_application_in_db(session)
-        create_application_in_db(session)
+        create_application(session)
+        create_application(session)
+        create_application(session)
 
         duplicate_application_ids = [2, 3, 4]
         adapter.create_duplicate_records(
@@ -1226,9 +1226,9 @@ class TestGetPotentialDuplicateApplicationIds:
         session.add(application)
         session.flush()
 
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(2, [application.application_id])
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(3, [application.application_id, 2])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(3)
@@ -1245,7 +1245,7 @@ class TestGetPotentialDuplicateApplicationIds:
         session.add(application)
         session.flush()
 
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(2, [application.application_id])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
@@ -1263,9 +1263,9 @@ class TestGetPotentialDuplicateApplicationIds:
         session.add(application)
         session.flush()
 
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(2, [application.application_id])
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(3, [application.application_id, 2])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
@@ -1281,9 +1281,9 @@ class TestGetPotentialDuplicateApplicationIds:
         session.add(application)
         session.flush()
 
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(2, [application.application_id])
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(3, [application.application_id, 2])
 
         adapter.create_duplicate_records(1, [2, 3])
@@ -1301,11 +1301,11 @@ class TestGetPotentialDuplicateApplicationIds:
         session.add(application)
         session.flush()
 
-        create_application_in_db(
+        create_application(
             session, proceeding_overrides={"overall_decision": "withdrawn"}
         )
         adapter.create_duplicate_records(2, [application.application_id])
-        create_application_in_db(session)
+        create_application(session)
         adapter.create_duplicate_records(3, [application.application_id, 2])
 
         # Set the merits_decision of application 2 to "withdrawn" to simulate a withdrawn duplicate
@@ -1327,7 +1327,7 @@ class TestGetDuplicateApplicationsByIds:
     def test_returns_applications_for_given_ids(self, session):
         adapter = ApplicationRepositoryAdapter(session)
         first_application_id = session.exec(select(Application)).first().application_id
-        second_application_id = create_application_in_db(session).application_id
+        second_application_id = create_application(session).application_id
         assert first_application_id is not None
         assert second_application_id is not None
 
@@ -1349,7 +1349,7 @@ class TestGetDuplicateApplicationsByIds:
 
     def test_raises_lookup_error_when_some_ids_not_found(self, session):
         adapter = ApplicationRepositoryAdapter(session)
-        first_application_id = create_application_in_db(session).application_id
+        first_application_id = create_application(session).application_id
         nonexistent_id = 9999
 
         with pytest.raises(LookupError):

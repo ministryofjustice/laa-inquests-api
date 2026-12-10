@@ -5,7 +5,7 @@ from sqlmodel import select
 from app.auth.rbac import Role
 from app.models.application.enums import CorrespondenceRecipientType, MeritsDecision
 from app.models.application.index import Application
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 
 
 def test_200_read_certificate_returns_expected_certificate_context(session, client):
@@ -39,7 +39,7 @@ def test_200_read_certificate_returns_expected_certificate_context(session, clie
 def test_200_read_certificate_after_grant_prefixes_care_of_recipient_only_once(
     session, client
 ):
-    application = create_application_in_db(
+    application = create_application(
         session,
         client_overrides={
             "correspondence_recipient_type": CorrespondenceRecipientType.PERSON,

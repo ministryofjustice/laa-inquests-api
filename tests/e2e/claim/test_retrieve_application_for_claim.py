@@ -6,7 +6,8 @@ from tests.e2e.auth import (
     TEST_PROVIDER_OFFICE_ID,
     set_token_office_codes,
 )
-from tests.e2e.factories import create_application_in_db, create_claim_in_db
+from tests.e2e.factories import create_claim_in_db
+from tests.factories import create_application
 
 UNKNOWN_CLAIM_REFERENCE = "INQC-ZZZZ-ZZZZ"
 
@@ -21,7 +22,7 @@ def _retrieve_application(client, claim_reference, role=Role.PROVIDER_CLAIMS_USE
 def test_200_retrieve_application_for_claim_returns_application_reference(
     session, client
 ):
-    application = create_application_in_db(session)
+    application = create_application(session)
     claim = create_claim_in_db(
         session,
         application_id=application.application_id,
@@ -65,7 +66,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
         self, session, client, application_office_id, token_office_ids
     ):
         set_token_office_codes(token_office_ids)
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -88,7 +89,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
         self, session, client, firm_code, application_office_id
     ):
         set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": application_office_id,
@@ -110,7 +111,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
     def test_200_caseworker_gets_application_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={
                 "office_id": TEST_PROVIDER_OFFICE_ID,

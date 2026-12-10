@@ -8,7 +8,7 @@ from app.auth.rbac import Role
 from app.domain.constants.report_csv_headers import APPLICATION_BACKLOG_REPORT_HEADERS
 from app.models.application.enums import MeritsDecision
 from app.models.application.index import Application, DuplicateApplicationRecord
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 from tests.helpers.csv_helpers import parse_csv_rows
 
 
@@ -85,13 +85,13 @@ class TestGetApplicationBacklogReport:
                 assert row[header] != "", f"Expected '{header}' to be non-empty"
 
     def test_200_csv_excludes_non_pending_applications(self, session, client):
-        create_application_in_db(
+        create_application(
             session,
             provider_overrides={"firm_code": "XGRANT"},
             proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
         )
 
-        create_application_in_db(
+        create_application(
             session,
             provider_overrides={"firm_code": "XGRANT"},
             proceeding_overrides={"merits_decision": MeritsDecision.REFUSED},
@@ -118,13 +118,13 @@ class TestGetApplicationBacklogReport:
         session.add(application.proceeding)
         session.commit()
 
-        older_app = create_application_in_db(
+        older_app = create_application(
             session,
             provider_overrides={"firm_code": "XOLD01"},
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
 
-        create_application_in_db(
+        create_application(
             session,
             provider_overrides={"firm_code": "XOLD01"},
             created_at=datetime(2022, 1, 1, tzinfo=UTC),
@@ -147,22 +147,22 @@ class TestGetApplicationBacklogReport:
     def test_200_csv_reports_direct_submitted_duplicates_in_both_directions(
         self, session, client
     ):
-        first = create_application_in_db(
+        first = create_application(
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
-        second = create_application_in_db(
+        second = create_application(
             session,
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        third = create_application_in_db(
+        third = create_application(
             session,
             laa_reference="INQ-AAA-003",
             created_at=datetime(2022, 1, 1, tzinfo=UTC),
         )
-        decided = create_application_in_db(
+        decided = create_application(
             session,
             proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
         )
@@ -219,8 +219,8 @@ class TestGetApplicationBacklogReport:
     def test_200_csv_excludes_decided_duplicate_relationships(
         self, session, client, decision, reverse_relationship
     ):
-        pending = create_application_in_db(session)
-        decided = create_application_in_db(
+        pending = create_application(session)
+        decided = create_application(
             session, proceeding_overrides={"merits_decision": decision}
         )
         source, target = (
@@ -251,17 +251,17 @@ class TestGetApplicationBacklogReport:
     def test_200_csv_retains_unrelated_pending_applications_alongside_duplicates(
         self, session, client
     ):
-        first = create_application_in_db(
+        first = create_application(
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
-        unrelated = create_application_in_db(
+        unrelated = create_application(
             session,
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        second = create_application_in_db(
+        second = create_application(
             session,
             laa_reference="INQ-AAA-003",
             created_at=datetime(2022, 1, 1, tzinfo=UTC),
@@ -295,7 +295,7 @@ class TestGetApplicationBacklogReport:
         ] == [second.laa_reference, "", first.laa_reference]
 
     def test_200_csv_reports_no_duplicates_without_relationships(self, session, client):
-        pending = create_application_in_db(session)
+        pending = create_application(session)
 
         response = client.get(
             "/reports/applications/backlog",
@@ -314,17 +314,17 @@ class TestGetApplicationBacklogReport:
     def test_200_csv_orders_duplicate_references_by_submission_date(
         self, session, client
     ):
-        newer = create_application_in_db(
+        newer = create_application(
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2022, 1, 1, tzinfo=UTC),
         )
-        older = create_application_in_db(
+        older = create_application(
             session,
             laa_reference="INQ-ZZZ-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
         )
-        target = create_application_in_db(session, laa_reference="INQ-TTT-001")
+        target = create_application(session, laa_reference="INQ-TTT-001")
 
         session.add_all(
             [

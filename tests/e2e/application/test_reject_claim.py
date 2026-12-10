@@ -8,10 +8,10 @@ from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.models.notifications.enums import NotificationType
 from tests.e2e.factories import (
-    create_application_in_db,
     create_claim_in_db,
     get_application_id,
 )
+from tests.factories import create_application
 
 
 def _reject_payload(overrides=None):
@@ -180,7 +180,7 @@ def test_404_reject_claim_when_claim_does_not_exist(session, client):
 
 def test_404_reject_claim_when_claim_belongs_to_another_application(session, client):
     existing = session.exec(select(Application)).first()
-    other_application = create_application_in_db(session)
+    other_application = create_application(session)
 
     claim = _seed_claim(session, existing.laa_reference)
 

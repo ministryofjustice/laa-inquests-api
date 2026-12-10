@@ -2,7 +2,8 @@ import pytest
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application, CoronersLetter
+from app.models.application.index import Application
+from tests.factories import create_coroners_letter
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
@@ -90,14 +91,7 @@ def test_200_returns_client_correspondence_recipient_flag_when_client_is_recipie
 def test_200_returns_explicit_correspondence_recipient_from_stored_application(
     client, session
 ):
-    letter = CoronersLetter(
-        sds_file_name="test_sds_file.pdf",
-        file_name="test_file.pdf",
-        office_id="0U651L",
-    )
-    session.add(letter)
-    session.commit()
-    session.refresh(letter)
+    letter = create_coroners_letter(session)
 
     create_response = client.post(
         "/applications",
@@ -256,14 +250,11 @@ def test_200_read_application_response_includes_coroners_letter_file_name(
     first_application_row = session.exec(select(Application)).first()
     laa_reference = first_application_row.laa_reference
 
-    coroners_letter = CoronersLetter(
+    coroners_letter = create_coroners_letter(
+        session,
         sds_file_name="sds-abc123.pdf",
         file_name="test-document.pdf",
-        office_id="0U651L",
     )
-    session.add(coroners_letter)
-    session.commit()
-    session.refresh(coroners_letter)
 
     first_application_row.coroners_letter_id = coroners_letter.coroners_letter_id
     session.add(first_application_row)
