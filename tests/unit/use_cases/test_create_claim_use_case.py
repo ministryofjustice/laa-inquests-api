@@ -1150,8 +1150,21 @@ def _execute_auto_rejection(create_history_event_port, gov_notify_port, fail_rej
 
 
 class TestAutoRejectsClaimThatFailsEligibilityRules:
+    @pytest.mark.parametrize(
+        ("cost_limit", "expected_reasons"),
+        [
+            (999999, [ReasonCode.MAX_POA_CLAIMS_EXCEEDED]),
+            (
+                0,
+                [
+                    ReasonCode.MAX_POA_CLAIMS_EXCEEDED,
+                    ReasonCode.CLAIM_EXCEEDS_SUBSTANTIVE_COST_LIMIT,
+                ],
+            ),
+        ],
+    )
     def test_execute_persists_auto_reject_and_returns_rejection_reasons_and_creates_history_event(
-        self,
+        self, cost_limit, expected_reasons
     ):
         command = _make_command({"net": Decimal("1.00"), "gross": Decimal("1.00")})
         claim = _make_created_claim()
@@ -1165,7 +1178,7 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
 
         application = MagicMock(spec=Application)
         application.proceeding = MagicMock()
-        application.proceeding.substantive_cost_limitation = 999999
+        application.proceeding.substantive_cost_limitation = cost_limit
         application.proceeding.certificate_start_date = None
         application.overall_decision = MeritsDecision.GRANTED
 
@@ -1196,16 +1209,15 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
         result = use_case.execute(command)
 
         assert result.claim.status_id == ClaimStatus.REJECTED
-        assert result.rejection_reasons == [ReasonCode.MAX_POA_CLAIMS_EXCEEDED]
+        assert result.rejection_reasons == expected_reasons
         create_claim_decision_port.create_claim_decision.assert_called_once_with(
             claim_id=1,
             decision_status=ClaimDecisionStatus.REJECT,
         )
-        create_decision_reason_port.create_decision_reason.assert_called_once_with(
-            claim_decision_id=10,
-            reason_code=ReasonCode.MAX_POA_CLAIMS_EXCEEDED,
-            justification=None,
-        )
+        assert create_decision_reason_port.create_decision_reason.call_args_list == [
+            call(claim_decision_id=10, reason_code=reason, justification=None)
+            for reason in expected_reasons
+        ]
         update_claim_status_port.update_claim_status.assert_called_once_with(
             claim_id=1,
             status=ClaimStatus.REJECTED,
@@ -1215,7 +1227,10 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
             actor=ActorType.SYSTEM,
             actor_type=ActorType.SYSTEM,
             application_id=application.application_id,
-            event_data={"claim_reference": "INQC-0000-0001"},
+            event_data={
+                "claim_reference": "INQC-0000-0001",
+                "rejection_reasons": [reason.value for reason in expected_reasons],
+            },
         )
         assert create_claim_port.commit.call_count == 2
 
@@ -1300,15 +1315,9 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
         assert result.claim.status_id == ClaimStatus.SUBMITTED
         assert result.rejection_reasons is None
         create_history_event_port.create_history_event.assert_called()  # This is for the claim submitted history event
-        assert (
-            call(
-                event_reference=HistoryEventReference.POA_AUTO_REJECTED,
-                actor=ActorType.SYSTEM,
-                actor_type=ActorType.SYSTEM,
-                application_id=application.application_id,
-                event_data={"claim_reference": "INQC-0000-0001"},
-            )
-            not in create_history_event_port.create_history_event.mock_calls
+        assert all(
+            event.kwargs["event_reference"] != HistoryEventReference.POA_AUTO_REJECTED
+            for event in create_history_event_port.create_history_event.mock_calls
         )
         create_claim_port.rollback.assert_called_once()
         assert create_claim_port.commit.call_count == 1
@@ -1378,7 +1387,10 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
             actor=ActorType.SYSTEM,
             actor_type=ActorType.SYSTEM,
             application_id=application.application_id,
-            event_data={"claim_reference": "INQC-0000-0001"},
+            event_data={
+                "claim_reference": "INQC-0000-0001",
+                "rejection_reasons": ["MAX_POA_CLAIMS_EXCEEDED"],
+            },
         )
         assert (
             create_claim_port.commit.call_count == 1
