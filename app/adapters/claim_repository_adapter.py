@@ -10,6 +10,7 @@ from sqlalchemy import and_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, exists, select
 
+from app.adapters.evidence_file_queries import claim_evidence_is_submitted
 from app.config import Config
 from app.domain.claim import Claim as DomainClaim
 from app.domain.claim_evidence import ClaimEvidence as DomainClaimEvidence
@@ -793,11 +794,9 @@ class ClaimRepositoryAdapter(
         claim_evidence_model = self.session.get(ClaimEvidenceModel, claim_evidence_id)
         if claim_evidence_model is None:
             return None
-        is_cost_template = self.session.exec(
-            select(
-                exists().where(
-                    ClaimCostTemplate.claim_cost_template_file_id == claim_evidence_id
-                )
+        is_submitted = self.session.exec(
+            select(claim_evidence_is_submitted()).where(
+                ClaimEvidenceModel.claim_evidence_id == claim_evidence_id
             )
         ).one()
         return DomainClaimEvidence(
@@ -805,7 +804,7 @@ class ClaimRepositoryAdapter(
             file_name=claim_evidence_model.file_name,
             office_id=claim_evidence_model.office_id,
             file_size=claim_evidence_model.file_size,
-            is_submitted=claim_evidence_model.claim_id is not None or is_cost_template,
+            is_submitted=bool(is_submitted),
         )
 
     def delete_claim_evidence_by_id(
