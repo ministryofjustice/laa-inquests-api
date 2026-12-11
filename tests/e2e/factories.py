@@ -11,6 +11,7 @@ from app.models.application.index import (
     Application,
     ApplicationProceeding,
     Client,
+    CoronersLetter,
     Deceased,
     ProceedingId,
     Provider,
@@ -237,3 +238,17 @@ def create_claim_evidence_in_db(session: Session, **overrides) -> ClaimEvidence:
     session.commit()
     session.refresh(claim_evidence)
     return claim_evidence
+
+
+def create_coroners_letter_in_db(session: Session, **overrides) -> CoronersLetter:
+    """Persist a coroner's letter with optional field overrides."""
+    defaults = {
+        "sds_file_name": "coroners-letter_abc123.pdf",
+        "file_name": "test-coroners-letter.pdf",
+        "office_id": "0U651L",
+    }
+    coroners_letter = CoronersLetter(**(defaults | overrides))
+    session.add(coroners_letter)
+    session.commit()
+    session.refresh(coroners_letter)
+    return coroners_letter
