@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "d8a0c7e41f52"
-down_revision = "idds_1282_last_working_date"
+down_revision = "idds_1285_fix_datetime_tz"
 branch_labels = None
 depends_on = None
 
