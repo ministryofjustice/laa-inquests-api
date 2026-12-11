@@ -7,15 +7,15 @@ from unittest.mock import MagicMock
 import pytest
 from sqlmodel import Session, SQLModel
 
-from app.adapters.abandoned_evidence_files_repository_adapter import (
-    AbandonedEvidenceFilesRepositoryAdapter,
-)
 from app.adapters.application_repository_adapter import ApplicationRepositoryAdapter
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
+from app.adapters.orphaned_evidence_files_repository_adapter import (
+    OrphanedEvidenceFilesRepositoryAdapter,
+)
 from app.models.application.index import CoronersLetter
 from app.models.claim.index import ClaimCostTemplate, ClaimEvidence
-from app.use_cases.delete_abandoned_evidence_files import (
-    DeleteAbandonedEvidenceFilesUseCase,
+from app.use_cases.delete_orphaned_evidence_files import (
+    DeleteOrphanedEvidenceFilesUseCase,
 )
 from tests.e2e.factories import (
     create_application_in_db,
@@ -85,11 +85,11 @@ def _final_bill_template_on_a_submitted_claim(session: Session) -> UploadedFile:
 
 def _build_sweep(
     session: Session,
-) -> tuple[DeleteAbandonedEvidenceFilesUseCase, MagicMock]:
+) -> tuple[DeleteOrphanedEvidenceFilesUseCase, MagicMock]:
     """Wire the sweep with real repositories and a mocked document store."""
     sds_port = MagicMock()
-    use_case = DeleteAbandonedEvidenceFilesUseCase(
-        list_abandoned_evidence_files_port=AbandonedEvidenceFilesRepositoryAdapter(
+    use_case = DeleteOrphanedEvidenceFilesUseCase(
+        list_orphaned_evidence_files_port=OrphanedEvidenceFilesRepositoryAdapter(
             session=session
         ),
         sds_port=sds_port,
@@ -159,7 +159,7 @@ def _sds_deleted(sds_port: MagicMock, sds_file_name: str) -> bool:
         ),
     ],
 )
-def test_sweep_deletes_only_abandoned_evidence_files(
+def test_sweep_deletes_only_orphaned_evidence_files(
     session: Session,
     create_uploaded_file: Callable[[Session], UploadedFile],
     expect_deleted: bool,

@@ -9,8 +9,8 @@ class EvidenceFileKind(StrEnum):
 
 
 @dataclass(frozen=True)
-class AbandonedEvidenceFile:
-    """An uploaded file that was never submitted and is past the retention period."""
+class OrphanedEvidenceFile:
+    """An uploaded file that was never submitted as part of an application/claim and is past the retention period."""
 
     kind: EvidenceFileKind
     file_id: uuid.UUID

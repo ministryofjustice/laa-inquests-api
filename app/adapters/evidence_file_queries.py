@@ -1,6 +1,6 @@
 """SQL conditions for whether an uploaded evidence file belongs to a submission.
 
-Shared by the provider delete guards and the abandoned file sweep, so the two can never
+Shared by the provider delete guards and the orphaned file sweep, so the two can never
 disagree about which files are safe to delete.
 """
 

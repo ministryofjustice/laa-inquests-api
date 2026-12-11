@@ -1,13 +1,13 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
-from app.domain.abandoned_evidence_file import AbandonedEvidenceFile
+from app.domain.orphaned_evidence_file import OrphanedEvidenceFile
 
 
-class ListAbandonedEvidenceFilesPort(ABC):
+class ListOrphanedEvidenceFilesPort(ABC):
     @abstractmethod
-    def list_abandoned_evidence_files(
+    def list_orphaned_evidence_files(
         self, uploaded_before: datetime
-    ) -> list[AbandonedEvidenceFile]:
+    ) -> list[OrphanedEvidenceFile]:
         """List unsubmitted evidence files uploaded before the given time."""
         ...

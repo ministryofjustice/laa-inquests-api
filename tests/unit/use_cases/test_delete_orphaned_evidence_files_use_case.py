@@ -4,25 +4,25 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from app.domain.abandoned_evidence_file import AbandonedEvidenceFile, EvidenceFileKind
+from app.domain.orphaned_evidence_file import EvidenceFileKind, OrphanedEvidenceFile
 from app.ports.claim.delete_claim_evidence_port import DeleteClaimEvidencePort
 from app.ports.delete_coroners_letter_port import DeleteCoronersLetterPort
-from app.ports.list_abandoned_evidence_files_port import ListAbandonedEvidenceFilesPort
+from app.ports.list_orphaned_evidence_files_port import ListOrphanedEvidenceFilesPort
 from app.ports.sds_port import SdsPort
-from app.use_cases.delete_abandoned_evidence_files import (
-    DeleteAbandonedEvidenceFilesResult,
-    DeleteAbandonedEvidenceFilesUseCase,
+from app.use_cases.delete_orphaned_evidence_files import (
+    DeleteOrphanedEvidenceFilesResult,
+    DeleteOrphanedEvidenceFilesUseCase,
 )
 
 NOW = datetime(2026, 12, 9, 2, 0, tzinfo=UTC)
 RETENTION = timedelta(hours=24)
 
-CORONERS_LETTER = AbandonedEvidenceFile(
+CORONERS_LETTER = OrphanedEvidenceFile(
     kind=EvidenceFileKind.CORONERS_LETTER,
     file_id=uuid.uuid4(),
     sds_file_name="letter.pdf",
 )
-CLAIM_EVIDENCE = AbandonedEvidenceFile(
+CLAIM_EVIDENCE = OrphanedEvidenceFile(
     kind=EvidenceFileKind.CLAIM_EVIDENCE,
     file_id=uuid.uuid4(),
     sds_file_name="evidence.pdf",
@@ -33,17 +33,17 @@ CLAIM_EVIDENCE = AbandonedEvidenceFile(
 def ports() -> MagicMock:
     """One parent mock, so calls across all ports are recorded in order."""
     ports = MagicMock()
-    ports.attach_mock(MagicMock(spec=ListAbandonedEvidenceFilesPort), "list")
+    ports.attach_mock(MagicMock(spec=ListOrphanedEvidenceFilesPort), "list")
     ports.attach_mock(MagicMock(spec=SdsPort), "sds")
     ports.attach_mock(MagicMock(spec=DeleteCoronersLetterPort), "coroners_letters")
     ports.attach_mock(MagicMock(spec=DeleteClaimEvidencePort), "claim_evidence")
     return ports
 
 
-def _sweep(ports: MagicMock, *files: AbandonedEvidenceFile):
-    ports.list.list_abandoned_evidence_files.return_value = list(files)
-    use_case = DeleteAbandonedEvidenceFilesUseCase(
-        list_abandoned_evidence_files_port=ports.list,
+def _sweep(ports: MagicMock, *files: OrphanedEvidenceFile):
+    ports.list.list_orphaned_evidence_files.return_value = list(files)
+    use_case = DeleteOrphanedEvidenceFilesUseCase(
+        list_orphaned_evidence_files_port=ports.list,
         sds_port=ports.sds,
         delete_coroners_letter_port=ports.coroners_letters,
         delete_claim_evidence_port=ports.claim_evidence,
@@ -55,7 +55,7 @@ def _sweep(ports: MagicMock, *files: AbandonedEvidenceFile):
 def test_lists_files_uploaded_before_the_retention_period(ports):
     _sweep(ports)
 
-    ports.list.list_abandoned_evidence_files.assert_called_once_with(NOW - RETENTION)
+    ports.list.list_orphaned_evidence_files.assert_called_once_with(NOW - RETENTION)
 
 
 def test_deletes_each_file_from_document_storage_before_its_database_row(ports):
@@ -67,7 +67,7 @@ def test_deletes_each_file_from_document_storage_before_its_database_row(ports):
         call.sds.delete_claim_evidence("evidence.pdf"),
         call.claim_evidence.delete_claim_evidence_by_id(CLAIM_EVIDENCE.file_id),
     ]
-    assert result == DeleteAbandonedEvidenceFilesResult(deleted=2, failed=0)
+    assert result == DeleteOrphanedEvidenceFilesResult(deleted=2, failed=0)
 
 
 def test_keeps_the_database_row_and_carries_on_when_a_file_fails_to_delete(ports):
@@ -79,4 +79,4 @@ def test_keeps_the_database_row_and_carries_on_when_a_file_fails_to_delete(ports
     ports.claim_evidence.delete_claim_evidence_by_id.assert_called_once_with(
         CLAIM_EVIDENCE.file_id
     )
-    assert result == DeleteAbandonedEvidenceFilesResult(deleted=1, failed=1)
+    assert result == DeleteOrphanedEvidenceFilesResult(deleted=1, failed=1)

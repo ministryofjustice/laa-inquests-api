@@ -17,7 +17,7 @@ down_revision: str | None = "idds_1282_last_working_date"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Existing rows are left with a NULL created_at so the abandoned file sweep skips them.
+# Existing rows are left with a NULL created_at so the orphaned file sweep skips them.
 TABLES = ("coroners_letter", "claim_evidence")
 
 
