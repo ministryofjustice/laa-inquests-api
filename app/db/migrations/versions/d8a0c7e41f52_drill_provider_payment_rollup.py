@@ -1,7 +1,7 @@
 """Replace invoice details with provider totals (destructive DR drill).
 
 Revision ID: d8a0c7e41f52
-Revises: idds_1282_last_working_date
+Revises: idds_1285_fix_datetime_tz
 """
 
 import sqlalchemy as sa

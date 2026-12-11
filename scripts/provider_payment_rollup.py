@@ -26,7 +26,7 @@ from app.use_cases.pay_in_full_claim import PayInFullClaimCommand, PayInFullClai
 from bin.seed_dev import SEED_FIRM_CODE, SEED_OFFICE_ID
 from bin.seed_provider_payment_rollup import DRILL_REVISION, seed_final_bill
 
-BASE_REVISION = "idds_1282_last_working_date"
+BASE_REVISION = "idds_1285_fix_datetime_tz"
 DATABASE = "provider_rollup_drill"
 USERNAME = "drill"
 MARKER = ".provider-payment-rollup-drill"

@@ -502,7 +502,7 @@ class _ClaimSeeder:
                 },
             )
             self._record(
-                HistoryEventReference.CLAIM_FINAL_BILL_PAID_EMAIL,
+                HistoryEventReference.CLAIM_APPROVED_EMAIL,
                 assessed_at + ONE_SECOND,
                 ActorType.SYSTEM,
                 event_data={"recipient": self.provider_email, "channel": "email"},
