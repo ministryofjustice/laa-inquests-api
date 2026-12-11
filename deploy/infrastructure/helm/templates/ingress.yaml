@@ -1,6 +1,10 @@
 {{- if .Values.ingress.enabled -}}
 {{- $fullName := include "laa-inquests-api.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
+{{- $snippetKey := "nginx.ingress.kubernetes.io/modsecurity-snippet" -}}
+{{- if hasKey .Values.ingress.annotations $snippetKey -}}
+  {{- $_ := set .Values.ingress.annotations $snippetKey (printf "%s%s\n" (get .Values.ingress.annotations $snippetKey) (include "laa-inquests-external-ui.botScanRule" .)) -}}
+{{- end -}}
 {{- if and .Values.ingress.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
   {{- if not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class") }}
   {{- $_ := set .Values.ingress.annotations "kubernetes.io/ingress.class" .Values.ingress.className}}

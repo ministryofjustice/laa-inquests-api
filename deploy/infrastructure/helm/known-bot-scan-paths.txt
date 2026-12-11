@@ -1,0 +1,19 @@
+# Known bot-scanning paths. These will get a 406 (not a 403) from ModSecurity so that the configured alerts
+# can differentiate between bot scanning requests and 403s which require further investigation
+/.claude
+/.env
+/.git
+/.git/config
+/auth.json
+/.htpasswd
+/config.json
+/config/config.json
+/credentials/config.json
+/.zsh_history
+/.bash_history
+/.sh_history
+/.ksh_history
+/sftp.json
+/www.key
+/host.key
+/graphql
