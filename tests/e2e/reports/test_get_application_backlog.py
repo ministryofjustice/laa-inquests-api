@@ -7,8 +7,8 @@ from sqlmodel import select
 from app.auth.rbac import Role
 from app.domain.constants.report_csv_headers import APPLICATION_BACKLOG_REPORT_HEADERS
 from app.models.application.enums import MeritsDecision
-from app.models.application.index import Application, DuplicateApplicationRecord
-from tests.factories import create_application
+from app.models.application.index import Application
+from tests.factories import create_application, create_duplicate_application_record
 from tests.helpers.csv_helpers import parse_csv_rows
 
 
@@ -166,27 +166,26 @@ class TestGetApplicationBacklogReport:
             session,
             proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
         )
-        session.add_all(
-            [
-                DuplicateApplicationRecord(
-                    application_id=third.application_id,
-                    duplicate_application_id=first.application_id,
-                ),
-                DuplicateApplicationRecord(
-                    application_id=first.application_id,
-                    duplicate_application_id=second.application_id,
-                ),
-                DuplicateApplicationRecord(
-                    application_id=second.application_id,
-                    duplicate_application_id=first.application_id,
-                ),
-                DuplicateApplicationRecord(
-                    application_id=first.application_id,
-                    duplicate_application_id=decided.application_id,
-                ),
-            ]
+        create_duplicate_application_record(
+            session,
+            application_id=third.application_id,
+            duplicate_application_id=first.application_id,
         )
-        session.commit()
+        create_duplicate_application_record(
+            session,
+            application_id=first.application_id,
+            duplicate_application_id=second.application_id,
+        )
+        create_duplicate_application_record(
+            session,
+            application_id=second.application_id,
+            duplicate_application_id=first.application_id,
+        )
+        create_duplicate_application_record(
+            session,
+            application_id=first.application_id,
+            duplicate_application_id=decided.application_id,
+        )
 
         response = client.get(
             "/reports/applications/backlog",
@@ -226,13 +225,11 @@ class TestGetApplicationBacklogReport:
         source, target = (
             (decided, pending) if reverse_relationship else (pending, decided)
         )
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=source.application_id,
-                duplicate_application_id=target.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=source.application_id,
+            duplicate_application_id=target.application_id,
         )
-        session.commit()
 
         response = client.get(
             "/reports/applications/backlog",
@@ -266,13 +263,11 @@ class TestGetApplicationBacklogReport:
             laa_reference="INQ-AAA-003",
             created_at=datetime(2022, 1, 1, tzinfo=UTC),
         )
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=first.application_id,
-                duplicate_application_id=second.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=first.application_id,
+            duplicate_application_id=second.application_id,
         )
-        session.commit()
 
         response = client.get(
             "/reports/applications/backlog",
@@ -326,19 +321,16 @@ class TestGetApplicationBacklogReport:
         )
         target = create_application(session, laa_reference="INQ-TTT-001")
 
-        session.add_all(
-            [
-                DuplicateApplicationRecord(
-                    application_id=target.application_id,
-                    duplicate_application_id=newer.application_id,
-                ),
-                DuplicateApplicationRecord(
-                    application_id=target.application_id,
-                    duplicate_application_id=older.application_id,
-                ),
-            ]
+        create_duplicate_application_record(
+            session,
+            application_id=target.application_id,
+            duplicate_application_id=newer.application_id,
         )
-        session.commit()
+        create_duplicate_application_record(
+            session,
+            application_id=target.application_id,
+            duplicate_application_id=older.application_id,
+        )
 
         response = client.get(
             "/reports/applications/backlog",

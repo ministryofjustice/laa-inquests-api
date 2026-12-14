@@ -10,7 +10,12 @@ from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
-from tests.factories import create_application, create_claim
+from tests.factories import (
+    build_history_event,
+    create_application,
+    create_claim,
+    create_history_event,
+)
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 URL = "/reports/decisions"
@@ -58,7 +63,8 @@ def _add_event(
     actor_type: ActorType = ActorType.CASEWORKER,
     actor_email_address: str | None = CASEWORKER_EMAIL,
 ) -> HistoryEvent:
-    event = HistoryEvent(
+    event = create_history_event(
+        session,
         event_reference=reference,
         timestamp=timestamp,
         actor=actor,
@@ -67,8 +73,6 @@ def _add_event(
         event_data=event_data,
         application_id=application.application_id,
     )
-    session.add(event)
-    session.commit()
     return event
 
 
@@ -363,7 +367,7 @@ class TestGetDecisionsReport:
     def test_200_returns_2000_records_without_truncation(self, session, client):
         application = _application(session)
         session.add_all(
-            HistoryEvent(
+            build_history_event(
                 event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
                 timestamp=datetime(2025, 3, 10, 10, 0, tzinfo=UTC),
                 actor=CASEWORKER,

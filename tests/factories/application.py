@@ -27,6 +27,7 @@ from app.models.application.index import (
     Client,
     CoronersLetter,
     Deceased,
+    DuplicateApplicationRecord,
     Proceeding,
     ProceedingId,
     Provider,
@@ -328,3 +329,16 @@ def create_application(
         client=_OMIT, deceased=_OMIT, provider=_OMIT, **(fields | overrides)
     )
     return persist(session, application, commit=commit)
+
+
+def build_duplicate_application_record(**overrides) -> DuplicateApplicationRecord:
+    """Link two applications as potential duplicates; pass both application ids."""
+    return DuplicateApplicationRecord(**overrides)
+
+
+def create_duplicate_application_record(
+    session: Session, *, commit: bool = True, **overrides
+) -> DuplicateApplicationRecord:
+    return persist(
+        session, build_duplicate_application_record(**overrides), commit=commit
+    )

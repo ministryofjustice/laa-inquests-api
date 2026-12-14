@@ -5,7 +5,7 @@ from sqlmodel import select
 from app.auth.rbac import Role
 from app.models.application.index import Application
 from app.models.history.enums import ActorType, HistoryEventReference
-from app.models.history.index import HistoryEvent
+from tests.factories import create_history_event
 
 
 def test_200_get_application_history_returns_events_for_application_that_exists(
@@ -15,7 +15,8 @@ def test_200_get_application_history_returns_events_for_application_that_exists(
     laa_reference = first_application_row.laa_reference
 
     # Create a history event for the application
-    history_event = HistoryEvent(
+    create_history_event(
+        session,
         event_reference=HistoryEventReference.APPLICATION_SUBMITTED,
         timestamp=datetime.now(UTC),
         actor="provider@example.com",
@@ -23,8 +24,6 @@ def test_200_get_application_history_returns_events_for_application_that_exists(
         event_data=None,
         application_id=first_application_row.application_id,
     )
-    session.add(history_event)
-    session.commit()
 
     response = client.get(
         f"/applications/{laa_reference}/history",
@@ -73,7 +72,8 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
     first_application_row = session.exec(select(Application)).first()
     laa_reference = first_application_row.laa_reference
 
-    event1 = HistoryEvent(
+    create_history_event(
+        session,
         event_reference=HistoryEventReference.APPLICATION_SUBMITTED,
         timestamp=datetime.now(UTC),
         actor="provider@example.com",
@@ -81,10 +81,9 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         event_data=None,
         application_id=first_application_row.application_id,
     )
-    session.add(event1)
-    session.commit()
 
-    event2 = HistoryEvent(
+    create_history_event(
+        session,
         event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
         timestamp=datetime.now(UTC),
         actor="caseworker@example.com",
@@ -92,10 +91,9 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         event_data={"decision": "granted", "related_link": "/certificate/123"},
         application_id=first_application_row.application_id,
     )
-    session.add(event2)
-    session.commit()
 
-    event3 = HistoryEvent(
+    create_history_event(
+        session,
         event_reference=HistoryEventReference.CERTIFICATE_CREATED,
         timestamp=datetime.now(UTC),
         actor="System",
@@ -103,8 +101,6 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         event_data=None,
         application_id=first_application_row.application_id,
     )
-    session.add(event3)
-    session.commit()
 
     response = client.get(
         f"/applications/{laa_reference}/history",

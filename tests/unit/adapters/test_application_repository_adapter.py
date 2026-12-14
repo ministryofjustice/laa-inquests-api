@@ -26,7 +26,7 @@ from app.models.application.index import (
 from app.models.application.index import (
     CoronersLetter as CoronersLetterModel,
 )
-from tests.factories import create_application
+from tests.factories import create_application, create_duplicate_application_record
 
 
 def _make_request(with_addresses: bool = True) -> ApplicationCreate:
@@ -129,16 +129,12 @@ class TestGetApplicationBacklogRecords:
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        session.add_all(
-            [
-                DuplicateApplicationRecord(
-                    application_id=first.application_id,
-                    duplicate_application_id=second.application_id,
-                )
-                for _ in range(2)
-            ]
-        )
-        session.commit()
+        for _ in range(2):
+            create_duplicate_application_record(
+                session,
+                application_id=first.application_id,
+                duplicate_application_id=second.application_id,
+            )
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
@@ -151,13 +147,11 @@ class TestGetApplicationBacklogRecords:
 
     def test_excludes_self_referencing_duplicate_records(self, session):
         application = create_application(session)
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=application.application_id,
-                duplicate_application_id=application.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=application.application_id,
+            duplicate_application_id=application.application_id,
         )
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
@@ -190,13 +184,11 @@ class TestGetApplicationBacklogRecords:
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=second.application_id,
-                duplicate_application_id=first.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=second.application_id,
+            duplicate_application_id=first.application_id,
         )
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()

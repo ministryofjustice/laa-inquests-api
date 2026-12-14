@@ -7,10 +7,11 @@ from app.models.audit.index import ReportAudit
 from app.ports.audit_port import AuditPort
 from app.use_cases.audit.record_audit_event import RecordAuditEventUseCase
 from app.use_cases.exceptions import AuditError
+from tests.factories import build_report_audit
 
 
 def _audit_event(user_email_address: str | None = "test@example.com") -> ReportAudit:
-    return ReportAudit(
+    return build_report_audit(
         user_email_address=user_email_address,
         report_type=ReportType.CLAIMS_BACKLOG,
     )

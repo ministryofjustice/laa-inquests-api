@@ -3,8 +3,7 @@ from datetime import UTC, datetime
 from app.adapters import history_event_repository_adapter as history_adapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.models.history.enums import ActorType, HistoryEventReference
-from app.models.history.index import HistoryEvent
-from tests.factories import create_application, create_claim
+from tests.factories import create_application, create_claim, create_history_event
 
 FROM = datetime(2025, 3, 1, tzinfo=UTC)
 BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
@@ -22,7 +21,8 @@ def _add_event(
     actor_type=ActorType.CASEWORKER,
     actor_email_address="jane.smith@example.com",
 ):
-    event = HistoryEvent(
+    return create_history_event(
+        session,
         event_reference=reference,
         timestamp=timestamp,
         actor=actor,
@@ -31,9 +31,6 @@ def _add_event(
         event_data={"merits_decision": "Granted"} if event_data is None else event_data,
         application_id=application.application_id,
     )
-    session.add(event)
-    session.commit()
-    return event
 
 
 def _application(session):

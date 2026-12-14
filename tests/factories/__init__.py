@@ -7,6 +7,7 @@ from tests.factories.application import (
     build_coroners_letter,
     build_correspondence_address,
     build_deceased,
+    build_duplicate_application_record,
     build_office_address,
     build_proceeding,
     build_provider,
@@ -17,7 +18,14 @@ from tests.factories.application import (
     create_client,
     create_coroners_letter,
     create_deceased,
+    create_duplicate_application_record,
     create_provider,
+)
+from tests.factories.audit import (
+    build_report_audit,
+    build_view_application_pages_audit,
+    create_report_audit,
+    create_view_application_pages_audit,
 )
 from tests.factories.claim import (
     build_claim,
@@ -46,6 +54,7 @@ from tests.factories.domain import (
     build_domain_coroners_letter,
     build_final_bill_domain_claim,
 )
+from tests.factories.history import build_history_event, create_history_event
 
 __all__ = [
     "build_address",
@@ -69,12 +78,16 @@ __all__ = [
     "build_domain_claim",
     "build_domain_claim_evidence",
     "build_domain_coroners_letter",
+    "build_duplicate_application_record",
     "build_final_bill_domain_claim",
+    "build_history_event",
     "build_office_address",
     "build_poa_claim",
     "build_proceeding",
     "build_provider",
     "build_public_body",
+    "build_report_audit",
+    "build_view_application_pages_audit",
     "create_address",
     "create_application",
     "create_application_public_body",
@@ -89,5 +102,9 @@ __all__ = [
     "create_coroners_letter",
     "create_deceased",
     "create_decision_reason",
+    "create_duplicate_application_record",
+    "create_history_event",
     "create_provider",
+    "create_report_audit",
+    "create_view_application_pages_audit",
 ]
