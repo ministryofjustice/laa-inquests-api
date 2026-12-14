@@ -73,14 +73,19 @@ New tests should create the records they need rather than depend on the seeded a
 View the SQLModel documentation [here](https://sqlmodel.tiangolo.com/).
 
 ## Test factories
-Create test data with the factories in `tests/factories/`, not by constructing table models in the test. When a model
-changes, only its factory needs updating.
+Never construct a table model (`Application(...)`, `Claim(...)`, ...) or call `session.add(Model(...))` in a test. Create
+test data with the factories in `tests/factories/`. When a model changes, only its factory needs updating. The only
+exceptions are the factories themselves, `tests/conftest.py` and tests of a model's own behaviour (for example
+`tests/unit/test_timestamp.py`).
 
-Each entity has two functions with the same override style:
+Each entity that tests use has two functions with the same override style:
 
 - `build_<entity>(**overrides)` returns an unsaved instance.
 - `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to
   flush without committing.
+
+`ApplicationProceeding` is built with `build_application_proceeding` and saved through `create_application`. There is no
+`User` factory because no test uses one yet.
 
 Overrides use the model's field names and replace the defaults. Defaults are valid and unique, so you can create several
 records in one test without collisions.
