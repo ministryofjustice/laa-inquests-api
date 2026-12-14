@@ -6,10 +6,10 @@ from sqlmodel import select
 
 from app import api
 from app.auth.rbac import Role
-from app.models.application.index import Application, CoronersLetter
+from app.models.application.index import Application
 from app.routers.applications import get_sds_port
 from app.use_cases.exceptions import SDSLetterRetrievalError
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application, create_coroners_letter
 
 
 class TestRetrieveCoronersLetter:
@@ -48,12 +48,13 @@ class TestRetrieveCoronersLetter:
 class TestRetrieveCoronersLetterOfficeIdCheck:
     @pytest.fixture
     def other_office_application(self, session):
-        letter = CoronersLetter(
-            sds_file_name="stored-file-key", file_name="letter.pdf", office_id="003"
+        letter = create_coroners_letter(
+            session,
+            sds_file_name="stored-file-key",
+            file_name="letter.pdf",
+            office_id="003",
         )
-        session.add(letter)
-        session.commit()
-        return create_application_in_db(
+        return create_application(
             session,
             provider_overrides={"firm_code": "ZZ999Z", "office_id": "003"},
             coroners_letter_id=letter.coroners_letter_id,

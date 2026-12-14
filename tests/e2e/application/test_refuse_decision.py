@@ -2,7 +2,7 @@ import pytest
 
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
@@ -18,7 +18,7 @@ def _refuse_decision_payload(overrides=None):
 
 
 def test_204_refuse_decision_to_refused(session, client):
-    application = create_application_in_db(session)
+    application = create_application(session)
     laa_reference = application.laa_reference
 
     response = client.patch(
@@ -47,7 +47,7 @@ def test_404_refuse_decision_application_not_found(client):
 
 
 def test_409_refuse_decision_application_already_granted(client, session):
-    application = create_application_in_db(
+    application = create_application(
         session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
     )
     laa_reference = application.laa_reference

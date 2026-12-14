@@ -11,7 +11,7 @@ from app.models.application.index import CoronersLetter
 from app.routers.applications import get_sds_port
 from app.use_cases.exceptions import CoronersLetterDeleteError
 from tests.e2e.auth import set_token_office_codes
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application, create_coroners_letter
 
 
 def _upload_coroners_letter_and_get_id(client, auth_token):
@@ -94,13 +94,12 @@ class TestDeleteCoronersLetterOfficeIdCheck:
         self, session, client, sds_files, file_office, token_offices
     ):
         set_token_office_codes(token_offices)
-        letter = CoronersLetter(
+        letter = create_coroners_letter(
+            session,
             sds_file_name="stored-file-key",
             file_name="letter.pdf",
             office_id=file_office,
         )
-        session.add(letter)
-        session.commit()
         letter_id = letter.coroners_letter_id
         files, sds = sds_files
 
@@ -123,15 +122,14 @@ class TestDeleteCoronersLetterOfficeIdCheck:
         self, session, client, sds_files, firm_code, file_office
     ):
         set_token_office_codes({"0U651L"})
-        letter = CoronersLetter(
+        letter = create_coroners_letter(
+            session,
             sds_file_name="stored-file-key",
             file_name="letter.pdf",
             office_id=file_office,
         )
-        session.add(letter)
-        session.commit()
         letter_id = letter.coroners_letter_id
-        create_application_in_db(
+        create_application(
             session,
             provider_overrides={"firm_code": firm_code, "office_id": file_office},
             coroners_letter_id=letter_id,
@@ -156,13 +154,9 @@ class TestDeleteCoronersLetterOfficeIdCheck:
     def test_403_non_provider_cannot_delete_letter_even_with_create_permission(
         self, session, client, sds_files
     ):
-        letter = CoronersLetter(
-            sds_file_name="stored-file-key",
-            file_name="letter.pdf",
-            office_id="0U651L",
+        letter = create_coroners_letter(
+            session, sds_file_name="stored-file-key", file_name="letter.pdf"
         )
-        session.add(letter)
-        session.commit()
         letter_id = letter.coroners_letter_id
         files, sds = sds_files
         api.dependency_overrides[get_current_user_permissions] = lambda: {
@@ -194,15 +188,11 @@ class TestDeleteCoronersLetterAlreadySubmitted:
         self, session, client, sds_files
     ):
         set_token_office_codes({"0U651L"})
-        letter = CoronersLetter(
-            sds_file_name="stored-file-key",
-            file_name="letter.pdf",
-            office_id="0U651L",
+        letter = create_coroners_letter(
+            session, sds_file_name="stored-file-key", file_name="letter.pdf"
         )
-        session.add(letter)
-        session.commit()
         letter_id = letter.coroners_letter_id
-        create_application_in_db(
+        create_application(
             session,
             provider_overrides={"firm_code": "0A123B", "office_id": "0U651L"},
             coroners_letter_id=letter_id,

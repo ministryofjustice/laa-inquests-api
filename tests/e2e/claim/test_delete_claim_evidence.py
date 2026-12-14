@@ -8,14 +8,15 @@ import pytest
 from app import api
 from app.auth.rbac import Permission, Role, get_current_user_permissions
 from app.models.claim.enums import ClaimType
-from app.models.claim.index import ClaimCostTemplate, ClaimEvidence
+from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import ClaimEvidenceDeleteError
 from tests.e2e.auth import set_token_office_codes
-from tests.e2e.factories import (
-    create_application_in_db,
-    create_claim_evidence_in_db,
-    create_claim_in_db,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_cost_template,
+    create_claim_evidence,
 )
 
 
@@ -82,14 +83,12 @@ class TestDeleteClaimEvidenceRbac:
     def test_204_delete_claim_evidence_with_provider_claims_user_app_role(
         self, session, client
     ):
-        claim_evidence = ClaimEvidence(
+        claim_evidence = create_claim_evidence(
+            session,
             sds_file_name="stored-claim-evidence_abc123.pdf",
             file_name="claim_evidence.pdf",
             office_id="0U651L",
         )
-        session.add(claim_evidence)
-        session.commit()
-        session.refresh(claim_evidence)
 
         response = client.delete(
             f"/claims/{claim_evidence.claim_evidence_id}",
@@ -110,20 +109,20 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
 
     @staticmethod
     def _create_file(session, file_type, office_id, firm_code, linked=True):
-        application = create_application_in_db(
+        application = create_application(
             session,
             provider_overrides={"firm_code": firm_code, "office_id": office_id},
         )
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            claim_type=(
+            claim_type_id=(
                 ClaimType.PAYMENT_ON_ACCOUNT
                 if file_type == "poa_evidence"
                 else ClaimType.FINAL_BILL
             ),
         )
-        evidence = create_claim_evidence_in_db(
+        evidence = create_claim_evidence(
             session,
             office_id=office_id,
             sds_file_name="stored-file-key",
@@ -132,14 +131,12 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
             ),
         )
         if linked and file_type == "cost_template":
-            session.add(
-                ClaimCostTemplate(
-                    claim_id=claim.claim_id,
-                    claim_cost_template_file_id=evidence.claim_evidence_id,
-                    claim_cost_template_file_name="cost-template.xlsx",
-                )
+            create_claim_cost_template(
+                session,
+                claim_id=claim.claim_id,
+                claim_cost_template_file_id=evidence.claim_evidence_id,
+                claim_cost_template_file_name="cost-template.xlsx",
             )
-            session.commit()
         return evidence
 
     @pytest.mark.parametrize(

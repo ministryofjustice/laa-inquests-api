@@ -22,7 +22,13 @@ from app.models.claim.enums import (
 )
 from app.models.claim.index import Claim, ClaimDecision, ClaimPaymentExtract
 from app.routers.reports import get_ogd_costs_report_port
-from tests.e2e.factories import create_claim_decision_in_db, create_claim_in_db
+from tests.factories import (
+    build_claim_payment_extract,
+    create_application_public_body,
+    create_claim,
+    create_claim_decision,
+    create_claim_payment_extract,
+)
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 OGD_COSTS_REPORT_HEADERS = [
@@ -54,10 +60,10 @@ def _application(session: Session) -> Application:
 
 
 def _claim(session: Session, claim_type: ClaimType = ClaimType.FINAL_BILL) -> Claim:
-    return create_claim_in_db(
+    return create_claim(
         session,
         application_id=_application(session).application_id,
-        claim_type=claim_type,
+        claim_type_id=claim_type,
     )
 
 
@@ -67,8 +73,8 @@ def _add_decision(
     decided_at: datetime = DECIDED_IN_RANGE,
     decision: ClaimDecisionStatus = ClaimDecisionStatus.PAY_IN_FULL,
 ) -> ClaimDecision:
-    return create_claim_decision_in_db(
-        session, claim.claim_id, decision, created_at=decided_at
+    return create_claim_decision(
+        session, claim_id=claim.claim_id, decision=decision, created_at=decided_at
     )
 
 
@@ -83,7 +89,8 @@ def _add_extract(
     tax_code: TaxCode = TaxCode.GB_VAT_20,
     invoice_date: date = date(2025, 1, 5),
 ) -> ClaimPaymentExtract:
-    extract = ClaimPaymentExtract(
+    return create_claim_payment_extract(
+        session,
         claim_id=claim.claim_id,
         sequence_number=sequence_number,
         invoice_number=invoice_number
@@ -93,9 +100,6 @@ def _add_extract(
         invoice_type=invoice_type,
         tax_code=tax_code,
     )
-    session.add(extract)
-    session.commit()
-    return extract
 
 
 def _paid_claim(
@@ -115,12 +119,9 @@ def _set_public_bodies(session: Session, bodies: list[PublicBodyId]) -> None:
         session.delete(existing)
     session.commit()
     for body in bodies:
-        session.add(
-            ApplicationPublicBody(
-                application_id=application.application_id, public_body_id=body
-            )
+        create_application_public_body(
+            session, application_id=application.application_id, public_body_id=body
         )
-    session.commit()
 
 
 def _set_deceased(session: Session, **fields) -> None:
@@ -397,14 +398,12 @@ class TestGetOgdCostsReport:
         claim = _claim(session)
         _add_decision(session, claim)
         session.add_all(
-            ClaimPaymentExtract(
+            build_claim_payment_extract(
                 claim_id=claim.claim_id,
                 sequence_number=sequence,
                 invoice_number=f"{claim.claim_reference}_{sequence:04d}",
                 invoice_amount=Decimal("10.00"),
-                invoice_date=date(2025, 3, 10),
                 invoice_type=InvoiceTypeCode.FINAL_BILL_DISBURSEMENT,
-                tax_code=TaxCode.GB_VAT_20,
             )
             for sequence in range(1, 2001)
         )

@@ -5,11 +5,8 @@ from app.auth.rbac import Role
 from app.models.application.index import Application
 from app.models.claim.enums import ClaimType
 from app.models.history.index import HistoryEvent
-from tests.e2e.factories import (
-    create_application_in_db,
-    create_claim_in_db,
-    get_application_id,
-)
+from tests.factories import create_application, create_claim
+from tests.helpers.application_lookup import get_application_id
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
@@ -44,7 +41,7 @@ class TestRefuseDecisionJustification:
 
     @pytest.mark.parametrize("value", REJECTED_PROSE)
     def test_422_rejects_disallowed_characters(self, session, client, value):
-        application = create_application_in_db(session)
+        application = create_application(session)
 
         response = self._refuse(client, application.laa_reference, value)
 
@@ -52,21 +49,21 @@ class TestRefuseDecisionJustification:
 
     @pytest.mark.parametrize("value", ACCEPTED_PROSE)
     def test_204_accepts_quotes_semicolons_and_newlines(self, session, client, value):
-        application = create_application_in_db(session)
+        application = create_application(session)
 
         response = self._refuse(client, application.laa_reference, value)
 
         assert response.status_code == 204
 
     def test_204_accepts_exactly_1500_characters(self, session, client):
-        application = create_application_in_db(session)
+        application = create_application(session)
 
         response = self._refuse(client, application.laa_reference, "A" * 1500)
 
         assert response.status_code == 204
 
     def test_422_rejects_more_than_1500_characters(self, session, client):
-        application = create_application_in_db(session)
+        application = create_application(session)
 
         response = self._refuse(client, application.laa_reference, "A" * 1501)
 
@@ -77,10 +74,10 @@ class TestRejectClaimJustification:
     @staticmethod
     def _reject(client, session, justification):
         laa_reference = session.exec(select(Application)).first().laa_reference
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=get_application_id(session, laa_reference),
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
         return client.patch(
             f"/applications/{laa_reference}/claims/{claim.claim_reference}/reject",
@@ -133,12 +130,12 @@ class TestRejectedProseNeverReachesTheHistory:
     def test_rejected_note_refusal_and_rejection_add_no_history_event(
         self, session, client, value
     ):
-        application = create_application_in_db(session)
+        application = create_application(session)
         reference = application.laa_reference
-        claim = create_claim_in_db(
+        claim = create_claim(
             session,
             application_id=application.application_id,
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
         events_before = len(session.exec(select(HistoryEvent)).all())
 

@@ -3,11 +3,11 @@ from sqlmodel import select
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
 from app.models.application.index import Application
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 
 
 def _seed_application_for_other_firm(session, firm_code: str = "ZZ999Z") -> str:
-    other_application = create_application_in_db(
+    other_application = create_application(
         session,
         provider_overrides={
             "firm_code": firm_code,
@@ -156,7 +156,7 @@ def test_200_search_application_excludes_application_belonging_to_another_firm(
 def test_200_search_application_excludes_application_belonging_to_another_office_in_the_same_firm(
     session, client
 ):
-    other_application = create_application_in_db(
+    other_application = create_application(
         session,
         provider_overrides={
             "firm_code": "0A123B",

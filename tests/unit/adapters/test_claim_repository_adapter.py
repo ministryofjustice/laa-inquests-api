@@ -29,10 +29,14 @@ from app.models.claim.index import (
     ClaimDecisionAmount,
     ClaimEvidence,
     ClaimInquestOutcome,
-    ClaimPaymentExtract,
     DecisionReason,
 )
-from tests.e2e.factories import create_claim_evidence_in_db, create_claim_in_db
+from tests.factories import (
+    create_claim,
+    create_claim_decision,
+    create_claim_evidence,
+    create_claim_payment_extract,
+)
 from tests.unit.factories import (
     create_base_claim,
     create_base_claim_domain,
@@ -57,7 +61,7 @@ def application_id(session):
 
 @pytest.fixture
 def claim(session, application_id):
-    return create_claim_in_db(session, application_id=application_id)
+    return create_claim(session, application_id=application_id)
 
 
 def _paid_claim_with_extract(
@@ -70,24 +74,20 @@ def _paid_claim_with_extract(
     decision: ClaimDecisionStatus = ClaimDecisionStatus.PAY_IN_FULL,
 ) -> Claim:
     application_id = session.exec(select(Application)).first().application_id
-    claim = create_claim_in_db(
-        session, application_id=application_id, claim_type=claim_type
+    claim = create_claim(
+        session, application_id=application_id, claim_type_id=claim_type
     )
-    session.add(
-        ClaimDecision(claim_id=claim.claim_id, decision=decision, created_at=decided_at)
+    create_claim_decision(
+        session, claim_id=claim.claim_id, decision=decision, created_at=decided_at
     )
-    session.add(
-        ClaimPaymentExtract(
-            claim_id=claim.claim_id,
-            sequence_number=1,
-            invoice_number=f"{claim.claim_reference}_001",
-            invoice_amount=Decimal(invoice_amount),
-            invoice_date=decided_at.date(),
-            invoice_type=invoice_type,
-            tax_code=TaxCode.GB_VAT_20,
-        )
+    create_claim_payment_extract(
+        session,
+        claim_id=claim.claim_id,
+        invoice_number=f"{claim.claim_reference}_001",
+        invoice_amount=Decimal(invoice_amount),
+        invoice_date=decided_at.date(),
+        invoice_type=invoice_type,
     )
-    session.commit()
     return claim
 
 
@@ -168,15 +168,15 @@ class TestGetClaimsByApplicationId:
             ClaimStatus.REJECTED_WITH_AMENDMENT,
         }
         for status in statuses:
-            create_claim_in_db(session, application_id=application_id, status=status)
+            create_claim(session, application_id=application_id, status_id=status)
 
         result = adapter.get_claims_by_application_id(application_id)
 
         assert {c.status_id for c in result} == statuses
 
     def test_returns_claims_for_application(self, session, adapter, application_id):
-        create_claim_in_db(session, application_id=application_id)
-        create_claim_in_db(session, application_id=application_id)
+        create_claim(session, application_id=application_id)
+        create_claim(session, application_id=application_id)
 
         results = adapter.get_claims_by_application_id(application_id)
 
@@ -288,9 +288,9 @@ class TestGetPaymentExtractsByClaimId:
 
 class TestGetOpenClaims:
     def test_returns_only_open_claims(self, session, adapter, application_id):
-        open_claim = create_claim_in_db(session, application_id=application_id)
-        create_claim_in_db(
-            session, application_id=application_id, status=ClaimStatus.REJECTED
+        open_claim = create_claim(session, application_id=application_id)
+        create_claim(
+            session, application_id=application_id, status_id=ClaimStatus.REJECTED
         )
 
         results = adapter.get_open_claims()
@@ -306,12 +306,12 @@ class TestGetOpenClaims:
     def test_orders_by_submission_date_ascending(
         self, session, adapter, application_id
     ):
-        newer_claim = create_claim_in_db(
+        newer_claim = create_claim(
             session,
             application_id=application_id,
             submission_date=datetime(2026, 6, 1, tzinfo=UTC),
         )
-        older_claim = create_claim_in_db(
+        older_claim = create_claim(
             session,
             application_id=application_id,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
@@ -449,7 +449,7 @@ class TestGetClaimDecisionAmountByDecisionId:
 
 class TestLinkEvidenceToClaim:
     def test_sets_claim_id_on_existing_evidence(self, session, adapter, claim):
-        evidence = create_claim_evidence_in_db(session)
+        evidence = create_claim_evidence(session)
 
         adapter.link_evidence_to_claim(claim.claim_id, [evidence.claim_evidence_id])
 
@@ -464,7 +464,7 @@ class TestLinkEvidenceToClaim:
 
 class TestDeleteClaimEvidenceById:
     def test_deletes_existing_evidence(self, session, adapter):
-        evidence = create_claim_evidence_in_db(session)
+        evidence = create_claim_evidence(session)
 
         deleted = adapter.delete_claim_evidence_by_id(evidence.claim_evidence_id)
 

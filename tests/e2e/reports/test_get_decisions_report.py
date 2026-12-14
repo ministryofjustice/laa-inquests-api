@@ -10,7 +10,7 @@ from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
-from tests.e2e.factories import create_application_in_db, create_claim_in_db
+from tests.factories import create_application, create_claim
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 URL = "/reports/decisions"
@@ -44,7 +44,7 @@ CASEWORKER_EMAIL = "jane.smith@example.com"
 
 
 def _application(session, created_at: datetime = SUBMITTED_AT) -> Application:
-    return create_application_in_db(session, created_at=created_at)
+    return create_application(session, created_at=created_at)
 
 
 def _add_event(
@@ -100,9 +100,7 @@ def _grant(session, application, *, timestamp=DECIDED_AT):
 
 def _claim(session, application, **kwargs):
     kwargs.setdefault("submission_date", SUBMITTED_AT)
-    return create_claim_in_db(
-        session, application_id=application.application_id, **kwargs
-    )
+    return create_claim(session, application_id=application.application_id, **kwargs)
 
 
 def _get(client, params=None, headers=None):
@@ -192,7 +190,7 @@ class TestGetDecisionsReport:
 
     def test_200_claim_pay_in_full_row_contains_expected_values(self, session, client):
         application = _application(session)
-        claim = _claim(session, application, status=ClaimStatus.PAY_IN_FULL)
+        claim = _claim(session, application, status_id=ClaimStatus.PAY_IN_FULL)
         _add_event(
             session,
             application,
@@ -225,7 +223,7 @@ class TestGetDecisionsReport:
         self, session, client
     ):
         application = _application(session)
-        claim = _claim(session, application, status=ClaimStatus.REJECTED)
+        claim = _claim(session, application, status_id=ClaimStatus.REJECTED)
         _add_event(
             session,
             application,
@@ -251,8 +249,8 @@ class TestGetDecisionsReport:
         claim = _claim(
             session,
             application,
-            status=ClaimStatus.PAY_IN_FULL,
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+            status_id=ClaimStatus.PAY_IN_FULL,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
         _add_event(
             session,
@@ -275,8 +273,8 @@ class TestGetDecisionsReport:
         claim = _claim(
             session,
             application,
-            status=ClaimStatus.REJECTED,
-            claim_type=ClaimType.PAYMENT_ON_ACCOUNT,
+            status_id=ClaimStatus.REJECTED,
+            claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
         _add_event(
             session,
@@ -398,7 +396,7 @@ class TestGetDecisionsReport:
 
     def test_200_claim_decision_who_is_the_stored_email_address(self, session, client):
         application = _application(session)
-        claim = _claim(session, application, status=ClaimStatus.PAY_IN_FULL)
+        claim = _claim(session, application, status_id=ClaimStatus.PAY_IN_FULL)
         _add_event(
             session,
             application,
@@ -436,7 +434,7 @@ class TestGetDecisionsReport:
         self, session, client, reference
     ):
         application = _application(session)
-        claim = _claim(session, application, claim_type=ClaimType.PAYMENT_ON_ACCOUNT)
+        claim = _claim(session, application, claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT)
         _add_event(
             session,
             application,

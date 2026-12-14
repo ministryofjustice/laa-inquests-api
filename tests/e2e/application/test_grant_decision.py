@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 
 from app.auth.rbac import Role
 from app.models.application.enums import CorrespondenceRecipientType, MeritsDecision
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 
 
 def _grant_decision_payload(overrides=None):
@@ -13,7 +13,7 @@ def _grant_decision_payload(overrides=None):
 
 
 def test_204_grant_decision_to_granted(session, client):
-    application = create_application_in_db(session)
+    application = create_application(session)
     laa_reference = application.laa_reference
     assert application.proceeding.substantive_cost_limitation == 0
 
@@ -38,7 +38,7 @@ def test_204_grant_decision_to_granted(session, client):
 def test_204_grant_decision_does_not_persist_care_of_recipient_into_client_address(
     session, client
 ):
-    application = create_application_in_db(
+    application = create_application(
         session,
         client_overrides={
             "correspondence_recipient_type": CorrespondenceRecipientType.PERSON,
@@ -77,7 +77,7 @@ def test_404_grant_decision_application_not_found(client):
 def test_422_grant_decision_when_correspondence_address_is_not_available(
     session, client
 ):
-    application = create_application_in_db(
+    application = create_application(
         session,
         client_overrides={"correspondence_address_source": "USE_SPECIFIED_ADDRESS"},
     )
@@ -126,7 +126,7 @@ def test_422_grant_decision_certificate_start_date_in_future(client):
 
 
 def test_409_grant_decision_application_already_granted(client, session):
-    application = create_application_in_db(
+    application = create_application(
         session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
     )
     laa_reference = application.laa_reference

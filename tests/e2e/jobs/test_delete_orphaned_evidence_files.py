@@ -13,15 +13,16 @@ from app.adapters.orphaned_evidence_files_repository_adapter import (
     OrphanedEvidenceFilesRepositoryAdapter,
 )
 from app.models.application.index import CoronersLetter
-from app.models.claim.index import ClaimCostTemplate, ClaimEvidence
+from app.models.claim.index import ClaimEvidence
 from app.use_cases.delete_orphaned_evidence_files import (
     DeleteOrphanedEvidenceFilesUseCase,
 )
-from tests.e2e.factories import (
-    create_application_in_db,
-    create_claim_evidence_in_db,
-    create_claim_in_db,
-    create_coroners_letter_in_db,
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_cost_template,
+    create_claim_evidence,
+    create_coroners_letter,
 )
 
 RUN_TIME = datetime(2026, 12, 9, 2, 0, tzinfo=UTC)
@@ -34,33 +35,29 @@ UploadedFile = CoronersLetter | ClaimEvidence
 
 def _unsubmitted_coroners_letter(created_at: datetime | None):
     def create(session: Session) -> UploadedFile:
-        return create_coroners_letter_in_db(session, created_at=created_at)
+        return create_coroners_letter(session, created_at=created_at)
 
     return create
 
 
 def _unsubmitted_claim_evidence(created_at: datetime | None):
     def create(session: Session) -> UploadedFile:
-        return create_claim_evidence_in_db(session, created_at=created_at)
+        return create_claim_evidence(session, created_at=created_at)
 
     return create
 
 
 def _coroners_letter_on_a_submitted_application(session: Session) -> UploadedFile:
-    coroners_letter = create_coroners_letter_in_db(
-        session, created_at=OLDER_THAN_RETENTION
-    )
-    create_application_in_db(
-        session, coroners_letter_id=coroners_letter.coroners_letter_id
-    )
+    coroners_letter = create_coroners_letter(session, created_at=OLDER_THAN_RETENTION)
+    create_application(session, coroners_letter_id=coroners_letter.coroners_letter_id)
     return coroners_letter
 
 
 def _claim_evidence_on_a_submitted_claim(session: Session) -> UploadedFile:
-    claim = create_claim_in_db(
-        session, application_id=create_application_in_db(session).application_id
+    claim = create_claim(
+        session, application_id=create_application(session).application_id
     )
-    return create_claim_evidence_in_db(
+    return create_claim_evidence(
         session, created_at=OLDER_THAN_RETENTION, claim_id=claim.claim_id
     )
 
@@ -68,18 +65,16 @@ def _claim_evidence_on_a_submitted_claim(session: Session) -> UploadedFile:
 def _final_bill_template_on_a_submitted_claim(session: Session) -> UploadedFile:
     # A submitted final bill template keeps claim_id NULL; it is linked only through
     # claim_cost_template.
-    template = create_claim_evidence_in_db(session, created_at=OLDER_THAN_RETENTION)
-    claim = create_claim_in_db(
-        session, application_id=create_application_in_db(session).application_id
+    template = create_claim_evidence(session, created_at=OLDER_THAN_RETENTION)
+    claim = create_claim(
+        session, application_id=create_application(session).application_id
     )
-    session.add(
-        ClaimCostTemplate(
-            claim_id=claim.claim_id,
-            claim_cost_template_file_id=template.claim_evidence_id,
-            claim_cost_template_file_name=template.file_name,
-        )
+    create_claim_cost_template(
+        session,
+        claim_id=claim.claim_id,
+        claim_cost_template_file_id=template.claim_evidence_id,
+        claim_cost_template_file_name=template.file_name,
     )
-    session.commit()
     return template
 
 

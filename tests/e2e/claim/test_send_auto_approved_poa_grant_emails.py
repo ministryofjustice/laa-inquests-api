@@ -17,7 +17,7 @@ from app.models.history.index import HistoryEvent
 from app.use_cases.send_auto_approved_poa_claim_emails import (
     SendAutoApprovedPoaClaimEmailsUseCase,
 )
-from tests.e2e.factories import create_application_in_db
+from tests.factories import create_application
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 FIRM_NAME = "Test Firm Name"
@@ -121,7 +121,7 @@ def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
         submission_date,
     )
 
-    second_application = create_application_in_db(
+    second_application = create_application(
         session,
         provider_overrides={
             "firm_code": FIRM_CODE,
