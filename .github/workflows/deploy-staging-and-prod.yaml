@@ -27,7 +27,7 @@ jobs:
       - name: Deploy to staging
         uses: ./.github/actions/deploy
         with:
-          allow-list: ${{ needs.get-allowlist.outputs.allow-list }}
+          allow-list: ${{ needs.get-allowlist.outputs.allowlist }}
           app-environment: staging
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}
@@ -82,7 +82,7 @@ jobs:
         uses: ./.github/actions/deploy
         with:
           app-environment: prod
-          allow-list: ${{ needs.get-allowlist.outputs.allow-list }}
+          allow-list: ${{ needs.get-allowlist.outputs.allowlist }}
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}
           db-password: ${{ secrets.DB_PASSWORD }}

@@ -111,7 +111,7 @@ jobs:
       - name: Deploy to dev
         uses: ./.github/actions/deploy
         with:
-          allow-list: ${{ needs.get-allowlist.outputs.allow-list }}
+          allow-list: ${{ needs.get-allowlist.outputs.allowlist }}
           app-environment: dev
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}

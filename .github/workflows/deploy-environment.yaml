@@ -50,7 +50,7 @@ jobs:
       - name: Deploy to suppliertest
         uses: ./.github/actions/deploy
         with:
-          allow-list: ${{ case(inputs.environment == 'suppliertest', needs.get-allowlist-suppliertest.outputs.allow-list, needs.get-allowlist-fallback.outputs.allow-list) }}
+          allow-list: ${{ case(inputs.environment == 'suppliertest', needs.get-allowlist-suppliertest.outputs.allowlist, needs.get-allowlist-fallback.outputs.allowlist) }}
           app-environment: ${{ inputs.environment }}
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}
