@@ -1,7 +1,7 @@
 """Replace invoice details with provider totals (destructive DR drill).
 
 Revision ID: d8a0c7e41f52
-Revises: idds_1285_fix_datetime_tz
+Revises: d4cd14ddafd4
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "d8a0c7e41f52"
-down_revision = "idds_1285_fix_datetime_tz"
+down_revision = "d4cd14ddafd4"
 branch_labels = None
 depends_on = None
 
