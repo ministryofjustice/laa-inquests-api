@@ -95,14 +95,27 @@ def test_claim(session):
 ```
 
 `create_application` also creates the provider, client and deceased. Customise them with `provider_overrides`,
-`client_overrides`, `deceased_overrides` and `proceeding_overrides`. Parent keys such as `application_id` and `claim_id`
-are passed as overrides.
+`client_overrides`, `deceased_overrides` and `proceeding_overrides`, or pass an existing `client`, `deceased` or
+`provider` to share it between applications. `public_body_ids` links seeded public bodies. Parent keys such as
+`application_id` and `claim_id` are passed as overrides.
+
+`create_application` saves a minimal application: it links the seeded proceeding by id, has no certificate dates and no
+public bodies unless you ask for them, and gets a unique `laa_reference`.
+
+## Unit tests that don't use the database
+`build_application()` returns a complete in-memory graph (client with addresses, deceased, provider, proceeding with
+certificate dates, public bodies) with fixed, recognisable values such as `INQ-YYY-YYY`. Replace any part by passing it,
+for example `build_application(client=build_client(client_first_name="Alex"))`.
+
+Other in-memory builders cover presets (`build_poa_claim`, `build_correspondence_address`, `build_office_address`),
+domain objects (`build_domain_claim`, `build_final_bill_domain_claim`, `build_domain_coroners_letter`,
+`build_domain_claim_evidence`) and read models (`build_certificate`, `build_application_backlog_record`).
+
+In-memory `build_client()` and `build_deceased()` have ids because read models need them. `create_client()` and
+`create_deceased()` leave the ids to the database, so never add a `build_*` result for these to a session. Use `create_*`.
 
 When you add a model, add its `build_` and `create_` functions to `tests/factories/` and export them from
 `tests/factories/__init__.py`.
-
-`tests/unit/factories.py` still holds the older in-memory `create_base_*` helpers used by some unit tests. They are being
-moved into `tests/factories/`.
 
 ## Claim assessment regression checks
 

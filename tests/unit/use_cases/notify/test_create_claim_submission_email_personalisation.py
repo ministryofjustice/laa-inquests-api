@@ -10,11 +10,11 @@ from app.models.gov_notify_templates.claim_submit_personalisation import (
 from app.use_cases.notify.create_claim_submission_email_personalisation import (
     create_claim_submission_email_personalisation,
 )
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 
 def test_create_claim_submission_email_personalisation_returns_expected_data():
-    application = create_base_application()
+    application = build_application()
     claim = MagicMock(spec=Claim)
     claim.submission_date = datetime(2026, 7, 28, 14, 3, tzinfo=UTC)
     claim.claim_reference = "INQC-ABCD-1234"
@@ -45,7 +45,7 @@ def test_claimed_amount_uses_vat_zero_total_when_gross_is_missing():
     claim.total_profit_cost_vat_zero = Decimal("500.00")
 
     result = create_claim_submission_email_personalisation(
-        claim, create_base_application(), "Test Firm Name"
+        claim, build_application(), "Test Firm Name"
     )
 
     assert result.claimed_amount == "500.00"

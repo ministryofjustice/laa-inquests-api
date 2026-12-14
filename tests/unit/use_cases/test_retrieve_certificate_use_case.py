@@ -11,21 +11,19 @@ from app.use_cases.exceptions import (
     ApplicationNotGrantedError,
 )
 from app.use_cases.retrieve_certificate import RetrieveCertificateUseCase
-from tests.unit.factories import (
-    create_base_application,
-    create_base_application_proceeding,
-    create_base_client,
-    create_base_home_address,
-    create_base_office_address,
+from tests.factories import (
+    build_address,
+    build_application,
+    build_application_proceeding,
+    build_client,
+    build_office_address,
 )
 
 
 def test_execute_calls_get_application_port_with_laa_reference():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    application = create_base_application(
-        proceeding=create_base_application_proceeding(
-            merits_decision=MeritsDecision.GRANTED
-        ),
+    application = build_application(
+        proceeding=build_application_proceeding(merits_decision=MeritsDecision.GRANTED),
     )
     get_application_port.get_application_by_laa_reference.return_value = application
     create_certificate_context_use_case = MagicMock(
@@ -47,10 +45,8 @@ def test_execute_calls_get_application_port_with_laa_reference():
 
 def test_execute_returns_populated_certificate_context():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    application = create_base_application(
-        proceeding=create_base_application_proceeding(
-            merits_decision=MeritsDecision.GRANTED
-        ),
+    application = build_application(
+        proceeding=build_application_proceeding(merits_decision=MeritsDecision.GRANTED),
     )
     get_application_port.get_application_by_laa_reference.return_value = application
     certificate_context = MagicMock(spec=ApplicationCertificate)
@@ -100,8 +96,8 @@ def test_execute_raises_application_not_granted_error_when_application_not_grant
     overall_decision,
 ):
     get_application_port = MagicMock(spec=GetApplicationPort)
-    application = create_base_application(
-        proceeding=create_base_application_proceeding(merits_decision=overall_decision),
+    application = build_application(
+        proceeding=build_application_proceeding(merits_decision=overall_decision),
     )
     get_application_port.get_application_by_laa_reference.return_value = application
     create_certificate_context_use_case = MagicMock(
@@ -121,20 +117,18 @@ def test_execute_raises_application_not_granted_error_when_application_not_grant
 
 def test_returns_certificate_context_with_client_address_without_double_recipient_name():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    application = create_base_application(
-        client=create_base_client(
-            home_address=create_base_home_address(address_line_1="789 Pine Road"),
+    application = build_application(
+        client=build_client(
+            home_address=build_address(address_line_1="789 Pine Road"),
             correspondence_address=None,
             correspondence_recipient_name="John Smith",
         ),
-        proceeding=create_base_application_proceeding(
-            merits_decision=MeritsDecision.GRANTED
-        ),
+        proceeding=build_application_proceeding(merits_decision=MeritsDecision.GRANTED),
     )
     get_application_port.get_application_by_laa_reference.return_value = application
     provider_details_port = MagicMock()
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
 
     use_case = RetrieveCertificateUseCase(
         get_application_port=get_application_port,

@@ -1,12 +1,24 @@
 """Factories for the application graph.
 
-``build_*`` returns an unsaved instance. ``create_*`` saves it and commits by default;
-pass ``commit=False`` to flush only.
+``build_*`` returns an unsaved instance. ``build_application()`` returns a complete graph
+(client, deceased, provider, proceeding, public bodies) for tests that never touch the
+database. ``create_*`` saves records and commits by default; pass ``commit=False`` to
+flush only. ``create_application()`` saves a minimal application: it creates its own
+provider, client and deceased, links the seeded proceeding and public bodies by id
+instead of inserting new reference rows, and generates a unique ``laa_reference``.
 """
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from sqlmodel import Session
 
-from app.models.application.enums import AddressSource, MeritsDecision
+from app.models.application.enums import (
+    AddressSource,
+    CorrespondenceRecipientType,
+    MeritsDecision,
+    PreviousApplicationAnswer,
+)
 from app.models.application.index import (
     Address,
     Application,
@@ -15,20 +27,54 @@ from app.models.application.index import (
     Client,
     CoronersLetter,
     Deceased,
+    Proceeding,
     ProceedingId,
     Provider,
+    PublicBody,
     PublicBodyId,
 )
 from tests.factories._common import new_laa_reference, persist
 
+# Distinguishes "not provided" from an explicit None.
+_UNSET = object()
+
+# Leaves a nested record out. Passing None would clear its foreign key at flush.
+_OMIT = object()
+
+_CERTIFICATE_DATE = datetime(2026, 6, 18, tzinfo=UTC)
+
+# A persisted application points at the seeded Proceeding row and has no certificate yet.
+_PERSISTED_PROCEEDING = {
+    "proceeding": _OMIT,
+    "certificate_start_date": None,
+    "certificate_issue_date": None,
+    "substantive_cost_limitation_effective_date": None,
+}
+
 
 def build_address(**overrides) -> Address:
     defaults = {
-        "address_line_1": "123 Test Street",
-        "town_or_city": "Testville",
-        "postcode": "TE57 1NG",
+        "address_line_1": "123 Main St",
+        "address_line_2": "Apt 4B",
+        "town_or_city": "London",
+        "county": "Greater London",
+        "postcode": "SW1A 1AA",
     }
     return Address(**(defaults | overrides))
+
+
+def build_correspondence_address(**overrides) -> Address:
+    defaults = {
+        "address_line_1": "456 Oak Ave",
+        "town_or_city": "Manchester",
+        "county": "Greater Manchester",
+        "postcode": "M1 1AA",
+    }
+    return Address(**(defaults | overrides))
+
+
+def build_office_address(**overrides) -> Address:
+    return build_address(**overrides)
 
 
 def create_address(session: Session, *, commit: bool = True, **overrides) -> Address:
@@ -37,9 +83,9 @@ def create_address(session: Session, *, commit: bool = True, **overrides) -> Add
 
 def build_provider(**overrides) -> Provider:
     defaults = {
-        "firm_code": "TEST01",
+        "firm_code": "ABC123",
         "office_id": "0U651L",
-        "email_address": "test@example.com",
+        "email_address": "provider@example.com",
     }
     return Provider(**(defaults | overrides))
 
@@ -48,38 +94,85 @@ def create_provider(session: Session, *, commit: bool = True, **overrides) -> Pr
     return persist(session, build_provider(**overrides), commit=commit)
 
 
-def build_client(**overrides) -> Client:
+def build_client(
+    *,
+    home_address=_UNSET,
+    correspondence_address=_UNSET,
+    correspondence_recipient_name=_UNSET,
+    correspondence_recipient_type=_UNSET,
+    **overrides,
+) -> Client:
+    """Build a client with a home and a correspondence address.
+
+    Giving only a recipient name defaults the type to PERSON, and giving only a type
+    defaults the name to "Recipient Name". Giving neither leaves both unset.
+    """
+    if home_address is _UNSET:
+        home_address = build_address()
+    if correspondence_address is _UNSET:
+        correspondence_address = build_correspondence_address()
+
+    if (
+        correspondence_recipient_name is _UNSET
+        and correspondence_recipient_type is _UNSET
+    ):
+        correspondence_recipient_name = None
+        correspondence_recipient_type = None
+    elif (
+        correspondence_recipient_name is not _UNSET
+        and correspondence_recipient_type is _UNSET
+    ):
+        correspondence_recipient_type = CorrespondenceRecipientType.PERSON
+    elif (
+        correspondence_recipient_name is _UNSET
+        and correspondence_recipient_type is not _UNSET
+    ):
+        correspondence_recipient_name = "Recipient Name"
+
     defaults = {
-        "client_first_name": "Test",
-        "client_last_name": "Client",
-        "date_of_birth": "1990-01-01",
+        "client_id": 1,
+        "client_first_name": "Jane",
+        "client_last_name": "Doe",
+        "client_last_name_at_birth": "Smith",
+        "date_of_birth": "15-06-1985",
+        "national_insurance_number": "AB123456C",
+        "previous_application_answer": PreviousApplicationAnswer.YES,
+        "prev_application_reference": "LAA-2024-001",
         "correspondence_address_source": AddressSource.USE_CLIENT_HOME_ADDRESS,
+        "home_address": home_address,
+        "correspondence_address": correspondence_address,
+        "correspondence_recipient_type": correspondence_recipient_type,
+        "correspondence_recipient_name": correspondence_recipient_name,
     }
     return Client(**(defaults | overrides))
 
 
 def create_client(session: Session, *, commit: bool = True, **overrides) -> Client:
-    """Persist a client with its own home address unless one is given."""
+    """Persist a client with its own home address and no correspondence address."""
     if "home_address" not in overrides and "home_address_id" not in overrides:
         overrides["home_address"] = create_address(session, commit=False)
+    overrides.setdefault("correspondence_address", None)
+    overrides.setdefault("client_id", None)
     return persist(session, build_client(**overrides), commit=commit)
 
 
 def build_deceased(**overrides) -> Deceased:
     """Build a deceased; the caller supplies ``client_id`` (or ``client``)."""
     defaults = {
-        "deceased_first_name": "Dec",
-        "deceased_last_name": "Eased",
-        "deceased_date_of_birth": "1960-01-01",
-        "deceased_date_of_death": "2026-01-01",
-        "coroners_reference": "COR-TEST-001",
-        "further_information": None,
-        "client_relationship_to_deceased": "spouse",
+        "deceased_id": 1,
+        "deceased_first_name": "Robert",
+        "deceased_last_name": "Johnson",
+        "deceased_date_of_birth": "1950-01-01",
+        "deceased_date_of_death": "2025-12-31",
+        "coroners_reference": "COR-2025-123",
+        "further_information": "Additional context",
+        "client_relationship_to_deceased": "Son",
     }
     return Deceased(**(defaults | overrides))
 
 
 def create_deceased(session: Session, *, commit: bool = True, **overrides) -> Deceased:
+    overrides.setdefault("deceased_id", None)
     return persist(session, build_deceased(**overrides), commit=commit)
 
 
@@ -98,61 +191,140 @@ def create_coroners_letter(
     return persist(session, build_coroners_letter(**overrides), commit=commit)
 
 
-def build_application_proceeding(**overrides) -> ApplicationProceeding:
+def build_proceeding(**overrides) -> Proceeding:
+    """Reference data. The seeded database already has one for each ProceedingId."""
+    defaults = {
+        "proceeding_id": ProceedingId.IQ042,
+        "proceeding_name": "Inquest into death",
+        "proceeding_description": "Inquest into death",
+        "matter_type": "INQUESTS",
+    }
+    return Proceeding(**(defaults | overrides))
+
+
+def build_public_body(**overrides) -> PublicBody:
+    """Reference data. The seeded database already has the public bodies."""
+    defaults = {
+        "public_body_id": PublicBodyId.DEPARTMENT_FOR_TRANSPORT,
+        "public_body_description": "Department for Transport",
+    }
+    return PublicBody(**(defaults | overrides))
+
+
+def build_application_proceeding(
+    *, proceeding=_UNSET, **overrides
+) -> ApplicationProceeding:
+    if proceeding is _UNSET:
+        proceeding = build_proceeding()
     defaults = {
         "proceeding_id": ProceedingId.IQ042,
         "merits_decision": MeritsDecision.SUBMITTED,
+        "certificate_start_date": _CERTIFICATE_DATE,
+        "certificate_issue_date": _CERTIFICATE_DATE,
+        "substantive_cost_limitation_effective_date": _CERTIFICATE_DATE,
+        "certificate_end_date": None,
     }
+    if proceeding is not _OMIT:
+        defaults["proceeding"] = proceeding
     return ApplicationProceeding(**(defaults | overrides))
 
 
-def build_application_public_body(**overrides) -> ApplicationPublicBody:
+def build_application_public_body(
+    *, public_body=_UNSET, **overrides
+) -> ApplicationPublicBody:
+    if public_body is _UNSET:
+        public_body = build_public_body()
     defaults = {"public_body_id": PublicBodyId.DEPARTMENT_FOR_TRANSPORT}
+    if public_body is not _OMIT:
+        defaults["public_body"] = public_body
     return ApplicationPublicBody(**(defaults | overrides))
 
 
 def create_application_public_body(
     session: Session, *, commit: bool = True, **overrides
 ) -> ApplicationPublicBody:
-    """Persist a public body for an application; pass ``application_id``."""
+    """Link a seeded public body to an application; pass ``application_id``."""
+    overrides.setdefault("public_body", _OMIT)
     return persist(session, build_application_public_body(**overrides), commit=commit)
 
 
-def build_application(**overrides) -> Application:
-    """Build an application; the caller supplies ``client_id``, ``deceased_id`` and
-    ``provider_id`` (or the matching relationships)."""
-    defaults = {
-        "proceeding": build_application_proceeding(),
-        "public_bodies": [],
-        "laa_reference": new_laa_reference(),
+def build_application(
+    *,
+    client=_UNSET,
+    deceased=_UNSET,
+    provider=_UNSET,
+    proceeding=_UNSET,
+    public_bodies=_UNSET,
+    **overrides,
+) -> Application:
+    """Build a complete in-memory application. Nested records can be replaced."""
+    if client is _UNSET:
+        client = build_client()
+    if deceased is _UNSET:
+        deceased = build_deceased()
+    if provider is _UNSET:
+        provider = build_provider()
+    if proceeding is _UNSET:
+        proceeding = build_application_proceeding()
+    if public_bodies is _UNSET:
+        public_bodies = [build_application_public_body()]
+
+    defaults = {"laa_reference": "INQ-YYY-YYY"}
+    nested = {
+        "client": client,
+        "deceased": deceased,
+        "provider": provider,
+        "proceeding": proceeding,
+        "public_bodies": public_bodies,
     }
+    defaults |= {name: value for name, value in nested.items() if value is not _OMIT}
     return Application(**(defaults | overrides))
 
 
 def create_application(
     session: Session,
     *,
+    client: Client | None = None,
+    deceased: Deceased | None = None,
+    provider: Provider | None = None,
     provider_overrides: dict | None = None,
     client_overrides: dict | None = None,
     deceased_overrides: dict | None = None,
     proceeding_overrides: dict | None = None,
+    public_body_ids: Sequence[PublicBodyId] = (),
     commit: bool = True,
     **overrides,
 ) -> Application:
-    """Persist a full application with its provider, client and deceased.
+    """Persist an application with its provider, client and deceased.
 
-    Each nested record can be customised through its ``*_overrides`` dict. The
-    remaining ``**overrides`` apply to the Application itself.
+    Pass an existing ``client``, ``deceased`` or ``provider`` to share it between
+    applications, or customise the ones created through the ``*_overrides`` dicts.
+    ``public_body_ids`` links seeded public bodies. The remaining ``**overrides``
+    apply to the Application itself.
     """
-    provider = create_provider(session, commit=False, **(provider_overrides or {}))
-    client = create_client(session, commit=False, **(client_overrides or {}))
-    deceased = create_deceased(
+    provider = provider or create_provider(
+        session, commit=False, **(provider_overrides or {})
+    )
+    client = client or create_client(session, commit=False, **(client_overrides or {}))
+    deceased = deceased or create_deceased(
         session, commit=False, client_id=client.client_id, **(deceased_overrides or {})
     )
     fields = {
+        "laa_reference": new_laa_reference(),
         "client_id": client.client_id,
         "deceased_id": deceased.deceased_id,
         "provider_id": provider.provider_id,
-        "proceeding": build_application_proceeding(**(proceeding_overrides or {})),
+        "proceeding": build_application_proceeding(
+            **(_PERSISTED_PROCEEDING | (proceeding_overrides or {}))
+        ),
+        "public_bodies": [
+            build_application_public_body(public_body=_OMIT, public_body_id=body_id)
+            for body_id in public_body_ids
+        ],
     }
-    return persist(session, build_application(**(fields | overrides)), commit=commit)
+    # Keys, not relationships, so a shared client or deceased is not moved between
+    # applications.
+    application = build_application(
+        client=_OMIT, deceased=_OMIT, provider=_OMIT, **(fields | overrides)
+    )
+    return persist(session, application, commit=commit)

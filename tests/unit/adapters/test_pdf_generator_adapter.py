@@ -8,7 +8,7 @@ from pypdf import PdfReader
 from app.adapters.pdf_generator_adapter import PdfGeneratorAdapter
 from app.models.application.certificate import ApplicationCertificate
 from app.models.application.index import Address
-from tests.unit.factories import create_base_office_address
+from tests.factories import build_office_address
 
 
 def _sample_context() -> ApplicationCertificate:
@@ -23,7 +23,7 @@ def _sample_context() -> ApplicationCertificate:
             postcode="SW1A 1AA",
         ),
         firm_name="Test Firm Ltd",
-        office_address=create_base_office_address(),
+        office_address=build_office_address(),
         opponent_details=["Department for Transport"],
         laa_reference="12345",
         date_created=date(2026, 7, 15),
@@ -178,7 +178,7 @@ def _render_certificate_html(**overrides) -> str:
     "address_field", ["client_address", "office_address"], ids=["client", "office"]
 )
 def test_certificate_escapes_markup_in_address_lines(address_field, field):
-    address = create_base_office_address(**{field: MARKUP})
+    address = build_office_address(**{field: MARKUP})
 
     html = _render_certificate_html(**{address_field: address})
 

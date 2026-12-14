@@ -11,13 +11,13 @@ from app.use_cases.exceptions import (
     CoronersLetterDeleteError,
     CoronersLetterNotFoundError,
 )
-from tests.unit.factories import create_base_coroners_letter_domain
+from tests.factories import build_domain_coroners_letter
 
 
 def test_execute_deletes_file_from_sds_and_db():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
-        create_base_coroners_letter_domain()
+        build_domain_coroners_letter()
     )
 
     delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)
@@ -65,7 +65,7 @@ def test_execute_raises_not_found_when_coroners_letter_missing():
 def test_execute_raises_not_found_when_office_id_not_in_user_office_codes():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
-        create_base_coroners_letter_domain()
+        build_domain_coroners_letter()
     )
 
     delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)
@@ -87,7 +87,7 @@ def test_execute_raises_not_found_when_office_id_not_in_user_office_codes():
 def test_execute_raises_not_found_when_coroners_letter_already_submitted():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
-        create_base_coroners_letter_domain(is_submitted=True)
+        build_domain_coroners_letter(is_submitted=True)
     )
 
     delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)
@@ -109,7 +109,7 @@ def test_execute_raises_not_found_when_coroners_letter_already_submitted():
 def test_execute_raises_delete_error_when_sds_delete_fails():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
-        create_base_coroners_letter_domain()
+        build_domain_coroners_letter()
     )
 
     delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)
@@ -129,7 +129,7 @@ def test_execute_raises_delete_error_when_sds_delete_fails():
 def test_execute_raises_not_found_when_db_delete_returns_false():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
-        create_base_coroners_letter_domain()
+        build_domain_coroners_letter()
     )
 
     delete_coroners_letter_port = MagicMock(spec=DeleteCoronersLetterPort)

@@ -10,7 +10,7 @@ from app.models.gov_notify_templates.final_bill_claim_grant_personalisation impo
 from app.use_cases.notify.create_final_bill_claim_grant_email_personalisation import (
     create_final_bill_claim_grant_email_personalisation,
 )
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 
 def _claim() -> Claim:
@@ -24,7 +24,7 @@ def _claim() -> Claim:
 
 
 def test_create_final_bill_claim_grant_email_personalisation_returns_expected_data():
-    application = create_base_application()
+    application = build_application()
     decision_amounts = PayInFullClaim(
         claim_type_id=ClaimType.FINAL_BILL,
         profit_cost_net=Decimal("1000.00"),
@@ -67,7 +67,7 @@ def test_final_bill_claim_grant_personalisation_totals_gross_profit_and_disburse
     )
 
     result = create_final_bill_claim_grant_email_personalisation(
-        _claim(), create_base_application(), "Firm", decision_amounts
+        _claim(), build_application(), "Firm", decision_amounts
     )
 
     assert result.claimed_amount == "1,400.00"
@@ -81,7 +81,7 @@ def test_final_bill_claim_grant_personalisation_totals_use_vat_zero_when_no_gros
     )
 
     result = create_final_bill_claim_grant_email_personalisation(
-        _claim(), create_base_application(), "Firm", decision_amounts
+        _claim(), build_application(), "Firm", decision_amounts
     )
 
     assert result.claimed_amount == "550.00"

@@ -17,6 +17,7 @@ from app.models.claim.enums import (
     ClaimType,
     InquestOutcomeCode,
     InvoiceTypeCode,
+    POAType,
     ReasonCode,
     TaxCode,
 )
@@ -38,22 +39,40 @@ def build_claim(**overrides) -> Claim:
         "claim_reference": new_claim_reference(),
         "claim_type_id": ClaimType.FINAL_BILL,
         "status_id": ClaimStatus.SUBMITTED,
-        "submission_date": datetime.now(UTC),
+        "submission_date": datetime(2026, 1, 1, tzinfo=UTC),
         "total_profit_cost_vat_zero": "0.00",
         "total_profit_cost_net": "100.00",
         "total_profit_cost_gross": "120.00",
         "poa_type_id": None,
     }
     fields = defaults | overrides
-    # These are always set, even when a caller forwards an unset (None) value.
-    for key in ("claim_reference", "submission_date"):
-        if fields[key] is None:
-            fields[key] = defaults[key]
+    # A claim always has a reference, even when a caller forwards an unset (None) one.
+    if fields["claim_reference"] is None:
+        fields["claim_reference"] = defaults["claim_reference"]
     return Claim(**fields)
 
 
 def create_claim(session: Session, *, commit: bool = True, **overrides) -> Claim:
+    """Persist a claim submitted now, unless a ``submission_date`` is given."""
+    if overrides.get("submission_date") is None:
+        overrides["submission_date"] = datetime.now(UTC)
     return persist(session, build_claim(**overrides), commit=commit)
+
+
+def build_poa_claim(**overrides) -> Claim:
+    """An in-memory payment on account claim with fixed, easily recognised values."""
+    defaults = {
+        "claim_id": 1,
+        "application_id": 1,
+        "claim_reference": "INQC-0000-0001",
+        "claim_type_id": ClaimType.PAYMENT_ON_ACCOUNT,
+        "submission_date": datetime(2026, 1, 1, tzinfo=UTC),
+        "total_profit_cost_net": Decimal("1000.00"),
+        "total_profit_cost_gross": Decimal("1200.00"),
+        "total_profit_cost_vat_zero": Decimal("500.00"),
+        "poa_type_id": POAType.PROFIT_COST,
+    }
+    return build_claim(**(defaults | overrides))
 
 
 def build_claim_decision(**overrides) -> ClaimDecision:

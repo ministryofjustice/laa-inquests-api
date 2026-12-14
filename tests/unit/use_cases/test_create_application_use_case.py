@@ -21,7 +21,7 @@ from app.use_cases.exceptions import (
 from app.use_cases.identify_duplicate_applications import (
     IdentifyDuplicateApplicationsUseCase,
 )
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 
 def _make_request(email_address: str = "provider@example.com") -> ApplicationCreate:
@@ -78,7 +78,7 @@ def test_execute_creates_application_sends_confirmation_email_and_commits(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
@@ -143,7 +143,7 @@ def test_execute_passes_authenticated_firm_code_to_create_application_port(
 ):
     request = _make_request()
     create_application_port = MagicMock(spec=CreateApplicationPort)
-    create_application_port.create_application.return_value = create_base_application()
+    create_application_port.create_application.return_value = build_application()
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
     gov_notify_port = MagicMock(spec=GovNotifyPort)
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
@@ -170,7 +170,7 @@ def test_execute_rolls_back_and_reraises_when_notify_fails(
 ):
     request = _make_request()
     create_application_port = MagicMock(spec=CreateApplicationPort)
-    create_application_port.create_application.return_value = create_base_application()
+    create_application_port.create_application.return_value = build_application()
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
     gov_notify_port = MagicMock(spec=GovNotifyPort)
     gov_notify_port.send_application_submit_confirmation_email.side_effect = (
@@ -201,7 +201,7 @@ def test_execute_rolls_back_and_reraises_when_commit_fails(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_application_port.commit.side_effect = RuntimeError("commit failed")
@@ -235,7 +235,7 @@ def test_execute_rejects_provider_office_mismatch_before_creation(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
@@ -275,7 +275,7 @@ def test_execute_rolls_back_and_reraises_when_provider_office_not_found(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
@@ -313,7 +313,7 @@ def test_execute_identifies_duplicates_for_new_application(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)
@@ -344,7 +344,7 @@ def test_execute_rolls_back_if_identifies_duplicates_fails(
     matching_coroners_letter_port,
 ):
     request = _make_request()
-    application = create_base_application()
+    application = build_application()
     create_application_port = MagicMock(spec=CreateApplicationPort)
     create_application_port.create_application.return_value = application
     create_history_event_port = MagicMock(spec=CreateHistoryEventPort)

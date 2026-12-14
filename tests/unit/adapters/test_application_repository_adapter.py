@@ -183,6 +183,7 @@ class TestGetApplicationBacklogRecords:
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
+            provider_overrides={"firm_code": "TEST01"},
         )
         second = create_application(
             session,
@@ -582,7 +583,9 @@ class TestGetPendingApplications:
     def test_eager_loads_provider_and_proceeding_to_prevent_N_plus_1_query_problem_with_lazy_loading(
         self, session
     ):
-        application = create_application(session)
+        application = create_application(
+            session, provider_overrides={"firm_code": "TEST01"}
+        )
         laa_reference = application.laa_reference
 
         # A fresh session prevents setup from preloading relationships.
@@ -1360,33 +1363,33 @@ class TestGetDuplicateApplicationsByIds:
 
 class TestSortDuplicateApplications:
     def test_sorts_by_status_priority_then_by_creation_date(self):
-        from tests.unit.factories import (
-            create_base_application,
-            create_base_application_proceeding,
+        from tests.factories import (
+            build_application,
+            build_application_proceeding,
         )
 
-        proceeding_submitted_old = create_base_application_proceeding(
+        proceeding_submitted_old = build_application_proceeding(
             merits_decision=MeritsDecision.SUBMITTED
         )
-        app_submitted_old = create_base_application(
+        app_submitted_old = build_application(
             proceeding=proceeding_submitted_old,
             created_at=datetime(2026, 1, 5, tzinfo=UTC),
         )
 
-        proceeding_granted = create_base_application_proceeding(
+        proceeding_granted = build_application_proceeding(
             merits_decision=MeritsDecision.GRANTED
         )
-        app_granted = create_base_application(
+        app_granted = build_application(
             proceeding=proceeding_granted,
             application_id=2,
             laa_reference="INQ-GGG-GGG",
             created_at=datetime(2026, 1, 10, tzinfo=UTC),
         )
 
-        proceeding_submitted_new = create_base_application_proceeding(
+        proceeding_submitted_new = build_application_proceeding(
             merits_decision=MeritsDecision.SUBMITTED
         )
-        app_submitted_new = create_base_application(
+        app_submitted_new = build_application(
             proceeding=proceeding_submitted_new,
             application_id=3,
             laa_reference="INQ-NNN-NNN",
