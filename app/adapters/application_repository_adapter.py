@@ -6,6 +6,7 @@ from sqlalchemy import false, or_
 from sqlalchemy.orm import aliased, joinedload
 from sqlmodel import Session, exists, select
 
+from app.adapters.evidence_file_queries import coroners_letter_is_submitted
 from app.config import Config
 from app.domain.application_backlog_report import ApplicationBacklogRecord
 from app.domain.coroners_letter import CoronersLetter
@@ -325,13 +326,15 @@ class ApplicationRepositoryAdapter(
         if coroners_letter_model is None:
             return None
         is_submitted = self.session.exec(
-            select(exists().where(Application.coroners_letter_id == coroners_letter_id))
+            select(coroners_letter_is_submitted()).where(
+                CoronersLetterModel.coroners_letter_id == coroners_letter_id
+            )
         ).one()
         return CoronersLetter(
             sds_file_name=coroners_letter_model.sds_file_name,
             file_name=coroners_letter_model.file_name,
             office_id=coroners_letter_model.office_id,
-            is_submitted=is_submitted,
+            is_submitted=bool(is_submitted),
         )
 
     def delete_coroners_letter_by_id(

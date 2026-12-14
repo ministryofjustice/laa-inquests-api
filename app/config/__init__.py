@@ -65,6 +65,10 @@ class Config:
     SDS_CLIENT_SECRET = os.environ.get("SDS_CLIENT_SECRET", "")
     SDS_SCOPE = os.environ.get("SDS_SCOPE", "")
 
+    ORPHANED_FILE_RETENTION_HOURS = int(
+        os.environ.get("ORPHANED_FILE_RETENTION_HOURS", "24")
+    )
+
     INQUESTS_API_TENANT_ID = os.environ.get("INQUESTS_API_TENANT_ID", "")
     INQUESTS_API_CLIENT_ID = os.environ.get("INQUESTS_API_CLIENT_ID", "")
     ENTRA_ALLOWED_SCOPES = os.environ.get(
