@@ -167,8 +167,9 @@ Secret-backed environment variables shared by the app container and cronjobs.
 ModSecurity rule returning 406 for known bot-scanning paths listed in known-bot-scan-paths.txt.
 Renders nothing if the list is empty. Must not contain single quotes (breaks the nginx config).
 */}}
-{{- define "laa-inquests-external-ui.botScanRule" -}}
+{{- define "laa-inquests-api.botScanRule" -}}
 {{- $paths := list -}}
+{{- $githubTeam := ternary "laa-inquests-prod" "laa-inquests" (eq .Values.env.ENVIRONMENT "prod") -}}
 {{- range .Files.Lines "known-bot-scan-paths.txt" -}}
   {{- $line := trim . -}}
   {{- if and $line (not (hasPrefix "#" $line)) -}}
@@ -176,6 +177,6 @@ Renders nothing if the list is empty. Must not contain single quotes (breaks the
   {{- end -}}
 {{- end -}}
 {{- if $paths -}}
-SecRule REQUEST_FILENAME "@rx ^/?({{ join "|" $paths }})/?$" "id:1000001,phase:1,t:none,t:urlDecodeUni,t:normalizePath,deny,status:406,log,auditlog,tag:github_team=laa-inquests,logdata:%{SERVER_NAME},msg:\"Known bot scanning path\""
+SecRule REQUEST_FILENAME "@rx ^/?({{ join "|" $paths }})/?$" "id:1000001,phase:1,t:none,t:urlDecodeUni,t:normalizePath,deny,status:406,log,auditlog,tag:github_team={{$githubTeam}},logdata:%{SERVER_NAME},msg:\"Known bot scanning path\""
 {{- end -}}
 {{- end }}
