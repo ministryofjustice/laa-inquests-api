@@ -1,6 +1,8 @@
 """Helpers shared by the test factories."""
 
 import uuid
+from collections.abc import Callable, Iterable
+from typing import Any
 
 from sqlmodel import Session, SQLModel
 
@@ -16,6 +18,24 @@ def persist[ModelT: SQLModel](
         session.flush()
     session.refresh(instance)
     return instance
+
+
+def create_many[ModelT: SQLModel](
+    session: Session,
+    create: Callable[..., ModelT],
+    items: Iterable[dict[str, Any]],
+    *,
+    commit: bool = True,
+) -> list[ModelT]:
+    """Create one record per overrides dict with ``create``, committing once at the end.
+
+    ``create`` is any ``create_*`` factory, for example
+    ``create_many(session, create_claim, [{"application_id": 1}, {"application_id": 2}])``.
+    """
+    created = [create(session, commit=False, **item) for item in items]
+    if commit:
+        session.commit()
+    return created
 
 
 def new_laa_reference() -> str:

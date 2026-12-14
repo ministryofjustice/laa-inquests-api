@@ -20,6 +20,7 @@ from tests.factories import (
     create_application,
     create_application_public_body,
     create_claim,
+    create_many,
 )
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
@@ -112,10 +113,14 @@ def _set_public_bodies(
     ).all():
         session.delete(existing)
     session.commit()
-    for body in bodies:
-        create_application_public_body(
-            session, application_id=application.application_id, public_body_id=body
-        )
+    create_many(
+        session,
+        create_application_public_body,
+        (
+            {"application_id": application.application_id, "public_body_id": body}
+            for body in bodies
+        ),
+    )
 
 
 def _get(client):
@@ -392,23 +397,26 @@ class TestGetCostLimitForecastReport:
 
     def test_200_supports_at_least_2000_records(self, session, client):
         template = _application(session)
-        for index in range(2000):
-            create_application(
-                session,
-                commit=False,
-                client=template.client,
-                deceased=template.deceased,
-                provider=template.provider,
-                proceeding_overrides={
-                    "proceeding_id": ProceedingId.IQ042,
-                    "merits_decision": MeritsDecision.GRANTED,
-                    "certificate_start_date": date(2019, 1, 1)
-                    + timedelta(days=index % 300),
-                },
-                laa_reference=f"INQ-{index // 1000:03d}-{index % 1000:03d}",
-                public_body_ids=[PublicBodyId.HOME_OFFICE],
-            )
-        session.commit()
+        create_many(
+            session,
+            create_application,
+            (
+                {
+                    "client": template.client,
+                    "deceased": template.deceased,
+                    "provider": template.provider,
+                    "proceeding_overrides": {
+                        "proceeding_id": ProceedingId.IQ042,
+                        "merits_decision": MeritsDecision.GRANTED,
+                        "certificate_start_date": date(2019, 1, 1)
+                        + timedelta(days=index % 300),
+                    },
+                    "laa_reference": f"INQ-{index // 1000:03d}-{index % 1000:03d}",
+                    "public_body_ids": [PublicBodyId.HOME_OFFICE],
+                }
+                for index in range(2000)
+            ),
+        )
 
         assert len(_rows(client)) == 2000
 

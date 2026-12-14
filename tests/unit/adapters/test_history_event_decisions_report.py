@@ -3,7 +3,12 @@ from datetime import UTC, datetime
 from app.adapters import history_event_repository_adapter as history_adapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.models.history.enums import ActorType, HistoryEventReference
-from tests.factories import create_application, create_claim, create_history_event
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_history_event,
+    create_many,
+)
 
 FROM = datetime(2025, 3, 1, tzinfo=UTC)
 BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
@@ -216,10 +221,11 @@ def test_claim_event_without_event_data_is_returned_for_domain_to_reject(session
 def test_more_claims_than_one_lookup_batch_are_resolved(session, monkeypatch):
     monkeypatch.setattr(history_adapter, "CLAIM_LOOKUP_BATCH_SIZE", 2)
     application = _application(session)
-    claims = [
-        create_claim(session, application_id=application.application_id)
-        for _ in range(3)
-    ]
+    claims = create_many(
+        session,
+        create_claim,
+        [{"application_id": application.application_id}] * 3,
+    )
     for claim in claims:
         _add_event(
             session,

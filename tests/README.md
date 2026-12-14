@@ -77,6 +77,9 @@ Each entity has two functions with the same override style:
 - `build_<entity>(**overrides)` returns an unsaved instance.
 - `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to
   flush without committing.
+- `create_many(session, create_<entity>, items)` creates one record for each overrides dict in `items` and commits once,
+  so a test never needs its own loop and `session.commit()`:
+  `create_many(session, create_claim, ({"application_id": id} for id in ids))`. It returns the created records.
 
 Overrides use the model's field names and replace the defaults. Defaults are valid and unique, so you can create several
 records in one test without collisions.
