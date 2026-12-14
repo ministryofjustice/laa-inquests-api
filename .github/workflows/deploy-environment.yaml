@@ -20,7 +20,24 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/build-ghcr.yaml
 
+  get-allowlist-suppliertest:
+    permissions:
+      contents: read # This is required for actions/checkout
+    uses: ministryofjustice/laa-ip-allowlist/.github/workflows/generate-allowlist.yml@main
+    with:
+      groups: "internal staff; external staff; external nat cp"
+
+  get-allowlist-fallback:
+    permissions:
+      contents: read # This is required for actions/checkout
+    uses: ministryofjustice/laa-ip-allowlist/.github/workflows/generate-allowlist.yml@main
+    with:
+      groups: "external nat cp"
+
   deploy-environment:
+    needs:
+      - get-allowlist-suppliertest
+      - get-allowlist-fallback
     permissions:
       id-token: write # This is required for requesting the JWT
       contents: read # This is required for actions/checkout
@@ -33,7 +50,7 @@ jobs:
       - name: Deploy to suppliertest
         uses: ./.github/actions/deploy
         with:
-          allow-list: ${{ secrets.ALLOW_LIST }}
+          allow-list: ${{ case(inputs.environment == 'suppliertest', needs.get-allowlist-suppliertest.outputs.allow-list, needs.get-allowlist-fallback.outputs.allow-list) }}
           app-environment: ${{ inputs.environment }}
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}

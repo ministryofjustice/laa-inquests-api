@@ -87,6 +87,13 @@ jobs:
       - unit-tests
     uses: ./.github/workflows/build-ghcr.yaml
 
+  get-allowlist:
+    permissions:
+      contents: read # This is required for actions/checkout
+    uses: ministryofjustice/laa-ip-allowlist/.github/workflows/generate-allowlist.yml@main
+    with:
+      groups: "internal staff; external staff; external nat cp"
+
   deploy-dev:
     permissions:
       id-token: write # This is required for requesting the JWT
@@ -97,13 +104,14 @@ jobs:
     needs:
       - unit-tests
       - snyk
+      - get-allowlist
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Deploy to dev
         uses: ./.github/actions/deploy
         with:
-          allow-list: ${{ secrets.ALLOW_LIST }}
+          allow-list: ${{ needs.get-allowlist.outputs.allow-list }}
           app-environment: dev
           db-host: ${{ secrets.DB_HOST}}
           db-name: ${{ secrets.DB_NAME }}
