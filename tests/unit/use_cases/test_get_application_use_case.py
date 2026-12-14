@@ -17,11 +17,11 @@ from app.use_cases.exceptions import (
     ProviderDetailsRetrievalError,
 )
 from app.use_cases.get_application import GetApplicationUseCase
-from tests.unit.factories import (
-    create_base_application,
-    create_base_client,
-    create_base_office_address,
-    create_base_provider,
+from tests.factories import (
+    build_application,
+    build_client,
+    build_office_address,
+    build_provider,
 )
 
 
@@ -43,13 +43,13 @@ def test_execute_raises_application_not_found_error_when_application_not_found()
 
 def test_execute_calls_provider_details_port_get_firm_name_with_firm_code():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    provider = create_base_provider(firm_code="0A123B", office_id="0U651L")
+    provider = build_provider(firm_code="0A123B", office_id="0U651L")
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(provider=provider)
+        build_application(provider=provider)
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
 
     use_case = GetApplicationUseCase(
@@ -65,11 +65,11 @@ def test_execute_calls_provider_details_port_get_firm_name_with_firm_code():
 def test_execute_returns_application_response_with_firm_name():
     get_application_port = MagicMock(spec=GetApplicationPort)
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application()
+        build_application()
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
 
     use_case = GetApplicationUseCase(
@@ -85,7 +85,7 @@ def test_execute_returns_application_response_with_firm_name():
 def test_execute_raises_exception_when_provider_details_port_get_firm_name_raises_exception():
     get_application_port = MagicMock(spec=GetApplicationPort)
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application()
+        build_application()
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.side_effect = ProviderDetailsRetrievalError(
@@ -107,13 +107,13 @@ def test_execute_raises_exception_when_provider_details_port_get_firm_name_raise
 
 def test_execute_returns_correct_account_number():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    provider = create_base_provider(office_id="042")
+    provider = build_provider(office_id="042")
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(provider=provider)
+        build_application(provider=provider)
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
 
     use_case = GetApplicationUseCase(
@@ -128,13 +128,13 @@ def test_execute_returns_correct_account_number():
 
 def test_execute_returns_provider_email_in_response():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    provider = create_base_provider(email_address="provider@example.com")
+    provider = build_provider(email_address="provider@example.com")
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(provider=provider)
+        build_application(provider=provider)
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
 
     use_case = GetApplicationUseCase(
@@ -150,9 +150,9 @@ def test_execute_returns_provider_email_in_response():
 def test_execute_calls_provider_details_port_get_office_address_with_office_id():
     get_application_port = MagicMock(spec=GetApplicationPort)
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application()
+        build_application()
     )
-    office_address = create_base_office_address()
+    office_address = build_office_address()
 
     port = MagicMock(spec=ProviderDetailsPort)
     port.get_firm_name.return_value = "Test Firm"
@@ -172,9 +172,9 @@ def test_execute_calls_provider_details_port_get_office_address_with_office_id()
 def test_execute_returns_application_response_with_provider_office_address():
     get_application_port = MagicMock(spec=GetApplicationPort)
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application()
+        build_application()
     )
-    office_address = create_base_office_address()
+    office_address = build_office_address()
 
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
@@ -193,13 +193,13 @@ def test_execute_returns_application_response_with_provider_office_address():
 
 def test_execute_returns_application_response_with_office_correspondence_address():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client(
+    client = build_client(
         correspondence_address_source=AddressSource.USE_PROVIDER_ADDRESS
     )
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(client=client)
+        build_application(client=client)
     )
-    office_address = create_base_office_address()
+    office_address = build_office_address()
 
     port = MagicMock(spec=ProviderDetailsPort)
     port.get_firm_name.return_value = "Test Firm"
@@ -220,13 +220,13 @@ def test_execute_returns_application_response_with_office_correspondence_address
 
 def test_execute_returns_application_response_with_office_correspondence_address_when_no_fixed_abode():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client(
+    client = build_client(
         correspondence_address_source=AddressSource.USE_PROVIDER_ADDRESS
     )
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(client=client)
+        build_application(client=client)
     )
-    office_address = create_base_office_address()
+    office_address = build_office_address()
 
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
@@ -247,11 +247,11 @@ def test_execute_returns_application_response_with_office_correspondence_address
 
 def test_execute_raises_exception_when_provider_details_port_get_office_address_raises_exception():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client(
+    client = build_client(
         correspondence_address_source=AddressSource.USE_PROVIDER_ADDRESS
     )
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(client=client)
+        build_application(client=client)
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
@@ -274,14 +274,14 @@ def test_execute_raises_exception_when_provider_details_port_get_office_address_
 
 def test_execute_returns_empty_list_when_get_potential_duplicates_handles_empty_ids_list():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client()
+    client = build_client()
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application(client=client)
+        build_application(client=client)
     )
 
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
     duplicates_port.get_potential_duplicate_application_ids.return_value = []
 
@@ -299,13 +299,13 @@ def test_execute_returns_empty_list_when_get_potential_duplicates_handles_empty_
 
 def test_execute_returns_potential_duplicates_when_get_potential_duplicates_returns_non_empty():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client()
-    application = create_base_application(client=client)
+    client = build_client()
+    application = build_application(client=client)
     get_application_port.get_application_by_laa_reference.return_value = application
 
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
     duplicates_port.get_potential_duplicate_application_ids.return_value = [1]
     duplicates_port.get_duplicate_applications_by_ids.return_value = [application]
@@ -329,16 +329,16 @@ def test_execute_returns_potential_duplicates_when_get_potential_duplicates_retu
 
 def test_execute_returns_multiple_potential_duplicates_when_get_potential_duplicates_returns_non_empty():
     get_application_port = MagicMock(spec=GetApplicationPort)
-    client = create_base_client()
-    first_application = create_base_application(client=client)
-    second_application = create_base_application(client=client)
+    client = build_client()
+    first_application = build_application(client=client)
+    second_application = build_application(client=client)
     get_application_port.get_application_by_laa_reference.return_value = (
         first_application
     )
 
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
     duplicates_port.get_potential_duplicate_application_ids.return_value = [1, 2]
     duplicates_port.get_duplicate_applications_by_ids.return_value = [
@@ -370,11 +370,11 @@ def test_execute_returns_multiple_potential_duplicates_when_get_potential_duplic
 def test_execute_returns_empty_potential_duplicates_list_when_duplicate_ids_found_but_no_applications_returned():
     get_application_port = MagicMock(spec=GetApplicationPort)
     get_application_port.get_application_by_laa_reference.return_value = (
-        create_base_application()
+        build_application()
     )
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
     provider_details_port.get_firm_name.return_value = "Test Firm"
-    provider_details_port.get_office_address.return_value = create_base_office_address()
+    provider_details_port.get_office_address.return_value = build_office_address()
     duplicates_port = MagicMock(spec=GetPotentialDuplicateApplicationsPort)
     duplicates_port.get_potential_duplicate_application_ids.return_value = [1]
     duplicates_port.get_duplicate_applications_by_ids.return_value = []

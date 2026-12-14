@@ -17,7 +17,7 @@ from app.use_cases.exceptions import (
     RefuseDecisionError,
 )
 from app.use_cases.refuse_decision import RefuseDecisionUseCase
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +35,7 @@ def refuse_request() -> RefuseApplicationUpdate:
 
 @pytest.fixture
 def application():
-    return create_base_application()
+    return build_application()
 
 
 @pytest.fixture

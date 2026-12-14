@@ -3,8 +3,8 @@ from unittest.mock import ANY, MagicMock
 import pytest
 
 from app.models.audit.enums import ReportType
-from app.models.audit.index import ReportAudit
 from app.routers.dependencies.report_audit_event_factory import ReportAuditEventFactory
+from tests.factories import build_report_audit
 
 
 def test_builds_report_audit_event_for_the_report_type():
@@ -13,7 +13,7 @@ def test_builds_report_audit_event_for_the_report_type():
         request=MagicMock(query_params={}),
     )
 
-    assert audit_event == ReportAudit(
+    assert audit_event == build_report_audit(
         timestamp=ANY,
         user_email_address="user@example.com",
         report_type=ReportType.CLAIMS_BACKLOG,
@@ -88,7 +88,7 @@ def test_audit_trail_audit_event_records_query_parameters():
         request=MagicMock(query_params=query_params),
     )
 
-    assert audit_event == ReportAudit(
+    assert audit_event == build_report_audit(
         timestamp=ANY,
         user_email_address="user@example.com",
         report_type=ReportType.AUDIT_TRAIL,

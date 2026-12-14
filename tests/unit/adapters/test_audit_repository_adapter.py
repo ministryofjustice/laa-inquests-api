@@ -3,13 +3,14 @@ from datetime import UTC, datetime
 from app.adapters.audit_repository_adapter import AuditRepositoryAdapter
 from app.models.audit.enums import ReportType
 from app.models.audit.index import ReportAudit
+from tests.factories import build_report_audit
 
 
 def test_audit_report_persists_event_with_expected_values(session):
     adapter = AuditRepositoryAdapter(session)
 
     created = adapter.audit_event(
-        ReportAudit(
+        build_report_audit(
             user_email_address="test_user@example.com",
             report_type=ReportType.CLAIMS_BACKLOG,
         )
@@ -29,7 +30,7 @@ def test_audit_report_sets_timestamp_automatically(session):
 
     before_creation = datetime.now(UTC)
     created = adapter.audit_event(
-        ReportAudit(
+        build_report_audit(
             user_email_address="test_user@example.com",
             report_type=ReportType.CLAIMS_BACKLOG,
         )
@@ -49,7 +50,7 @@ def test_commit_commits_transaction(session):
     adapter = AuditRepositoryAdapter(session)
 
     created = adapter.audit_event(
-        ReportAudit(
+        build_report_audit(
             user_email_address="test_user@example.com",
             report_type=ReportType.CLAIMS_BACKLOG,
         )
@@ -66,7 +67,7 @@ def test_rollback_rolls_back_transaction(session):
     adapter = AuditRepositoryAdapter(session)
 
     created = adapter.audit_event(
-        ReportAudit(
+        build_report_audit(
             user_email_address="test_user@example.com",
             report_type=ReportType.CLAIMS_BACKLOG,
         )

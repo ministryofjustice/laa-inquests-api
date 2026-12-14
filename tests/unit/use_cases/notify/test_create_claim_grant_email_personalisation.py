@@ -13,7 +13,7 @@ from app.models.gov_notify_templates.claim_grant_personalisation import (
 from app.use_cases.notify.create_claim_grant_email_personalisation import (
     create_claim_grant_email_personalisation,
 )
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 
 def _claim(**overrides) -> Claim:
@@ -31,7 +31,7 @@ def _claim(**overrides) -> Claim:
 
 
 def test_create_claim_grant_email_personalisation_returns_expected_data():
-    application = create_base_application()
+    application = build_application()
     claim = _claim()
 
     result = create_claim_grant_email_personalisation(
@@ -59,7 +59,7 @@ def test_missing_costs_default_to_zero():
     )
 
     result = create_claim_grant_email_personalisation(
-        claim, create_base_application(), "Firm"
+        claim, build_application(), "Firm"
     )
 
     assert result.zero_vat_POA_costs == "0.00"
@@ -71,7 +71,7 @@ def test_claim_type_final_bill_uses_friendly_label():
     claim = _claim(claim_type_id=ClaimType.FINAL_BILL)
 
     result = create_claim_grant_email_personalisation(
-        claim, create_base_application(), "Firm"
+        claim, build_application(), "Firm"
     )
 
     assert result.claim_type == "Final bill"
@@ -81,7 +81,7 @@ def test_claim_type_nil_bill_uses_friendly_label():
     claim = _claim(claim_type_id=ClaimType.NIL_BILL)
 
     result = create_claim_grant_email_personalisation(
-        claim, create_base_application(), "Firm"
+        claim, build_application(), "Firm"
     )
 
     assert result.claim_type == "Nil bill"

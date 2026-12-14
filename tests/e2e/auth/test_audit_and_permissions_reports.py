@@ -20,6 +20,7 @@ from app.routers.reports import (
     get_generate_payment_extract_report_use_case,
 )
 from app.use_cases.exceptions import AuditError
+from tests.factories import build_report_audit
 
 # Report downloads are audited before permission is enforced:
 #
@@ -175,7 +176,7 @@ def test_report_download_outcome_depends_on_permission_and_audit(
     audit_factory.assert_called_once()
     if audit_failure != "setup":
         audit_repository.audit_event.assert_called_once_with(
-            ReportAudit(
+            build_report_audit(
                 id=ANY,
                 timestamp=ANY,
                 user_email_address="test@example.com",

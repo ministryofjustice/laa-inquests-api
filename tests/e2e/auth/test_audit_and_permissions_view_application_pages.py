@@ -9,6 +9,7 @@ from app.models.audit.enums import ApplicationPageType
 from app.models.audit.index import ViewApplicationPagesAudit
 from app.routers.dependencies import auditer_permission_checker
 from app.use_cases.exceptions import AuditError
+from tests.factories import build_view_application_pages_audit
 
 # Viewing an application page is audited before permission is enforced:
 #
@@ -98,7 +99,7 @@ def test_view_application_page_outcome_depends_on_permission_and_audit(
     audit_factory.assert_called_once()
     if audit_failure != "setup":
         audit_repository.audit_event.assert_called_once_with(
-            ViewApplicationPagesAudit(
+            build_view_application_pages_audit(
                 id=ANY,
                 timestamp=ANY,
                 user_email_address="test@example.com",

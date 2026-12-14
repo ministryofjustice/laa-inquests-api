@@ -10,13 +10,13 @@ from app.models.gov_notify_templates.final_bill_claim_reject_personalisation imp
 from app.use_cases.notify.create_final_bill_claim_rejection_email_personalisation import (
     create_final_bill_claim_rejection_email_personalisation,
 )
-from tests.unit.factories import create_base_application
+from tests.factories import build_application
 
 MODULE = "app.use_cases.notify.create_final_bill_claim_rejection_email_personalisation"
 
 
 def test_create_final_bill_claim_rejection_email_personalisation_returns_expected_data():
-    application = create_base_application()
+    application = build_application()
     claim = Claim(
         claim_id=7,
         claim_reference="INQC-0007-0007",
@@ -57,7 +57,7 @@ def test_final_bill_claim_rejection_personalisation_prefers_gross_amount():
     claim.total_profit_cost_gross = Decimal("1200.00")
 
     result = create_final_bill_claim_rejection_email_personalisation(
-        claim, create_base_application(), "reason", "Firm"
+        claim, build_application(), "reason", "Firm"
     )
 
     assert result.claimed_amount == "1,200.00"

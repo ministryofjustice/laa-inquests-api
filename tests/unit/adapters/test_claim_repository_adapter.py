@@ -32,15 +32,14 @@ from app.models.claim.index import (
     DecisionReason,
 )
 from tests.factories import (
+    build_claim,
+    build_domain_claim,
+    build_final_bill_domain_claim,
     create_claim,
     create_claim_decision,
     create_claim_evidence,
     create_claim_payment_extract,
-)
-from tests.unit.factories import (
-    create_base_claim,
-    create_base_claim_domain,
-    create_base_final_bill_claim_domain,
+    create_many,
 )
 
 OGD_WINDOW = (
@@ -97,7 +96,7 @@ class TestCreateClaim:
     ):
         created = adapter.create_claim(
             application_id,
-            create_base_claim_domain(
+            build_domain_claim(
                 poa_type=POAType.EXPERT_COST, vat_zero_total=Decimal("150.00")
             ),
             "claimant-123@provider.co.uk",
@@ -117,12 +116,12 @@ class TestCreateClaim:
         assert stored.total_funds_remaining_after_claim == Decimal("8000.00")
 
     def test_defaults_status_to_submitted(self, adapter, application_id):
-        created = adapter.create_claim(application_id, create_base_claim_domain(), None)
+        created = adapter.create_claim(application_id, build_domain_claim(), None)
 
         assert created.status_id == ClaimStatus.SUBMITTED
 
     def test_sets_submission_date(self, adapter, application_id):
-        created = adapter.create_claim(application_id, create_base_claim_domain(), None)
+        created = adapter.create_claim(application_id, build_domain_claim(), None)
 
         assert created.submission_date is not None
 
@@ -130,7 +129,7 @@ class TestCreateClaim:
         self, adapter, application_id
     ):
         created = adapter.create_claim(
-            application_id, create_base_final_bill_claim_domain(), None
+            application_id, build_final_bill_domain_claim(), None
         )
 
         assert created.poa_type_id is None
@@ -139,7 +138,7 @@ class TestCreateClaim:
     def test_persists_final_bill_details(self, session, adapter, application_id):
         created = adapter.create_claim(
             application_id,
-            create_base_final_bill_claim_domain(net=None, gross=None),
+            build_final_bill_domain_claim(net=None, gross=None),
             None,
         )
         stored = session.get(Claim, created.claim_id)
@@ -167,8 +166,14 @@ class TestGetClaimsByApplicationId:
             ClaimStatus.REJECTED,
             ClaimStatus.REJECTED_WITH_AMENDMENT,
         }
-        for status in statuses:
-            create_claim(session, application_id=application_id, status_id=status)
+        create_many(
+            session,
+            create_claim,
+            (
+                {"application_id": application_id, "status_id": status}
+                for status in statuses
+            ),
+        )
 
         result = adapter.get_claims_by_application_id(application_id)
 
@@ -231,7 +236,7 @@ class TestLinkCostTemplateToClaim:
 class TestGetClaimByReference:
     def test_for_assessment_locks_and_refreshes_claim(self):
         session = MagicMock(spec=Session)
-        claim = create_base_claim(claim_id=1, claim_reference="INQC-0000-0001")
+        claim = build_claim(claim_id=1, claim_reference="INQC-0000-0001")
         session.exec.return_value.first.return_value = claim
         adapter = ClaimRepositoryAdapter(session)
 
@@ -485,7 +490,7 @@ class TestUpdateClaimStatus:
 
 class TestCommitAndRollback:
     def test_commit_commits_session(self, session, adapter, application_id):
-        adapter.create_claim(application_id, create_base_claim_domain(), None)
+        adapter.create_claim(application_id, build_domain_claim(), None)
 
         adapter.commit()
 
@@ -494,7 +499,7 @@ class TestCommitAndRollback:
     def test_rollback_rolls_back_unflushed_changes(
         self, session, adapter, application_id
     ):
-        adapter.create_claim(application_id, create_base_claim_domain(), None)
+        adapter.create_claim(application_id, build_domain_claim(), None)
 
         adapter.rollback()
 

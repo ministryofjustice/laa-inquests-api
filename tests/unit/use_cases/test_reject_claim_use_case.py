@@ -27,11 +27,11 @@ from app.use_cases.exceptions import (
     ClaimNotFoundError,
 )
 from app.use_cases.reject_claim import RejectClaimCommand, RejectClaimUseCase
-from tests.unit.factories import create_base_poa_claim
+from tests.factories import build_poa_claim
 
 
 def _claim(claim_id: int = 1, application_id: int = 1) -> Claim:
-    return create_base_poa_claim(
+    return build_poa_claim(
         claim_id=claim_id,
         application_id=application_id,
         submission_date=datetime.now(UTC),

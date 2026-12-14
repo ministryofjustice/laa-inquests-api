@@ -10,18 +10,18 @@ from app.adapters.gov_notify import GovNotifyAdapter
 from app.config import Config
 from app.models.claim.enums import ClaimType
 from app.models.claim.index import Claim
-from tests.unit.factories import (
-    create_base_application,
-    create_base_application_proceeding,
+from tests.factories import (
+    build_application,
+    build_application_proceeding,
 )
 
 
 def _create_test_application_and_proceeding():
     """Create test application with specific overrides for GovNotify tests."""
     utc = ZoneInfo("UTC")
-    application = create_base_application(
+    application = build_application(
         created_at=datetime(2026, 6, 18, 14, 3, tzinfo=utc),
-        proceeding=create_base_application_proceeding(
+        proceeding=build_application_proceeding(
             merits_decision="REFUSED",
             reason_for_refusal="NOT_IN_SCOPE",
             justification="The matter does not meet scope requirements.",

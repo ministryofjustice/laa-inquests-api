@@ -1,3 +1,4 @@
+from tests.factories._common import create_many
 from tests.factories.application import (
     build_address,
     build_application,
@@ -5,15 +6,27 @@ from tests.factories.application import (
     build_application_public_body,
     build_client,
     build_coroners_letter,
+    build_correspondence_address,
     build_deceased,
+    build_duplicate_application_record,
+    build_office_address,
+    build_proceeding,
     build_provider,
+    build_public_body,
     create_address,
     create_application,
     create_application_public_body,
     create_client,
     create_coroners_letter,
     create_deceased,
+    create_duplicate_application_record,
     create_provider,
+)
+from tests.factories.audit import (
+    build_report_audit,
+    build_view_application_pages_audit,
+    create_report_audit,
+    create_view_application_pages_audit,
 )
 from tests.factories.claim import (
     build_claim,
@@ -24,6 +37,7 @@ from tests.factories.claim import (
     build_claim_inquest_outcome,
     build_claim_payment_extract,
     build_decision_reason,
+    build_poa_claim,
     create_claim,
     create_claim_cost_template,
     create_claim_decision,
@@ -33,12 +47,23 @@ from tests.factories.claim import (
     create_claim_payment_extract,
     create_decision_reason,
 )
+from tests.factories.domain import (
+    build_application_backlog_record,
+    build_certificate,
+    build_domain_claim,
+    build_domain_claim_evidence,
+    build_domain_coroners_letter,
+    build_final_bill_domain_claim,
+)
+from tests.factories.history import build_history_event, create_history_event
 
 __all__ = [
     "build_address",
     "build_application",
+    "build_application_backlog_record",
     "build_application_proceeding",
     "build_application_public_body",
+    "build_certificate",
     "build_claim",
     "build_claim_cost_template",
     "build_claim_decision",
@@ -48,9 +73,22 @@ __all__ = [
     "build_claim_payment_extract",
     "build_client",
     "build_coroners_letter",
+    "build_correspondence_address",
     "build_deceased",
     "build_decision_reason",
+    "build_domain_claim",
+    "build_domain_claim_evidence",
+    "build_domain_coroners_letter",
+    "build_duplicate_application_record",
+    "build_final_bill_domain_claim",
+    "build_history_event",
+    "build_office_address",
+    "build_poa_claim",
+    "build_proceeding",
     "build_provider",
+    "build_public_body",
+    "build_report_audit",
+    "build_view_application_pages_audit",
     "create_address",
     "create_application",
     "create_application_public_body",
@@ -65,5 +103,10 @@ __all__ = [
     "create_coroners_letter",
     "create_deceased",
     "create_decision_reason",
+    "create_duplicate_application_record",
+    "create_history_event",
+    "create_many",
     "create_provider",
+    "create_report_audit",
+    "create_view_application_pages_audit",
 ]

@@ -26,7 +26,11 @@ from app.models.application.index import (
 from app.models.application.index import (
     CoronersLetter as CoronersLetterModel,
 )
-from tests.factories import create_application
+from tests.factories import (
+    create_application,
+    create_duplicate_application_record,
+    create_many,
+)
 
 
 def _make_request(with_addresses: bool = True) -> ApplicationCreate:
@@ -129,16 +133,17 @@ class TestGetApplicationBacklogRecords:
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        session.add_all(
+        create_many(
+            session,
+            create_duplicate_application_record,
             [
-                DuplicateApplicationRecord(
-                    application_id=first.application_id,
-                    duplicate_application_id=second.application_id,
-                )
-                for _ in range(2)
+                {
+                    "application_id": first.application_id,
+                    "duplicate_application_id": second.application_id,
+                }
             ]
+            * 2,
         )
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
@@ -151,13 +156,11 @@ class TestGetApplicationBacklogRecords:
 
     def test_excludes_self_referencing_duplicate_records(self, session):
         application = create_application(session)
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=application.application_id,
-                duplicate_application_id=application.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=application.application_id,
+            duplicate_application_id=application.application_id,
         )
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
@@ -183,19 +186,18 @@ class TestGetApplicationBacklogRecords:
             session,
             laa_reference="INQ-AAA-001",
             created_at=datetime(2020, 1, 1, tzinfo=UTC),
+            provider_overrides={"firm_code": "TEST01"},
         )
         second = create_application(
             session,
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        session.add(
-            DuplicateApplicationRecord(
-                application_id=second.application_id,
-                duplicate_application_id=first.application_id,
-            )
+        create_duplicate_application_record(
+            session,
+            application_id=second.application_id,
+            duplicate_application_id=first.application_id,
         )
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
@@ -582,7 +584,9 @@ class TestGetPendingApplications:
     def test_eager_loads_provider_and_proceeding_to_prevent_N_plus_1_query_problem_with_lazy_loading(
         self, session
     ):
-        application = create_application(session)
+        application = create_application(
+            session, provider_overrides={"firm_code": "TEST01"}
+        )
         laa_reference = application.laa_reference
 
         # A fresh session prevents setup from preloading relationships.
@@ -1360,33 +1364,33 @@ class TestGetDuplicateApplicationsByIds:
 
 class TestSortDuplicateApplications:
     def test_sorts_by_status_priority_then_by_creation_date(self):
-        from tests.unit.factories import (
-            create_base_application,
-            create_base_application_proceeding,
+        from tests.factories import (
+            build_application,
+            build_application_proceeding,
         )
 
-        proceeding_submitted_old = create_base_application_proceeding(
+        proceeding_submitted_old = build_application_proceeding(
             merits_decision=MeritsDecision.SUBMITTED
         )
-        app_submitted_old = create_base_application(
+        app_submitted_old = build_application(
             proceeding=proceeding_submitted_old,
             created_at=datetime(2026, 1, 5, tzinfo=UTC),
         )
 
-        proceeding_granted = create_base_application_proceeding(
+        proceeding_granted = build_application_proceeding(
             merits_decision=MeritsDecision.GRANTED
         )
-        app_granted = create_base_application(
+        app_granted = build_application(
             proceeding=proceeding_granted,
             application_id=2,
             laa_reference="INQ-GGG-GGG",
             created_at=datetime(2026, 1, 10, tzinfo=UTC),
         )
 
-        proceeding_submitted_new = create_base_application_proceeding(
+        proceeding_submitted_new = build_application_proceeding(
             merits_decision=MeritsDecision.SUBMITTED
         )
-        app_submitted_new = create_base_application(
+        app_submitted_new = build_application(
             proceeding=proceeding_submitted_new,
             application_id=3,
             laa_reference="INQ-NNN-NNN",

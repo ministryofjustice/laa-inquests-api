@@ -91,6 +91,10 @@ This project uses **pytest** with FastAPI's **`TestClient`** (backed by an in-me
 
 Always use these fixtures. Do not create ad-hoc `TestClient` instances in tests.
 
+### Test data
+
+Create test data with the factories in `tests/factories/` (`build_*` and `create_*`). Never construct table models or call `session.add(Model(...))` in a test. See the `test-factories` skill (`.github/skills/test-factories/SKILL.md`).
+
 ### E2E Tests (`tests/e2e/`)
 
 Mirror the router structure: one file per operation (e.g. `test_create_application.py`).

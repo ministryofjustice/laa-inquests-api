@@ -17,12 +17,10 @@ from app.models.application.index import (
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.reports import get_cost_limit_forecast_report_port
 from tests.factories import (
-    build_application,
-    build_application_proceeding,
-    build_application_public_body,
     create_application,
     create_application_public_body,
     create_claim,
+    create_many,
 )
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
@@ -80,9 +78,7 @@ def _another_application(
     application = create_application(
         session,
         laa_reference=laa_reference,
-        public_bodies=[
-            build_application_public_body(public_body_id=body) for body in bodies
-        ],
+        public_body_ids=list(bodies),
     )
     return _set_certificate(session, application, **certificate_fields)
 
@@ -117,10 +113,14 @@ def _set_public_bodies(
     ).all():
         session.delete(existing)
     session.commit()
-    for body in bodies:
-        create_application_public_body(
-            session, application_id=application.application_id, public_body_id=body
-        )
+    create_many(
+        session,
+        create_application_public_body,
+        (
+            {"application_id": application.application_id, "public_body_id": body}
+            for body in bodies
+        ),
+    )
 
 
 def _get(client):
@@ -397,28 +397,26 @@ class TestGetCostLimitForecastReport:
 
     def test_200_supports_at_least_2000_records(self, session, client):
         template = _application(session)
-        applications = [
-            build_application(
-                proceeding=build_application_proceeding(
-                    proceeding_id=ProceedingId.IQ042,
-                    merits_decision=MeritsDecision.GRANTED,
-                    certificate_start_date=date(2019, 1, 1)
-                    + timedelta(days=index % 300),
-                ),
-                client_id=template.client_id,
-                deceased_id=template.deceased_id,
-                provider_id=template.provider_id,
-                laa_reference=f"INQ-{index // 1000:03d}-{index % 1000:03d}",
-                public_bodies=[
-                    build_application_public_body(
-                        public_body_id=PublicBodyId.HOME_OFFICE
-                    )
-                ],
-            )
-            for index in range(2000)
-        ]
-        session.add_all(applications)
-        session.commit()
+        create_many(
+            session,
+            create_application,
+            (
+                {
+                    "client": template.client,
+                    "deceased": template.deceased,
+                    "provider": template.provider,
+                    "proceeding_overrides": {
+                        "proceeding_id": ProceedingId.IQ042,
+                        "merits_decision": MeritsDecision.GRANTED,
+                        "certificate_start_date": date(2019, 1, 1)
+                        + timedelta(days=index % 300),
+                    },
+                    "laa_reference": f"INQ-{index // 1000:03d}-{index % 1000:03d}",
+                    "public_body_ids": [PublicBodyId.HOME_OFFICE],
+                }
+                for index in range(2000)
+            ),
+        )
 
         assert len(_rows(client)) == 2000
 

@@ -15,7 +15,12 @@ from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
 from app.use_cases.exceptions import ProviderDetailsRetrievalError
-from tests.factories import create_application
+from tests.factories import (
+    create_application,
+    create_history_event,
+    create_report_audit,
+    create_view_application_pages_audit,
+)
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
 AUDIT_TRAIL_REPORT_HEADERS = [
@@ -65,7 +70,8 @@ def _add_history_event(
     actor_email_address: str | None = None,
     event_data: dict | None = None,
 ) -> HistoryEvent:
-    event = HistoryEvent(
+    event = create_history_event(
+        session,
         event_reference=event_reference,
         timestamp=timestamp,
         actor=actor,
@@ -74,8 +80,6 @@ def _add_history_event(
         event_data=event_data,
         application_id=application.application_id,
     )
-    session.add(event)
-    session.commit()
     return event
 
 
@@ -87,14 +91,13 @@ def _add_view_event(
     page: ApplicationPageType = ApplicationPageType.OVERVIEW,
     user_email_address: str = "caseworker@example.com",
 ) -> ViewApplicationPagesAudit:
-    event = ViewApplicationPagesAudit(
+    event = create_view_application_pages_audit(
+        session,
         timestamp=timestamp,
         user_email_address=user_email_address,
         laa_reference=laa_reference,
         page=page,
     )
-    session.add(event)
-    session.commit()
     return event
 
 
@@ -106,14 +109,13 @@ def _add_report_event(
     user_email_address: str = "assurance@example.com",
     parameters: dict | None = None,
 ) -> ReportAudit:
-    event = ReportAudit(
+    event = create_report_audit(
+        session,
         timestamp=timestamp,
         user_email_address=user_email_address,
         report_type=report_type,
         parameters=parameters,
     )
-    session.add(event)
-    session.commit()
     return event
 
 

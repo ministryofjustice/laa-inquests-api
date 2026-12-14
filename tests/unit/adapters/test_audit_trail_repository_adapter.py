@@ -9,6 +9,11 @@ from app.models.audit.enums import ApplicationPageType, ReportType
 from app.models.audit.index import ReportAudit, ViewApplicationPagesAudit
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
+from tests.factories import (
+    create_history_event,
+    create_report_audit,
+    create_view_application_pages_audit,
+)
 
 FROM = datetime(2025, 3, 1, tzinfo=UTC)
 BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
@@ -24,10 +29,7 @@ def _history_event(session, **overrides) -> HistoryEvent:
         "actor_type": ActorType.PROVIDER,
         "application_id": application.application_id,
     }
-    event = HistoryEvent(**(values | overrides))
-    session.add(event)
-    session.commit()
-    return event
+    return create_history_event(session, **(values | overrides))
 
 
 def _view_event(session, **overrides) -> ViewApplicationPagesAudit:
@@ -37,10 +39,7 @@ def _view_event(session, **overrides) -> ViewApplicationPagesAudit:
         "laa_reference": "INQ-123-456",
         "page": ApplicationPageType.OVERVIEW,
     }
-    event = ViewApplicationPagesAudit(**(values | overrides))
-    session.add(event)
-    session.commit()
-    return event
+    return create_view_application_pages_audit(session, **(values | overrides))
 
 
 def _report_event(session, **overrides) -> ReportAudit:
@@ -49,10 +48,7 @@ def _report_event(session, **overrides) -> ReportAudit:
         "user_email_address": "assurance@example.com",
         "report_type": ReportType.CLAIMS_BACKLOG,
     }
-    event = ReportAudit(**(values | overrides))
-    session.add(event)
-    session.commit()
-    return event
+    return create_report_audit(session, **(values | overrides))
 
 
 def test_history_events_include_the_case_reference_and_provider_firm_details(session):

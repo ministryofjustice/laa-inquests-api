@@ -23,11 +23,11 @@ from app.models.claim.enums import (
 from app.models.claim.index import Claim, ClaimDecision, ClaimPaymentExtract
 from app.routers.reports import get_ogd_costs_report_port
 from tests.factories import (
-    build_claim_payment_extract,
     create_application_public_body,
     create_claim,
     create_claim_decision,
     create_claim_payment_extract,
+    create_many,
 )
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
@@ -118,10 +118,14 @@ def _set_public_bodies(session: Session, bodies: list[PublicBodyId]) -> None:
     for existing in session.exec(select(ApplicationPublicBody)).all():
         session.delete(existing)
     session.commit()
-    for body in bodies:
-        create_application_public_body(
-            session, application_id=application.application_id, public_body_id=body
-        )
+    create_many(
+        session,
+        create_application_public_body,
+        (
+            {"application_id": application.application_id, "public_body_id": body}
+            for body in bodies
+        ),
+    )
 
 
 def _set_deceased(session: Session, **fields) -> None:
@@ -397,17 +401,20 @@ class TestGetOgdCostsReport:
     def test_200_supports_at_least_2000_records(self, session, client):
         claim = _claim(session)
         _add_decision(session, claim)
-        session.add_all(
-            build_claim_payment_extract(
-                claim_id=claim.claim_id,
-                sequence_number=sequence,
-                invoice_number=f"{claim.claim_reference}_{sequence:04d}",
-                invoice_amount=Decimal("10.00"),
-                invoice_type=InvoiceTypeCode.FINAL_BILL_DISBURSEMENT,
-            )
-            for sequence in range(1, 2001)
+        create_many(
+            session,
+            create_claim_payment_extract,
+            (
+                {
+                    "claim_id": claim.claim_id,
+                    "sequence_number": sequence,
+                    "invoice_number": f"{claim.claim_reference}_{sequence:04d}",
+                    "invoice_amount": Decimal("10.00"),
+                    "invoice_type": InvoiceTypeCode.FINAL_BILL_DISBURSEMENT,
+                }
+                for sequence in range(1, 2001)
+            ),
         )
-        session.commit()
 
         assert len(_rows(client)) == 2000
 
