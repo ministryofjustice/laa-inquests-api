@@ -19,7 +19,9 @@ from tests.factories.application import (
     create_coroners_letter,
     create_deceased,
     create_duplicate_application_record,
+    create_proceeding,
     create_provider,
+    create_public_body,
 )
 from tests.factories.audit import (
     build_report_audit,
@@ -104,7 +106,9 @@ __all__ = [
     "create_decision_reason",
     "create_duplicate_application_record",
     "create_history_event",
+    "create_proceeding",
     "create_provider",
+    "create_public_body",
     "create_report_audit",
     "create_view_application_pages_audit",
 ]

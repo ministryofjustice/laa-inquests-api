@@ -65,7 +65,11 @@ def test_database(session: Session):
     assert db_application == application
 ```
 This session is a `sqlmodel.Session` object, it inherits from the SQLAlchemy session class. It already contains some
-seed data, see `seeded_template_db` in `tests/conftest.py`.
+seed data, see `seeded_template_db` in `tests/conftest.py`. The seed is built with the factories in `tests/factories/`:
+reference data (the `IQ042` proceeding and two public bodies) and one application, `SEED_LAA_REFERENCE`
+(`INQ-123-456`), whose provider is `TEST_USER_FIRM_CODE`, `TEST_USER_OFFICE_ID` and `TEST_USER_EMAIL`. The auth mock in
+the `client` fixture represents the same user, so these constants are defined once in `tests/conftest.py`.
+New tests should create the records they need rather than depend on the seeded application.
 View the SQLModel documentation [here](https://sqlmodel.tiangolo.com/).
 
 ## Test factories

@@ -203,6 +203,13 @@ def build_proceeding(**overrides) -> Proceeding:
     return Proceeding(**(defaults | overrides))
 
 
+def create_proceeding(
+    session: Session, *, commit: bool = True, **overrides
+) -> Proceeding:
+    """Insert reference data. Only the database seed does this; tests use the seeded row."""
+    return persist(session, build_proceeding(**overrides), commit=commit)
+
+
 def build_public_body(**overrides) -> PublicBody:
     """Reference data. The seeded database already has the public bodies."""
     defaults = {
@@ -210,6 +217,13 @@ def build_public_body(**overrides) -> PublicBody:
         "public_body_description": "Department for Transport",
     }
     return PublicBody(**(defaults | overrides))
+
+
+def create_public_body(
+    session: Session, *, commit: bool = True, **overrides
+) -> PublicBody:
+    """Insert reference data. Only the database seed does this; tests use the seeded row."""
+    return persist(session, build_public_body(**overrides), commit=commit)
 
 
 def build_application_proceeding(
