@@ -15,12 +15,6 @@ from app.models.claim.enums import (
     ClaimType,
     ReasonCode,
 )
-from app.models.claim.index import (
-    ClaimCostTemplate,
-    ClaimDecision,
-    ClaimDecisionAmount,
-    DecisionReason,
-)
 from app.ports.application_lookup_port import ApplicationLookupPort
 from app.ports.claim.get_claim_by_id_port import GetClaimByIdPort
 from app.ports.claim.get_claim_decision_amount_port import (
@@ -34,6 +28,10 @@ from tests.factories import (
     build_application,
     build_application_proceeding,
     build_claim,
+    build_claim_cost_template,
+    build_claim_decision,
+    build_claim_decision_amount,
+    build_decision_reason,
     build_poa_claim,
     build_proceeding,
     build_provider,
@@ -164,12 +162,12 @@ class TestGetClaimBaseProperties:
 
 class TestGetClaimDecision:
     def test_includes_claim_decision_when_present(self):
-        decision = ClaimDecision(
+        decision = build_claim_decision(
             claim_decision_id=7,
             claim_id=1,
             decision=ClaimDecisionStatus.REJECT,
             decision_reasons=[
-                DecisionReason(
+                build_decision_reason(
                     decision_reason_id=1,
                     claim_decision_id=7,
                     reason_code=ReasonCode.MAX_POA_CLAIMS_EXCEEDED,
@@ -192,10 +190,10 @@ class TestGetClaimDecision:
         assert result.claim_decision.decision_reasons[0].justification == "Too many"
 
     def test_includes_decision_amount_when_the_decision_has_one(self):
-        decision = ClaimDecision(
+        decision = build_claim_decision(
             claim_decision_id=7, claim_id=1, decision=ClaimDecisionStatus.PAY_IN_FULL
         )
-        amount = ClaimDecisionAmount(
+        amount = build_claim_decision_amount(
             claim_decision_id=7,
             profit_cost_net=Decimal("1000.00"),
             profit_cost_gross=Decimal("1200.00"),
@@ -226,7 +224,7 @@ class TestGetClaimDecision:
         )
 
     def test_decision_amount_is_none_when_the_decision_has_none(self):
-        decision = ClaimDecision(
+        decision = build_claim_decision(
             claim_decision_id=7, claim_id=1, decision=ClaimDecisionStatus.REJECT
         )
         use_case = _build_use_case(
@@ -259,7 +257,7 @@ class TestGetClaimCostTemplate:
     def test_cost_template_file_is_populated_when_present(self):
         file_id = uuid.uuid4()
         claim = build_poa_claim()
-        claim.claim_cost_template = ClaimCostTemplate(
+        claim.claim_cost_template = build_claim_cost_template(
             claim_id=claim.claim_id,
             claim_cost_template_file_id=file_id,
             claim_cost_template_file_name="final_bill_costs.xlsx",
@@ -278,7 +276,7 @@ class TestGetClaimCostTemplate:
     def test_cost_template_file_includes_file_size_from_stored_evidence(self):
         file_id = uuid.uuid4()
         claim = build_poa_claim()
-        claim.claim_cost_template = ClaimCostTemplate(
+        claim.claim_cost_template = build_claim_cost_template(
             claim_id=1,
             claim_cost_template_file_id=file_id,
             claim_cost_template_file_name="final_bill_costs.xlsx",
@@ -300,7 +298,7 @@ class TestGetClaimCostTemplate:
 
     def test_cost_template_file_size_is_none_when_evidence_not_found(self):
         claim = build_poa_claim()
-        claim.claim_cost_template = ClaimCostTemplate(
+        claim.claim_cost_template = build_claim_cost_template(
             claim_id=1,
             claim_cost_template_file_id=uuid.uuid4(),
             claim_cost_template_file_name="final_bill_costs.xlsx",

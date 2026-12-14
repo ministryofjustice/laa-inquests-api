@@ -4,15 +4,8 @@ from pathlib import Path
 
 from sqlmodel import Session, SQLModel, StaticPool, create_engine, select
 
-from app.models.application.index import (
-    Application,
-    ApplicationProceeding,
-    Client,
-    Deceased,
-    DuplicateApplicationRecord,
-    ProceedingId,
-    Provider,
-)
+from app.models.application.index import DuplicateApplicationRecord
+from tests.factories import create_application, create_duplicate_application_record
 
 _MIGRATION_PATH = (
     Path(__file__).resolve().parents[4]
@@ -56,41 +49,31 @@ def _add_application(
     date_of_death: str,
     coroners_reference: str,
 ) -> int:
-    client = Client(
-        client_first_name="Client",
-        client_last_name="Surname",
-        date_of_birth="2000-01-01",
-        correspondence_address_source="USE_CLIENT_HOME_ADDRESS",
-    )
-    provider = Provider(
-        firm_code="0A123B", office_id="0U651L", email_address="test@example.com"
-    )
-    session.add_all([client, provider])
-    session.flush()
-
-    deceased = Deceased(
-        client_id=client.client_id,
-        deceased_first_name=first_name,
-        deceased_last_name=last_name,
-        deceased_date_of_birth=date_of_birth,
-        deceased_date_of_death=date_of_death,
-        coroners_reference=coroners_reference,
-        further_information=None,
-        client_relationship_to_deceased="sibling",
-    )
-    session.add(deceased)
-    session.flush()
-
     laa_reference_number = next(_laa_reference_counter)
-    application = Application(
-        client_id=client.client_id,
-        deceased_id=deceased.deceased_id,
-        provider_id=provider.provider_id,
+    application = create_application(
+        session,
+        provider_overrides={
+            "firm_code": "0A123B",
+            "office_id": "0U651L",
+            "email_address": "test@example.com",
+        },
+        client_overrides={
+            "client_first_name": "Client",
+            "client_last_name": "Surname",
+            "date_of_birth": "2000-01-01",
+            "correspondence_address_source": "USE_CLIENT_HOME_ADDRESS",
+        },
+        deceased_overrides={
+            "deceased_first_name": first_name,
+            "deceased_last_name": last_name,
+            "deceased_date_of_birth": date_of_birth,
+            "deceased_date_of_death": date_of_death,
+            "coroners_reference": coroners_reference,
+            "further_information": None,
+            "client_relationship_to_deceased": "sibling",
+        },
         laa_reference=f"INQ-{laa_reference_number:03d}-{laa_reference_number:03d}",
-        proceeding=ApplicationProceeding(proceeding_id=ProceedingId.IQ042),
     )
-    session.add(application)
-    session.commit()
     return application.application_id
 
 
@@ -139,12 +122,9 @@ def test_backfill_creates_records_in_only_one_direction_for_matching_application
 def test_backfill_does_not_repeat_pairs_that_already_exist():
     session = _make_session()
     first, second = _add_matching_applications(session)
-    session.add(
-        DuplicateApplicationRecord(
-            application_id=first, duplicate_application_id=second
-        )
+    create_duplicate_application_record(
+        session, application_id=first, duplicate_application_id=second
     )
-    session.commit()
 
     migration.backfill_duplicate_applications(session)
     session.commit()

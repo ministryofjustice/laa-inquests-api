@@ -10,14 +10,14 @@ from app.models.gov_notify_templates.final_bill_claim_reject_personalisation imp
 from app.use_cases.notify.create_final_bill_claim_rejection_email_personalisation import (
     create_final_bill_claim_rejection_email_personalisation,
 )
-from tests.factories import build_application
+from tests.factories import build_application, build_claim
 
 MODULE = "app.use_cases.notify.create_final_bill_claim_rejection_email_personalisation"
 
 
 def test_create_final_bill_claim_rejection_email_personalisation_returns_expected_data():
     application = build_application()
-    claim = Claim(
+    claim = build_claim(
         claim_id=7,
         claim_reference="INQC-0007-0007",
         application_id=12345,

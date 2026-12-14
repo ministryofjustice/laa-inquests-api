@@ -24,7 +24,7 @@ from app.models.claim.enums import (
     ReasonCode,
     TaxCode,
 )
-from app.models.claim.index import Claim, ClaimDecision
+from app.models.claim.index import Claim
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.notifications.enums import NotificationType
 from app.ports.application_lookup_port import ApplicationLookupPort
@@ -51,6 +51,7 @@ from app.use_cases.exceptions import (
     InvalidClaimError,
     ProviderOfficeMismatchError,
 )
+from tests.factories import build_claim, build_claim_decision
 
 _UNSET = object()
 
@@ -109,13 +110,14 @@ def _final_bill_overrides(overrides=None) -> dict:
 
 
 def _make_created_claim() -> Claim:
-    return Claim(
+    return build_claim(
         claim_id=1,
         claim_reference="INQC-0000-0001",
         application_id=12345,
         claim_type_id="PAYMENT_ON_ACCOUNT",
         total_profit_cost_net=1000,
         total_profit_cost_gross=1200,
+        total_profit_cost_vat_zero=None,
         poa_type_id="PROFIT_COST",
     )
 
@@ -155,7 +157,7 @@ def _make_get_claims_port(claims: list[Claim] | None = None):
 
 def _make_create_claim_decision_port(claim_decision_id: int = 10):
     port = MagicMock(spec=CreateClaimDecisionPort)
-    port.create_claim_decision.return_value = ClaimDecision(
+    port.create_claim_decision.return_value = build_claim_decision(
         claim_decision_id=claim_decision_id,
         claim_id=1,
         decision=ClaimDecisionStatus.REJECT,
@@ -197,7 +199,7 @@ def _make_use_case(**kwargs):
 
 
 def _claim_with_poa(poa_type, net, gross, vat_zero=None) -> Claim:
-    return Claim(
+    return build_claim(
         claim_id=1,
         claim_reference="INQC-0000-0001",
         application_id=12345,
@@ -318,7 +320,7 @@ class TestOnlyCreatesClaimForProvidersOwnGrantedApplication:
 
 
 def _make_existing_claim(claim_type, status) -> Claim:
-    return Claim(
+    return build_claim(
         claim_id=99,
         claim_reference="INQC-9999-9999",
         application_id=12345,
@@ -1123,7 +1125,7 @@ def _execute_auto_rejection(create_history_event_port, gov_notify_port, fail_rej
     application = _make_matching_application()
     application.proceeding.substantive_cost_limitation = 999999
     existing_claims = [
-        Claim(
+        build_claim(
             claim_id=index + 100,
             application_id=12345,
             claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
@@ -1183,7 +1185,7 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
         application.overall_decision = MeritsDecision.GRANTED
 
         existing_claims = [
-            Claim(
+            build_claim(
                 claim_id=index + 100,
                 application_id=12345,
                 claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
@@ -1287,7 +1289,7 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
         application.overall_decision = MeritsDecision.GRANTED
 
         existing_claims = [
-            Claim(
+            build_claim(
                 claim_id=index + 200,
                 application_id=12345,
                 claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
@@ -1346,7 +1348,7 @@ class TestAutoRejectsClaimThatFailsEligibilityRules:
         application.overall_decision = MeritsDecision.GRANTED
 
         existing_claims = [
-            Claim(
+            build_claim(
                 claim_id=index + 100,
                 application_id=12345,
                 claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
@@ -2074,7 +2076,7 @@ class TestCalculatesRemainingFundsAfterNewClaim:
         application.proceeding.certificate_start_date = None
 
         def _existing_claim(claim_id, gross=None, vat_zero=None):
-            return Claim(
+            return build_claim(
                 claim_id=claim_id,
                 application_id=12345,
                 claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
@@ -2092,18 +2094,18 @@ class TestCalculatesRemainingFundsAfterNewClaim:
 
         get_claim_decision_port = _make_get_claim_decision_port(
             {
-                2: ClaimDecision(
+                2: build_claim_decision(
                     claim_decision_id=2, claim_id=2, decision=ClaimDecisionStatus.GRANT
                 ),
-                3: ClaimDecision(
+                3: build_claim_decision(
                     claim_decision_id=3,
                     claim_id=3,
                     decision=ClaimDecisionStatus.PAY_IN_FULL,
                 ),
-                4: ClaimDecision(
+                4: build_claim_decision(
                     claim_decision_id=4, claim_id=4, decision=ClaimDecisionStatus.REJECT
                 ),
-                5: ClaimDecision(
+                5: build_claim_decision(
                     claim_decision_id=5,
                     claim_id=5,
                     decision=ClaimDecisionStatus.PENDING,
@@ -2180,7 +2182,7 @@ class TestCalculatesRemainingFundsAfterNewClaim:
         application.proceeding.substantive_cost_limitation = 10000
         application.proceeding.certificate_start_date = None
 
-        existing_claim = Claim(
+        existing_claim = build_claim(
             claim_id=2,
             application_id=12345,
             claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
