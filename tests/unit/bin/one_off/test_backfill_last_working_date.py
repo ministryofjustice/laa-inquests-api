@@ -12,6 +12,7 @@ from bin.one_off.backfill_last_working_date import (
     backfill_last_working_date,
     random_last_working_date,
 )
+from tests.factories import create_claim
 
 SUBMISSION_DATE = datetime(2026, 3, 15, 10, 30, tzinfo=UTC)
 EXISTING_LAST_WORKING_DATE = date(2026, 1, 10)
@@ -24,16 +25,14 @@ def _add_claim(
     last_working_date: date | None = None,
 ) -> str:
     application = session.exec(select(Application)).first()
-    session.add(
-        Claim(
-            application_id=application.application_id,
-            claim_reference=claim_reference,
-            claim_type_id=claim_type,
-            submission_date=SUBMISSION_DATE,
-            last_working_date=last_working_date,
-        )
+    create_claim(
+        session,
+        application_id=application.application_id,
+        claim_reference=claim_reference,
+        claim_type_id=claim_type,
+        submission_date=SUBMISSION_DATE,
+        last_working_date=last_working_date,
     )
-    session.commit()
     return claim_reference
 
 

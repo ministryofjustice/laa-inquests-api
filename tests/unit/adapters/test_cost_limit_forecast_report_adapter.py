@@ -7,7 +7,6 @@ from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.models.application.enums import MeritsDecision, PublicBodyId
 from app.models.application.index import (
     Application,
-    ApplicationPublicBody,
     Proceeding,
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
@@ -27,7 +26,7 @@ def _certified_application(
         session,
         laa_reference=laa_reference,
         status="LIVE",
-        public_bodies=[ApplicationPublicBody(public_body_id=body) for body in bodies],
+        public_body_ids=list(bodies),
         proceeding_overrides={
             "merits_decision": merits_decision,
             "certificate_start_date": effective_date,

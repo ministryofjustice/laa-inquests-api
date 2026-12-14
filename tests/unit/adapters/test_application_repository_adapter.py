@@ -20,13 +20,19 @@ from app.models.application.enums import (
 from app.models.application.index import (
     Application,
     ApplicationCreate,
-    ApplicationProceeding,
     DuplicateApplicationRecord,
 )
 from app.models.application.index import (
     CoronersLetter as CoronersLetterModel,
 )
-from tests.factories import create_application, create_duplicate_application_record
+from tests.factories import (
+    build_application,
+    build_application_proceeding,
+    build_coroners_letter,
+    create_application,
+    create_coroners_letter,
+    create_duplicate_application_record,
+)
 
 
 def _make_request(with_addresses: bool = True) -> ApplicationCreate:
@@ -103,7 +109,7 @@ class TestListApplications:
 
 class TestGetApplicationBacklogRecords:
     def test_raises_lookup_error_when_pending_application_has_no_id(self, session):
-        application = Application(laa_reference="INQ-AAA-001")
+        application = build_application(laa_reference="INQ-AAA-001")
         adapter = ApplicationRepositoryAdapter(session)
 
         with (
@@ -311,7 +317,7 @@ class TestGetCoronersLetterById:
     def test_returns_domain_coroners_letter(self):
         mock_session = MagicMock()
         coroners_letter_id = uuid.uuid4()
-        mock_session.get.return_value = CoronersLetterModel(
+        mock_session.get.return_value = build_coroners_letter(
             coroners_letter_id=coroners_letter_id,
             sds_file_name="sds-file.pdf",
             file_name="upload.pdf",
@@ -334,11 +340,9 @@ class TestGetCoronersLetterById:
     def test_returns_is_submitted_true_when_letter_is_linked_to_an_application(
         self, session
     ):
-        letter = CoronersLetterModel(
-            sds_file_name="sds-file.pdf", file_name="upload.pdf", office_id="0U651L"
+        letter = create_coroners_letter(
+            session, sds_file_name="sds-file.pdf", file_name="upload.pdf"
         )
-        session.add(letter)
-        session.commit()
         create_application(session, coroners_letter_id=letter.coroners_letter_id)
         adapter = ApplicationRepositoryAdapter(session)
 
@@ -350,11 +354,9 @@ class TestGetCoronersLetterById:
     def test_returns_is_submitted_false_when_letter_is_not_linked_to_an_application(
         self, session
     ):
-        letter = CoronersLetterModel(
-            sds_file_name="sds-file.pdf", file_name="upload.pdf", office_id="0U651L"
+        letter = create_coroners_letter(
+            session, sds_file_name="sds-file.pdf", file_name="upload.pdf"
         )
-        session.add(letter)
-        session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.get_coroners_letter_by_id(letter.coroners_letter_id)
@@ -367,7 +369,7 @@ class TestUpdateDecision:
     def test_adds_entities_and_commits(self):
         mock_session = MagicMock()
         adapter = ApplicationRepositoryAdapter(mock_session)
-        proceeding = ApplicationProceeding(
+        proceeding = build_application_proceeding(
             application_id=1, proceeding_id=ProceedingId.IQ042
         )
 

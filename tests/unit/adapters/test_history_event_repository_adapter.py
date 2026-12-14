@@ -7,11 +7,10 @@ from app.adapters.history_event_repository_adapter import HistoryEventRepository
 from app.contexts.user import clear_entra_user_context, set_entra_user_context
 from app.models.application.index import (
     Application,
-    ApplicationProceeding,
-    ApplicationPublicBody,
 )
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
+from tests.factories import create_application
 
 
 def test_create_history_event_persists_event_with_expected_values(session):
@@ -208,21 +207,18 @@ def test_get_application_history_does_not_return_events_for_other_applications(s
     application1 = session.exec(select(Application)).first()
     application_id_1 = application1.application_id
 
-    application2 = Application(
-        proceeding=ApplicationProceeding(
-            proceeding_id=application1.proceeding.proceeding_id,
-        ),
-        client_id=application1.client_id,
-        deceased_id=application1.deceased.deceased_id,
-        public_bodies=[
-            ApplicationPublicBody(
-                public_body_id=application1.public_bodies[0].public_body_id,
-            )
-        ],
-        provider_id=application1.provider_id,
+    application2 = create_application(
+        session,
+        commit=False,
+        client=application1.client,
+        deceased=application1.deceased,
+        provider=application1.provider,
+        proceeding_overrides={
+            "proceeding_id": application1.proceeding.proceeding_id,
+        },
+        public_body_ids=[application1.public_bodies[0].public_body_id],
         laa_reference="INQ-YYY-YYY",
     )
-    session.add(application2)
     session.flush()
     application_id_2 = application2.application_id
 

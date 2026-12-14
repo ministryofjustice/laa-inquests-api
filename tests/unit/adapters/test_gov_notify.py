@@ -9,10 +9,10 @@ import pytest
 from app.adapters.gov_notify import GovNotifyAdapter
 from app.config import Config
 from app.models.claim.enums import ClaimType
-from app.models.claim.index import Claim
 from tests.factories import (
     build_application,
     build_application_proceeding,
+    build_claim,
 )
 
 
@@ -106,7 +106,7 @@ def test_gov_notify_adapter_sends_confirmation_email_successfully():
 
 def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully():
     application, _ = _create_test_application_and_proceeding()
-    claim = Claim(
+    claim = build_claim(
         claim_id=1,
         application_id=12345,
         claim_type_id="PAYMENT_ON_ACCOUNT",
@@ -114,6 +114,7 @@ def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully()
         submission_date=datetime(2026, 6, 18, 14, 3, tzinfo=ZoneInfo("UTC")),
         total_profit_cost_net=1000,
         total_profit_cost_gross=1200,
+        total_profit_cost_vat_zero=None,
         poa_type_id="PROFIT_COST",
     )
     mock_notifications_client = Mock()
@@ -160,7 +161,7 @@ def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully()
 
 def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
     application, _ = _create_test_application_and_proceeding()
-    claim = Claim(
+    claim = build_claim(
         claim_id=7,
         application_id=12345,
         claim_type_id="PAYMENT_ON_ACCOUNT",
@@ -168,6 +169,7 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
         submission_date=datetime(2026, 6, 18, 14, 3, tzinfo=ZoneInfo("UTC")),
         total_profit_cost_net=1000,
         total_profit_cost_gross=1200,
+        total_profit_cost_vat_zero=None,
         poa_type_id="PROFIT_COST",
     )
     mock_notifications_client = Mock()
@@ -222,13 +224,15 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
 
 def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully():
     application, _ = _create_test_application_and_proceeding()
-    claim = Claim(
+    claim = build_claim(
         claim_id=7,
         claim_reference="INQC-0007-0007",
         application_id=12345,
         claim_type_id=ClaimType.FINAL_BILL,
         submission_date=datetime(2026, 6, 18, 14, 3, tzinfo=ZoneInfo("UTC")),
+        total_profit_cost_net=None,
         total_profit_cost_gross=1200,
+        total_profit_cost_vat_zero=None,
     )
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.return_value = {
