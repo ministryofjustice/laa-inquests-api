@@ -17,6 +17,7 @@ Every entity that tests use has two functions with the same override style. `App
 
 - `build_<entity>(**overrides)` returns an unsaved instance. Use it for tests that never touch the database, or to build an object the code under test receives or a test compares against.
 - `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to flush only. Use it to set up database rows.
+- `create_many(session, create_<entity>, items)` creates one record per overrides dict and commits once. Use it instead of a loop followed by `session.commit()` in a test, for example `create_many(session, create_claim, ({"application_id": id} for id in ids))`.
 
 Overrides use the model's own field names (`status_id`, `claim_type_id`), not aliases. Always pass the values a test asserts on, and rely on the defaults for the rest.
 

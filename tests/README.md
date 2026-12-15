@@ -83,6 +83,9 @@ Each entity that tests use has two functions with the same override style:
 - `build_<entity>(**overrides)` returns an unsaved instance.
 - `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to
   flush without committing.
+- `create_many(session, create_<entity>, items)` creates one record for each overrides dict in `items` and commits once,
+  so a test never needs its own loop and `session.commit()`:
+  `create_many(session, create_claim, ({"application_id": id} for id in ids))`. It returns the created records.
 
 `ApplicationProceeding` is built with `build_application_proceeding` and saved through `create_application`. There is no
 `User` factory because no test uses one yet.

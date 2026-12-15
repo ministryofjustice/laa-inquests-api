@@ -1,3 +1,4 @@
+from tests.factories._common import create_many
 from tests.factories.application import (
     build_address,
     build_application,
@@ -106,6 +107,7 @@ __all__ = [
     "create_decision_reason",
     "create_duplicate_application_record",
     "create_history_event",
+    "create_many",
     "create_proceeding",
     "create_provider",
     "create_public_body",

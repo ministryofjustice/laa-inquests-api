@@ -11,10 +11,10 @@ from app.models.claim.enums import ClaimStatus, ClaimType
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from tests.factories import (
-    build_history_event,
     create_application,
     create_claim,
     create_history_event,
+    create_many,
 )
 from tests.helpers.csv_helpers import parse_csv_fieldnames, parse_csv_rows
 
@@ -366,19 +366,22 @@ class TestGetDecisionsReport:
 
     def test_200_returns_2000_records_without_truncation(self, session, client):
         application = _application(session)
-        session.add_all(
-            build_history_event(
-                event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
-                timestamp=datetime(2025, 3, 10, 10, 0, tzinfo=UTC),
-                actor=CASEWORKER,
-                actor_type=ActorType.CASEWORKER,
-                actor_email_address=CASEWORKER_EMAIL,
-                event_data={"merits_decision": "Granted"},
-                application_id=application.application_id,
-            )
-            for _ in range(2000)
+        create_many(
+            session,
+            create_history_event,
+            (
+                {
+                    "event_reference": HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
+                    "timestamp": datetime(2025, 3, 10, 10, 0, tzinfo=UTC),
+                    "actor": CASEWORKER,
+                    "actor_type": ActorType.CASEWORKER,
+                    "actor_email_address": CASEWORKER_EMAIL,
+                    "event_data": {"merits_decision": "Granted"},
+                    "application_id": application.application_id,
+                }
+                for _ in range(2000)
+            ),
         )
-        session.commit()
 
         assert len(_rows(client)) == 2000
 

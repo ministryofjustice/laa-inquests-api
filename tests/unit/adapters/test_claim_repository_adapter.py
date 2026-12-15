@@ -40,6 +40,7 @@ from tests.factories import (
     create_claim_decision,
     create_claim_evidence,
     create_claim_payment_extract,
+    create_many,
 )
 
 OGD_WINDOW = (
@@ -166,8 +167,14 @@ class TestGetClaimsByApplicationId:
             ClaimStatus.REJECTED,
             ClaimStatus.REJECTED_WITH_AMENDMENT,
         }
-        for status in statuses:
-            create_claim(session, application_id=application_id, status_id=status)
+        create_many(
+            session,
+            create_claim,
+            (
+                {"application_id": application_id, "status_id": status}
+                for status in statuses
+            ),
+        )
 
         result = adapter.get_claims_by_application_id(application_id)
 

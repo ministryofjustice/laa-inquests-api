@@ -32,6 +32,7 @@ from tests.factories import (
     create_application,
     create_coroners_letter,
     create_duplicate_application_record,
+    create_many,
 )
 
 
@@ -135,12 +136,17 @@ class TestGetApplicationBacklogRecords:
             laa_reference="INQ-AAA-002",
             created_at=datetime(2021, 1, 1, tzinfo=UTC),
         )
-        for _ in range(2):
-            create_duplicate_application_record(
-                session,
-                application_id=first.application_id,
-                duplicate_application_id=second.application_id,
-            )
+        create_many(
+            session,
+            create_duplicate_application_record,
+            [
+                {
+                    "application_id": first.application_id,
+                    "duplicate_application_id": second.application_id,
+                }
+            ]
+            * 2,
+        )
         adapter = ApplicationRepositoryAdapter(session)
 
         records = adapter.get_application_backlog_records()
