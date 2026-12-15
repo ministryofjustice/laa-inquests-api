@@ -15,6 +15,7 @@
 - **NEVER install a new dependency.** Stop and recommend a dependency for the user to add to the appropriate `requirements/source/*.in` file.
 - **All code MUST match the architecture** — keep business logic out of routers. Routers handle HTTP only and must never delegate directly to DB/session objects.
 - **If a database schema change is required**, e.g. any time a model is changed, create an Alembic migration: `alembic revision --autogenerate -m "description"`.
+- **A new table model also needs `build_`/`create_` factories** (see the `test-factories` skill).
 - **When finished**, run all checks and update documentation.
 
 ### Checks before completing any task
@@ -51,8 +52,8 @@ This project is a **FastAPI REST API** using **SQLModel** (SQLAlchemy + Pydantic
 3. Register the new router in `app/main.py`.
 4. Generate an Alembic migration if the schema changed.
 5. Write authorization and authentication tests (401 and 403 responses) by adding to the route map in `tests/unit/auth/test_route_permissions.py`. E2E tests per endpoint are not needed as the logic is covered by unit tests.
-6. Write E2E tests in `tests/e2e/[resource]/test_[operation].py`.
-7. Write unit tests in `tests/unit/` if there is logic to test in isolation.
+6. Write E2E tests in `tests/e2e/[resource]/test_[operation].py`. Create test data with the `test-factories` skill.
+7. Write unit tests in `tests/unit/` if there is logic to test in isolation. Create test data with the `test-factories` skill.
 
 ## 4. Coding Conventions
 
