@@ -1,4 +1,4 @@
-"""Guard: no string a client can send to the API is unbounded.
+"""Guard: no text string a client can send to the API is unbounded.
 
 Reads the generated OpenAPI schema, so it covers every request body (including nested
 models and multipart forms) and every path, query and header parameter. A new field that
@@ -60,8 +60,18 @@ def _request_strings():
     for url, operations in openapi["paths"].items():
         for method, operation in operations.items():
             body = operation.get("requestBody", {}).get("content", {})
-            for media_type in body.values():
-                yield from _string_leaves(media_type["schema"], components, "body")
+            for content_type, media_type in body.items():
+                for path, schema in _string_leaves(
+                    media_type["schema"], components, "body"
+                ):
+                    # OpenAPI 3.1 can describe raw file parts without format: binary.
+                    if (
+                        content_type == "multipart/form-data"
+                        and schema.get("contentMediaType") == "application/octet-stream"
+                        and "contentEncoding" not in schema
+                    ):
+                        continue
+                    yield path, schema
             for parameter in operation.get("parameters", []):
                 yield from _string_leaves(
                     parameter["schema"],
