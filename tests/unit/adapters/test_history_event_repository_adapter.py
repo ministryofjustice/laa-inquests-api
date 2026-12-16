@@ -219,7 +219,6 @@ def test_get_application_history_does_not_return_events_for_other_applications(s
         public_body_ids=[application1.public_bodies[0].public_body_id],
         laa_reference="INQ-YYY-YYY",
     )
-    session.flush()
     application_id_2 = application2.application_id
 
     adapter = HistoryEventRepositoryAdapter(session)
