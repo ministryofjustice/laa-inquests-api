@@ -1,13 +1,10 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlmodel import select
-
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.models.application.enums import MeritsDecision, PublicBodyId
 from app.models.application.index import (
     Application,
-    Proceeding,
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
 from tests.factories import create_application, create_claim
@@ -21,12 +18,14 @@ def _certified_application(
     bodies: tuple[PublicBodyId, ...] = (PublicBodyId.HOME_OFFICE,),
     end_date: date | None = None,
     merits_decision: MeritsDecision = MeritsDecision.GRANTED,
+    substantive_cost_limitation: int | None = None,
 ) -> Application:
     return create_application(
         session,
         laa_reference=laa_reference,
         status="LIVE",
         public_body_ids=list(bodies),
+        substantive_cost_limitation=substantive_cost_limitation,
         proceeding_overrides={
             "merits_decision": merits_decision,
             "certificate_start_date": effective_date,
@@ -60,11 +59,9 @@ def test_iter_forecast_candidates_maps_certificate_fields(session):
 
 
 def test_iter_forecast_candidates_uses_the_proceeding_cost_limitation(session):
-    _certified_application(session, "INQ-111-111", date(2026, 3, 15))
-    proceeding = session.exec(select(Proceeding)).one()
-    proceeding.substantive_cost_limitation = 25000
-    session.add(proceeding)
-    session.commit()
+    _certified_application(
+        session, "INQ-111-111", date(2026, 3, 15), substantive_cost_limitation=25000
+    )
 
     [candidate] = _candidates(session)
 

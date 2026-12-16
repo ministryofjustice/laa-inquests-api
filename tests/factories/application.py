@@ -11,7 +11,7 @@ instead of inserting new reference rows, and generates a unique ``laa_reference`
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.models.application.enums import (
     AddressSource,
@@ -309,6 +309,15 @@ def build_application(
     return Application(**(defaults | overrides))
 
 
+def _unused_proceeding_id(session: Session) -> ProceedingId:
+    """A ProceedingId that has no Proceeding row yet in this database."""
+    taken = set(session.exec(select(Proceeding.proceeding_id)).all())
+    for proceeding_id in ProceedingId:
+        if proceeding_id not in taken:
+            return proceeding_id
+    raise RuntimeError("Every ProceedingId already has a Proceeding row")
+
+
 def create_application(
     session: Session,
     *,
@@ -320,6 +329,7 @@ def create_application(
     deceased_overrides: dict | None = None,
     proceeding_overrides: dict | None = None,
     public_body_ids: Sequence[PublicBodyId] = (),
+    substantive_cost_limitation: int | None = None,
     commit: bool = True,
     **overrides,
 ) -> Application:
@@ -329,7 +339,9 @@ def create_application(
     provider endpoints accept the application. Pass an existing ``client``,
     ``deceased`` or ``provider`` to share it between applications, or customise the
     ones created through the ``*_overrides`` dicts. ``public_body_ids`` links seeded
-    public bodies. The remaining ``**overrides`` apply to the Application itself.
+    public bodies. ``substantive_cost_limitation`` gives the application its own
+    Proceeding row with that cost limit, so a test never edits the shared seeded row.
+    The remaining ``**overrides`` apply to the Application itself.
     """
     provider = provider or create_provider(
         session, commit=False, **(_TEST_USER_PROVIDER | (provider_overrides or {}))
@@ -338,14 +350,23 @@ def create_application(
     deceased = deceased or create_deceased(
         session, commit=False, client_id=client.client_id, **(deceased_overrides or {})
     )
+    proceeding_fields = _PERSISTED_PROCEEDING | (proceeding_overrides or {})
+    if substantive_cost_limitation is not None:
+        own_proceeding = create_proceeding(
+            session,
+            commit=False,
+            proceeding_id=_unused_proceeding_id(session),
+            substantive_cost_limitation=substantive_cost_limitation,
+        )
+        proceeding_fields = {"proceeding_id": own_proceeding.proceeding_id} | (
+            proceeding_fields
+        )
     fields = {
         "laa_reference": new_laa_reference(),
         "client_id": client.client_id,
         "deceased_id": deceased.deceased_id,
         "provider_id": provider.provider_id,
-        "proceeding": build_application_proceeding(
-            **(_PERSISTED_PROCEEDING | (proceeding_overrides or {}))
-        ),
+        "proceeding": build_application_proceeding(**proceeding_fields),
         "public_bodies": [
             build_application_public_body(public_body=_OMIT, public_body_id=body_id)
             for body_id in public_body_ids
