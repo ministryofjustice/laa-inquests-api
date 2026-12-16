@@ -9,7 +9,7 @@ from app.models.audit.enums import ApplicationPageType
 from app.models.audit.index import ViewApplicationPagesAudit
 from app.routers.dependencies import auditer_permission_checker
 from app.use_cases.exceptions import AuditError
-from tests.constants import SEED_LAA_REFERENCE, TEST_USER_EMAIL
+from tests.constants import TEST_USER_EMAIL
 from tests.factories import build_view_application_pages_audit
 
 # Viewing an application page is audited before permission is enforced:
@@ -40,8 +40,8 @@ AUDIT_OUTCOMES = [
 ]
 
 
-def _assert_application_returned(response):
-    assert response.json()["laaReference"] == SEED_LAA_REFERENCE
+def _assert_application_returned(response, laa_reference):
+    assert response.json()["laaReference"] == laa_reference
 
 
 def _assert_application_blocked(response, expected_status):
@@ -50,11 +50,11 @@ def _assert_application_blocked(response, expected_status):
         assert response.json() == {"detail": "Forbidden: Missing required permission"}
 
 
-def _assert_audit_persisted(session, page):
+def _assert_audit_persisted(session, page, laa_reference):
     audit_entries = session.exec(select(ViewApplicationPagesAudit)).all()
     assert len(audit_entries) == 1
     assert audit_entries[0].user_email_address == TEST_USER_EMAIL
-    assert audit_entries[0].laa_reference == SEED_LAA_REFERENCE
+    assert audit_entries[0].laa_reference == laa_reference
     assert audit_entries[0].page == page
 
 
@@ -63,6 +63,7 @@ def _assert_audit_persisted(session, page):
 def test_view_application_page_outcome_depends_on_permission_and_audit(
     client,
     session,
+    seeded_application,
     monkeypatch,
     path_suffix,
     page,
@@ -90,7 +91,7 @@ def test_view_application_page_outcome_depends_on_permission_and_audit(
     )
 
     response = client.get(
-        f"/applications/{SEED_LAA_REFERENCE}{path_suffix}",
+        f"/applications/{seeded_application.laa_reference}{path_suffix}",
         headers={"Authorization": f"Bearer {user_role.value}"},
     )
 
@@ -102,17 +103,17 @@ def test_view_application_page_outcome_depends_on_permission_and_audit(
                 id=ANY,
                 timestamp=ANY,
                 user_email_address=TEST_USER_EMAIL,
-                laa_reference=SEED_LAA_REFERENCE,
+                laa_reference=seeded_application.laa_reference,
                 page=page,
             )
         )
 
     if expected_status == 200:
-        _assert_application_returned(response)
+        _assert_application_returned(response, seeded_application.laa_reference)
     else:
         _assert_application_blocked(response, expected_status)
 
     if audit_failure is None:
-        _assert_audit_persisted(session, page)
+        _assert_audit_persisted(session, page, seeded_application.laa_reference)
     else:
         assert session.exec(select(ViewApplicationPagesAudit)).all() == []

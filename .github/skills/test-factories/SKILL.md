@@ -55,7 +55,7 @@ In-memory `build_client()` and `build_deceased()` carry ids because read models 
 
 ## Rules
 
-- Use the `seeded_application` fixture when a test only needs some application owned by the test user and its details don't matter. Create your own with `create_application` when the test asserts on the application's values (names, decision state, dates), counts or lists applications, or changes its state before acting, so it does not depend on what the seed contains. Never look the seed up with `select(Application).first()`.
+- Use the `seeded_application` fixture when a test only needs some application owned by the test user and its details don't matter. The database starts with reference data only, so the fixture creates that application for the test and nothing else exists unless you create it. Create your own with `create_application` when the test asserts on the application's values (names, decision state, dates), counts or lists applications, or changes its state before acting, so it does not depend on what the seed contains. Never look the seed up with `select(Application).first()`.
 - Do not hard-code primary keys (`application_id=1`). Use the id of the object you created.
 - Do not create a second factory for the same model in a test file. If a test needs a variation, pass overrides, or add a preset next to the factory (like `build_poa_claim`).
 - A test-local helper is fine for a scenario (for example "a paid POA claim with two extracts") but it must call the factories.
