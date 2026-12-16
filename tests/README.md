@@ -64,15 +64,15 @@ def test_database(session: Session):
     db_application = session.get(Application, application.application_id)
     assert db_application == application
 ```
-This session is a `sqlmodel.Session` object, it inherits from the SQLAlchemy session class. It already contains some
-seed data, see `seeded_template_db` in `tests/conftest.py`. The seed is built with the factories in `tests/factories/`:
-reference data (the `IQ042` proceeding and two public bodies) and one application, `SEED_LAA_REFERENCE`
-(`INQ-123-456`), whose provider is `TEST_USER_FIRM_CODE`, `TEST_USER_OFFICE_ID` and `TEST_USER_EMAIL`. The auth mock in
-the `client` fixture represents the same user, so these constants are defined once in `tests/constants.py`.
-A test that only needs some application owned by the test user can request the `seeded_application` fixture, which finds
-the seed by `SEED_LAA_REFERENCE`, instead of querying for the first application. Create your own with `create_application`
-when the test asserts on the application's values (names, decision state, dates), counts or lists applications, or
-changes the application's state before acting, so it does not depend on what the seed contains.
+This session is a `sqlmodel.Session` object, it inherits from the SQLAlchemy session class. It starts with reference data
+only (the `IQ042` proceeding and two public bodies), built in `seeded_template_db` in `tests/conftest.py` with the
+factories in `tests/factories/`. It contains no applications, so a test sees only the records it creates.
+A test that only needs some application owned by the test user can request the `seeded_application` fixture. It creates
+the application `SEED_LAA_REFERENCE` (`INQ-123-456`) for that test only, with a provider of `TEST_USER_FIRM_CODE`,
+`TEST_USER_OFFICE_ID` and `TEST_USER_EMAIL`. The auth mock in the `client` fixture represents the same user, so these
+constants are defined once in `tests/constants.py`. Create your own with `create_application` when the test asserts on
+the application's values (names, decision state, dates), counts or lists applications, or changes the application's
+state before acting, so it does not depend on what the seed contains.
 View the SQLModel documentation [here](https://sqlmodel.tiangolo.com/).
 
 ## Test factories
@@ -117,7 +117,9 @@ def test_claim(session):
 `create_application` saves a minimal application: it links the seeded proceeding by id, has no certificate dates and no
 public bodies unless you ask for them, and gets a unique `laa_reference`. Its provider is the authenticated test user
 (`TEST_USER_FIRM_CODE`, `TEST_USER_OFFICE_ID`, `TEST_USER_EMAIL`), so provider endpoints accept it. Pass
-`provider_overrides` only for a value that should differ, such as another office in a negative test.
+`provider_overrides` only for a value that should differ, such as another office in a negative test. For a test that needs
+a particular cost limit, pass `substantive_cost_limitation=N`: the application gets its own `Proceeding` row, so the
+shared seeded row is never edited.
 
 ## Unit tests that don't use the database
 `build_application()` returns a complete in-memory graph (client with addresses, deceased, provider, proceeding with

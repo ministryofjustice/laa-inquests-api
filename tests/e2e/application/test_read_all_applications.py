@@ -1,7 +1,12 @@
 from app.auth.rbac import Role
+from tests.factories import create_application
 
 
-def test_200_read_all_applications_returns_expected_base_properties_for_each(client):
+def test_200_read_all_applications_returns_expected_base_properties_for_each(
+    session, client
+):
+    create_application(session)
+
     response = client.get(
         "/applications",
         headers={

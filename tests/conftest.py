@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from sentry_sdk.transport import Transport
 from sqlalchemy.orm import sessionmaker
-from sqlmodel import Session, SQLModel, StaticPool, create_engine, select
+from sqlmodel import Session, SQLModel, StaticPool, create_engine
 
 from app import api
 from app.auth.rbac import ROLE_PERMISSIONS_MAP
@@ -56,9 +56,46 @@ def _new_engine():
     )
 
 
+def _create_seed_application(db_session: Session) -> Application:
+    """The application behind ``SEED_LAA_REFERENCE``, owned by the test user."""
+    coroners_letter = create_coroners_letter(db_session, office_id=TEST_USER_OFFICE_ID)
+    return create_application(
+        db_session,
+        laa_reference=SEED_LAA_REFERENCE,
+        coroners_letter_id=coroners_letter.coroners_letter_id,
+        public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
+        client_overrides={
+            "client_first_name": "Test",
+            "client_last_name": "Surname",
+            "client_last_name_at_birth": None,
+            "date_of_birth": "01-02-2003",
+            "national_insurance_number": None,
+            "previous_application_answer": PreviousApplicationAnswer.NO,
+            "prev_application_reference": None,
+            "home_address": build_address(
+                address_line_1="1 Example Lane",
+                address_line_2=None,
+                town_or_city="London",
+                county=None,
+                postcode="SW1A 1AA",
+            ),
+        },
+        deceased_overrides={
+            "deceased_first_name": "Test",
+            "deceased_last_name": "Surname",
+            "deceased_date_of_birth": "1993-02-01",
+            "deceased_date_of_death": "2026-01-01",
+            "coroners_reference": "COR-2025-001",
+            "further_information": "Further details to be confirmed",
+            "client_relationship_to_deceased": "sibling",
+        },
+        proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
+    )
+
+
 @pytest.fixture(scope="session")
 def seeded_template_db():
-    """Schema and seed data built once per run; each test gets its own copy."""
+    """Schema and reference data built once per run; each test gets its own copy."""
     engine = _new_engine()
     test_session = sessionmaker(
         autocommit=False, autoflush=False, bind=engine, class_=CustomSession
@@ -82,41 +119,6 @@ def seeded_template_db():
             public_body_id=PublicBodyId.DEPARTMENT_OF_HEALTH_AND_SOCIAL_CARE,
             public_body_description="Department of Health and Social Care",
         )
-        coroners_letter = create_coroners_letter(
-            db_session, office_id=TEST_USER_OFFICE_ID
-        )
-        create_application(
-            db_session,
-            laa_reference=SEED_LAA_REFERENCE,
-            coroners_letter_id=coroners_letter.coroners_letter_id,
-            public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
-            client_overrides={
-                "client_first_name": "Test",
-                "client_last_name": "Surname",
-                "client_last_name_at_birth": None,
-                "date_of_birth": "01-02-2003",
-                "national_insurance_number": None,
-                "previous_application_answer": PreviousApplicationAnswer.NO,
-                "prev_application_reference": None,
-                "home_address": build_address(
-                    address_line_1="1 Example Lane",
-                    address_line_2=None,
-                    town_or_city="London",
-                    county=None,
-                    postcode="SW1A 1AA",
-                ),
-            },
-            deceased_overrides={
-                "deceased_first_name": "Test",
-                "deceased_last_name": "Surname",
-                "deceased_date_of_birth": "1993-02-01",
-                "deceased_date_of_death": "2026-01-01",
-                "coroners_reference": "COR-2025-001",
-                "further_information": "Further details to be confirmed",
-                "client_relationship_to_deceased": "sibling",
-            },
-            proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
-        )
 
     return engine.raw_connection().driver_connection
 
@@ -137,10 +139,8 @@ def session_fixture(seeded_template_db):
 
 @pytest.fixture
 def seeded_application(session: Session) -> Application:
-    """The application that every test database starts with, found by its reference."""
-    return session.exec(
-        select(Application).where(Application.laa_reference == SEED_LAA_REFERENCE)
-    ).one()
+    """The seeded application, created for this test when it asks for it."""
+    return _create_seed_application(session)
 
 
 @pytest.fixture(scope="session", autouse=True)

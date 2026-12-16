@@ -17,7 +17,7 @@ from app.use_cases.exceptions import (
     RefuseDecisionError,
 )
 from app.use_cases.refuse_decision import RefuseDecisionUseCase
-from tests.factories import build_application
+from tests.factories import build_application, build_application_proceeding
 
 
 @pytest.fixture(autouse=True)
@@ -34,8 +34,13 @@ def refuse_request() -> RefuseApplicationUpdate:
 
 
 @pytest.fixture
-def application():
-    return build_application()
+def application(request: pytest.FixtureRequest):
+    proceeding_fields = getattr(request, "param", None)
+    if proceeding_fields is None:
+        return build_application()
+    return build_application(
+        proceeding=build_application_proceeding(**proceeding_fields)
+    )
 
 
 @pytest.fixture
@@ -188,6 +193,9 @@ def test_refuse_decision_raises_exception_and_rolls_back_if_gov_notify_fails(
     create_history_event_port.rollback.assert_called_once()
 
 
+@pytest.mark.parametrize(
+    "application", [{"merits_decision": MeritsDecision.GRANTED}], indirect=True
+)
 def test_refuse_decision_raises_ApplicationAssessmentConflictError_when_application_already_granted(
     use_case,
     application,
@@ -196,9 +204,6 @@ def test_refuse_decision_raises_ApplicationAssessmentConflictError_when_applicat
     update_decision_port,
     gov_notify_port,
 ):
-    application = update_decision_port.get_application_by_laa_reference.return_value
-    application.proceeding.merits_decision = MeritsDecision.GRANTED
-
     with pytest.raises(
         ApplicationAssessmentConflictError,
         match="Application 1 has already been granted and in protected final state",

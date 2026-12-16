@@ -17,7 +17,9 @@ from tests.factories import (
 )
 
 
-def _create_test_application_and_proceeding(application_id: int = 12345):
+def _create_test_application_and_proceeding(
+    application_id: int = 12345, **proceeding_fields
+):
     client = build_client(
         client_id=1,
         client_first_name="Jane",
@@ -37,12 +39,15 @@ def _create_test_application_and_proceeding(application_id: int = 12345):
     )
 
     proceeding = build_application_proceeding(
-        application_proceeding_id=1,
-        application_id=application_id,
-        proceeding_id=ProceedingId.IQ042,
-        merits_decision=MeritsDecision.REFUSED,
-        reason_for_refusal="NOT_IN_SCOPE",
-        justification="The matter does not meet scope requirements.",
+        **{
+            "application_proceeding_id": 1,
+            "application_id": application_id,
+            "proceeding_id": ProceedingId.IQ042,
+            "merits_decision": MeritsDecision.REFUSED,
+            "reason_for_refusal": "NOT_IN_SCOPE",
+            "justification": "The matter does not meet scope requirements.",
+            **proceeding_fields,
+        }
     )
 
     return application, proceeding
@@ -76,9 +81,8 @@ def test_create_application_refusal_email_personalisation_converts_reason_for_re
     reason_for_refusal, expected
 ):
     application, proceeding = _create_test_application_and_proceeding(
-        application_id=12345
+        application_id=12345, reason_for_refusal=reason_for_refusal
     )
-    proceeding.reason_for_refusal = reason_for_refusal
 
     result = create_application_refusal_email_personalisation(application, proceeding)
 

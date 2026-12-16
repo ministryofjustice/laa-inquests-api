@@ -68,34 +68,34 @@ def test_200_search_application_returns_empty_list_for_unknown_reference(client)
 
 
 def test_200_search_application_includes_pending_application_when_no_merits_filter(
-    session, client, seeded_application
+    session, client
 ):
-    seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-    session.add(seeded_application.proceeding)
-    session.commit()
+    application = create_application(
+        session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+    )
 
     response = client.get(
         "/applications/search",
-        params={"laa_reference": str(seeded_application.laa_reference)},
+        params={"laa_reference": str(application.laa_reference)},
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
     )
 
     assert response.status_code == 200
     assert len(response.json()) == 1
-    assert response.json()[0]["laaReference"] == seeded_application.laa_reference
+    assert response.json()[0]["laaReference"] == application.laa_reference
 
 
 def test_200_search_application_with_merits_filter_returns_only_granted(
-    session, client, seeded_application
+    session, client
 ):
-    seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-    session.add(seeded_application.proceeding)
-    session.commit()
+    application = create_application(
+        session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+    )
 
     response = client.get(
         "/applications/search",
         params={
-            "laa_reference": str(seeded_application.laa_reference),
+            "laa_reference": str(application.laa_reference),
             "merits_decision": MeritsDecision.GRANTED.value,
         },
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
@@ -103,20 +103,20 @@ def test_200_search_application_with_merits_filter_returns_only_granted(
 
     assert response.status_code == 200
     assert len(response.json()) == 1
-    assert response.json()[0]["laaReference"] == seeded_application.laa_reference
+    assert response.json()[0]["laaReference"] == application.laa_reference
 
 
 def test_200_search_application_with_granted_filter_excludes_pending_application(
-    session, client, seeded_application
+    session, client
 ):
-    seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-    session.add(seeded_application.proceeding)
-    session.commit()
+    application = create_application(
+        session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+    )
 
     response = client.get(
         "/applications/search",
         params={
-            "laa_reference": str(seeded_application.laa_reference),
+            "laa_reference": str(application.laa_reference),
             "merits_decision": MeritsDecision.GRANTED.value,
         },
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},

@@ -19,7 +19,7 @@ from app.use_cases.exceptions import (
     GrantDecisionError,
 )
 from app.use_cases.grant_decision import GrantDecisionUseCase
-from tests.factories import build_application
+from tests.factories import build_application, build_application_proceeding
 
 
 @pytest.fixture(autouse=True)
@@ -33,8 +33,13 @@ def grant_request() -> GrantApplicationUpdate:
 
 
 @pytest.fixture
-def application() -> Application:
-    return build_application()
+def application(request: pytest.FixtureRequest) -> Application:
+    proceeding_fields = getattr(request, "param", None)
+    if proceeding_fields is None:
+        return build_application()
+    return build_application(
+        proceeding=build_application_proceeding(**proceeding_fields)
+    )
 
 
 @pytest.fixture
@@ -181,10 +186,17 @@ def test_grant_decision_sets_certificate_dates(use_case, application, grant_requ
     assert application.proceeding.certificate_issue_date == datetime.now(UTC).date()
 
 
+@pytest.mark.parametrize(
+    "application",
+    [
+        {
+            "reason_for_refusal": "NOT_IN_SCOPE",
+            "justification": "A previous justification.",
+        }
+    ],
+    indirect=True,
+)
 def test_grant_decision_clears_refusal_fields(use_case, application, grant_request):
-    application.proceeding.reason_for_refusal = "NOT_IN_SCOPE"
-    application.proceeding.justification = "A previous justification."
-
     use_case.execute("1", grant_request)
 
     assert application.proceeding.reason_for_refusal is None
@@ -275,6 +287,9 @@ def test_grant_decision_raises_exception_when_send_grant_letter_fails_and_rollba
     create_history_event_port.rollback.assert_called_once()
 
 
+@pytest.mark.parametrize(
+    "application", [{"merits_decision": MeritsDecision.GRANTED}], indirect=True
+)
 def test_grant_decision_raises_ApplicationAssessmentConflictError_when_application_already_granted(
     use_case,
     update_decision_port,
@@ -283,9 +298,6 @@ def test_grant_decision_raises_ApplicationAssessmentConflictError_when_applicati
     send_grant_letter_use_case,
     grant_request,
 ):
-    application = update_decision_port.get_application_by_laa_reference.return_value
-    application.proceeding.merits_decision = MeritsDecision.GRANTED
-
     with pytest.raises(
         ApplicationAssessmentConflictError,
         match="Application 1 has already been granted and in protected final state",

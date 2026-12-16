@@ -1469,18 +1469,19 @@ class TestCreateClaimValidation:
         )
 
     def test_201_vat_zero_only_disbursement_over_cost_limit_is_auto_rejected(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 10000
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        application_proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=10000,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "poaTypeId": "EXPERT_COST",
@@ -1501,18 +1502,19 @@ class TestCreateClaimValidation:
         ]
 
     def test_201_vat_zero_only_disbursement_over_50000_is_held_for_manual_review(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 100000
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        application_proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=100000,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "poaTypeId": "EXPERT_COST",
@@ -1823,17 +1825,19 @@ class TestCreateClaimAutoDecisionRules:
         assert decision.decision == "PAY_IN_FULL"
 
     def test_201_create_claim_does_not_auto_approve_when_amount_exceeds_50000(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 999999
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=999999,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "totalProfitCostNet": 50000.01,
@@ -1862,19 +1866,20 @@ class TestCreateClaimAutoDecisionRules:
         assert decision is None
 
     def test_201_create_claim_does_not_auto_approve_when_application_status_is_withdrawn(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 999999
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        seeded_application.status = "WITHDRAWN"
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.add(seeded_application)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=999999,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+            status="WITHDRAWN",
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "totalProfitCostNet": 50000,
@@ -1902,15 +1907,13 @@ class TestCreateClaimAutoDecisionRules:
         ).first()
         assert decision is None
 
-    def test_422_create_claim_when_application_not_granted(
-        self, session, client, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+    def test_422_create_claim_when_application_not_granted(self, session, client):
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "totalProfitCostNet": 1000,
@@ -1927,9 +1930,7 @@ class TestCreateClaimAutoDecisionRules:
         assert response.json()["detail"]["errorCode"] == "APPLICATION_NOT_GRANTED"
 
         stored_claims = session.exec(
-            select(Claim).where(
-                Claim.application_id == seeded_application.application_id
-            )
+            select(Claim).where(Claim.application_id == application.application_id)
         ).all()
         assert stored_claims == []
 
@@ -2030,12 +2031,12 @@ class TestCreateClaimAutoDecisionRules:
         assert {r.reason_code for r in decision_reasons} == expected_reasons
 
     def test_201_create_claim_auto_approves_subsequent_claim_after_one_is_rejected(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        laa_reference = seeded_application.laa_reference
-        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+        )
+        laa_reference = application.laa_reference
 
         rejected_response = client.post(
             f"/applications/{laa_reference}/claim",
@@ -2082,12 +2083,12 @@ class TestCreateClaimAutoDecisionRules:
         assert approved_stored.status_id == "PAY_IN_FULL"
 
     def test_201_create_claim_holds_for_manual_review_when_cumulative_approved_claims_exceed_limit(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        laa_reference = seeded_application.laa_reference
-        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+        )
+        laa_reference = application.laa_reference
 
         for gross in (7000, 2000):
             approved = client.post(
@@ -2130,18 +2131,19 @@ class TestCreateClaimAutoDecisionRules:
         assert decision is None
 
     def test_201_create_claim_rejects_when_single_poa_exceeds_cost_limit_even_over_50000(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 10000
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        application_proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=10000,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {"totalProfitCostNet": 60000, "totalProfitCostGross": 60000}
             ),
@@ -2169,18 +2171,19 @@ class TestCreateClaimAutoDecisionRules:
         assert decision.decision == "REJECT"
 
     def test_201_create_claim_holds_for_manual_review_when_poa_over_50000_within_cost_limit(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 100000
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        application_proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=100000,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {"totalProfitCostNet": 60000, "totalProfitCostGross": 60000}
             ),
@@ -2206,16 +2209,17 @@ class TestCreateClaimAutoDecisionRules:
         assert decision is None
 
     def test_201_create_claim_still_rejects_profit_cost_poa_over_50000_when_max_poa_count_exceeded(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        laa_reference = seeded_application.laa_reference
-        application_proceeding = seeded_application.proceeding
-        application_proceeding.proceeding.substantive_cost_limitation = 100000
-        application_proceeding.certificate_start_date = datetime(2000, 1, 1, tzinfo=UTC)
-        application_proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(application_proceeding.proceeding)
-        session.add(application_proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=100000,
+            proceeding_overrides={
+                "certificate_start_date": datetime(2000, 1, 1, tzinfo=UTC),
+                "merits_decision": MeritsDecision.GRANTED,
+            },
+        )
+        laa_reference = application.laa_reference
 
         for _ in range(4):
             seed_response = client.post(

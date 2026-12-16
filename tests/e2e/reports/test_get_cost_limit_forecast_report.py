@@ -12,7 +12,6 @@ from app.models.application.enums import MeritsDecision, ProceedingId, PublicBod
 from app.models.application.index import (
     Application,
     ApplicationPublicBody,
-    Proceeding,
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.reports import get_cost_limit_forecast_report_port
@@ -179,15 +178,14 @@ class TestGetCostLimitForecastReport:
         ]
 
     def test_200_cost_limit_comes_from_the_proceeding_cost_limitation(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        _set_certificate(session, seeded_application)
-        proceeding = session.exec(
-            select(Proceeding).where(Proceeding.proceeding_id == ProceedingId.IQ042)
-        ).one()
-        proceeding.substantive_cost_limitation = 25000
-        session.add(proceeding)
-        session.commit()
+        application = create_application(
+            session,
+            substantive_cost_limitation=25000,
+            public_body_ids=[PublicBodyId.HOME_OFFICE],
+        )
+        _set_certificate(session, application)
 
         row = _rows(client)[0]
 

@@ -16,7 +16,7 @@ from app.use_cases.exceptions import (
     ApplicationNotGrantedError,
 )
 from app.use_cases.update_public_bodies import UpdatePublicBodiesUseCase
-from tests.factories import build_application
+from tests.factories import build_application, build_application_proceeding
 
 
 @pytest.fixture(autouse=True)
@@ -25,10 +25,11 @@ def entra_user_context() -> None:
 
 
 @pytest.fixture
-def application() -> Application:
-    application = build_application()
-    application.proceeding.merits_decision = MeritsDecision.GRANTED
-    return application
+def application(request: pytest.FixtureRequest) -> Application:
+    merits_decision = getattr(request, "param", MeritsDecision.GRANTED)
+    return build_application(
+        proceeding=build_application_proceeding(merits_decision=merits_decision)
+    )
 
 
 @pytest.fixture
@@ -83,14 +84,14 @@ def test_update_public_bodies_calls_ports_and_commits(
 
 
 @pytest.mark.parametrize(
-    "merits_decision", [MeritsDecision.SUBMITTED, MeritsDecision.REFUSED]
+    "application",
+    [MeritsDecision.SUBMITTED, MeritsDecision.REFUSED],
+    indirect=True,
 )
 def test_update_public_bodies_raises_exception_when_application_not_granted(
     use_case,
     application,
-    merits_decision,
 ):
-    application.proceeding.merits_decision = merits_decision
     public_body_ids = [PublicBodyId.MINISTRY_OF_DEFENCE]
 
     with pytest.raises(

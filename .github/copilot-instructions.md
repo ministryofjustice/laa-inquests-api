@@ -86,7 +86,8 @@ This project uses **pytest** with FastAPI's **`TestClient`** (backed by an in-me
 
 ### Fixtures (`tests/conftest.py`)
 
-- `session` — in-memory SQLite session with seed data. Never modify this fixture without understanding all tests that depend on it.
+- `session` — in-memory SQLite session with reference data only (no applications). Never modify this fixture without understanding all tests that depend on it.
+- `seeded_application` — creates the seeded application (`SEED_LAA_REFERENCE`, owned by the test user) for the test that requests it.
 - `client` — `TestClient` with the `session` dependency overridden.
 - `auth_token` / `auth_token_disabled_user` — JWT tokens for use in `Authorization: Bearer` headers.
 
