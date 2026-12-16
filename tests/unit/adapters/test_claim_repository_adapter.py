@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.domain.payment_extract import PaymentExtractLine
 from app.models.application.enums import PublicBodyId
-from app.models.application.index import Application, ApplicationPublicBody
+from app.models.application.index import Application
 from app.models.claim.enums import (
     ClaimDecisionStatus,
     ClaimStatus,
@@ -35,6 +35,7 @@ from tests.factories import (
     build_claim,
     build_domain_claim,
     build_final_bill_domain_claim,
+    create_application_public_body,
     create_claim,
     create_claim_decision,
     create_claim_evidence,
@@ -564,13 +565,11 @@ class TestGetClaimReference:
 
 class TestGetOgdPublicBodiesByApplication:
     def test_returns_bodies_as_enum_members(self, session, adapter, application_id):
-        session.add(
-            ApplicationPublicBody(
-                application_id=application_id,
-                public_body_id=PublicBodyId.MINISTRY_OF_JUSTICE,
-            )
+        create_application_public_body(
+            session,
+            application_id=application_id,
+            public_body_id=PublicBodyId.MINISTRY_OF_JUSTICE,
         )
-        session.commit()
         _paid_claim_with_extract(session, datetime(2025, 3, 15, tzinfo=UTC))
 
         result = adapter.get_ogd_public_bodies_by_application(*OGD_WINDOW)

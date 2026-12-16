@@ -8,7 +8,7 @@ from app.domain.pay_in_full import (
     pay_in_full_claim_from_submitted_poa_claim,
 )
 from app.models.claim.enums import ClaimType, POAType
-from app.models.claim.index import Claim
+from tests.factories import build_claim
 
 VALID_PROFIT_COST = {
     "profit_cost_net": Decimal("1000.00"),
@@ -491,7 +491,7 @@ def test_poa_claim_with_no_poa_type_still_requires_disbursement_totals():
     ],
 )
 def test_submitted_disbursement_poa_claim_can_be_paid_in_full(net, gross, vat_zero):
-    claim = Claim(
+    claim = build_claim(
         claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         poa_type_id=POAType.EXPERT_COST,
         total_profit_cost_net=Decimal(net),

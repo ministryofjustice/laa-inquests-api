@@ -15,19 +15,9 @@ from app.config import Config
 from app.config.sentry import sentry_config
 from app.db import get_session
 from app.db.session import CustomSession
-from app.models.application.enums import MeritsDecision
+from app.models.application.enums import MeritsDecision, PreviousApplicationAnswer
 from app.models.application.index import (
-    Address,
-    Application,
-    ApplicationProceeding,
-    ApplicationPublicBody,
-    Client,
-    CoronersLetter,
-    Deceased,
-    Proceeding,
     ProceedingId,
-    Provider,
-    PublicBody,
     PublicBodyId,
     SDSUploadClaimEvidenceResponse,
     SDSUploadCoronersLetterResponse,
@@ -42,8 +32,22 @@ from app.routers.applications import (
 )
 from app.routers.dependencies import get_entra_auth_port
 from app.routers.monitoring import get_readiness_session_factory
+from tests.factories import (
+    build_address,
+    create_application,
+    create_coroners_letter,
+    create_proceeding,
+    create_public_body,
+)
 
 SECRET_KEY = "TEST_KEY"
+
+# The seeded application, and the firm, office and user that the auth mock below
+# represents. Many tests assert on these, so they are defined once here.
+SEED_LAA_REFERENCE = "INQ-123-456"
+TEST_USER_FIRM_CODE = "0A123B"
+TEST_USER_OFFICE_ID = "0U651L"
+TEST_USER_EMAIL = "test@example.com"
 
 
 def _new_engine():
@@ -62,99 +66,62 @@ def seeded_template_db():
     SQLModel.metadata.create_all(engine)
 
     with test_session() as db_session:
-        db_session.add(
-            Proceeding(
-                proceeding_id=ProceedingId.IQ042,
-                proceeding_name="A family member has died (Other)",
-                proceeding_description="A family member has died (Other)",
-            )
-        )
-        db_session.commit()
-        application_proceeding = ApplicationProceeding(
+        create_proceeding(
+            db_session,
             proceeding_id=ProceedingId.IQ042,
-            merits_decision=MeritsDecision.GRANTED,
+            proceeding_name="A family member has died (Other)",
+            proceeding_description="A family member has died (Other)",
         )
-
-        new_public_body = PublicBody(
+        create_public_body(
+            db_session,
             public_body_id=PublicBodyId.DEPARTMENT_FOR_TRANSPORT,
             public_body_description="Department for Transport",
         )
-        db_session.add(new_public_body)
-        new_public_body_2 = PublicBody(
+        create_public_body(
+            db_session,
             public_body_id=PublicBodyId.DEPARTMENT_OF_HEALTH_AND_SOCIAL_CARE,
             public_body_description="Department of Health and Social Care",
         )
-        db_session.add(new_public_body_2)
-        db_session.commit()
-        application_public_bodies = [
-            ApplicationPublicBody(public_body_id=PublicBodyId.DEPARTMENT_FOR_TRANSPORT)
-        ]
-        home_address = Address(
-            address_line_1="1 Example Lane",
-            town_or_city="London",
-            postcode="SW1A 1AA",
+        coroners_letter = create_coroners_letter(
+            db_session, office_id=TEST_USER_OFFICE_ID
         )
-        db_session.add(home_address)
-        db_session.commit()
-        db_session.refresh(home_address)
-        new_client = Client(
-            client_first_name="Test",
-            client_last_name="Surname",
-            date_of_birth="01-02-2003",
-            correspondence_address_source="USE_CLIENT_HOME_ADDRESS",
-            correspondence_address_id=None,
-            home_address_id=home_address.address_id,
+        create_application(
+            db_session,
+            laa_reference=SEED_LAA_REFERENCE,
+            coroners_letter_id=coroners_letter.coroners_letter_id,
+            public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
+            provider_overrides={
+                "firm_code": TEST_USER_FIRM_CODE,
+                "office_id": TEST_USER_OFFICE_ID,
+                "email_address": TEST_USER_EMAIL,
+            },
+            client_overrides={
+                "client_first_name": "Test",
+                "client_last_name": "Surname",
+                "client_last_name_at_birth": None,
+                "date_of_birth": "01-02-2003",
+                "national_insurance_number": None,
+                "previous_application_answer": PreviousApplicationAnswer.NO,
+                "prev_application_reference": None,
+                "home_address": build_address(
+                    address_line_1="1 Example Lane",
+                    address_line_2=None,
+                    town_or_city="London",
+                    county=None,
+                    postcode="SW1A 1AA",
+                ),
+            },
+            deceased_overrides={
+                "deceased_first_name": "Test",
+                "deceased_last_name": "Surname",
+                "deceased_date_of_birth": "1993-02-01",
+                "deceased_date_of_death": "2026-01-01",
+                "coroners_reference": "COR-2025-001",
+                "further_information": "Further details to be confirmed",
+                "client_relationship_to_deceased": "sibling",
+            },
+            proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
         )
-        db_session.add(new_client)
-        db_session.commit()
-        db_session.refresh(new_client)
-
-        new_deceased = Deceased(
-            client_id=new_client.client_id,
-            deceased_first_name="Test",
-            deceased_last_name="Surname",
-            deceased_date_of_birth="1993-02-01",
-            deceased_date_of_death="2026-01-01",
-            coroners_reference="COR-2025-001",
-            further_information="Further details to be confirmed",
-            client_relationship_to_deceased="sibling",
-        )
-
-        db_session.add(new_deceased)
-        db_session.commit()
-        db_session.refresh(new_deceased)
-
-        new_provider = Provider(
-            firm_code="0A123B", office_id="0U651L", email_address="test@example.com"
-        )
-        db_session.add(new_provider)
-        db_session.commit()
-        db_session.refresh(new_provider)
-
-        new_application = Application(
-            proceeding=application_proceeding,
-            client_id=new_client.client_id,
-            deceased_id=new_deceased.deceased_id,
-            public_bodies=application_public_bodies,
-            provider_id=new_provider.provider_id,
-            laa_reference="INQ-123-456",
-        )
-
-        coroners_letter = CoronersLetter(
-            sds_file_name="test_sds_file.pdf",
-            file_name="test_file.pdf",
-            office_id=new_provider.office_id,
-        )
-
-        db_session.add(coroners_letter)
-        db_session.commit()
-        db_session.refresh(coroners_letter)
-
-        new_application.coroners_letter_id = coroners_letter.coroners_letter_id
-
-        db_session.add(new_application)
-        db_session.commit()
-        db_session.refresh(new_application)
 
     return engine.raw_connection().driver_connection
 
@@ -209,9 +176,11 @@ def client_fixture(session: Session):
         mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
             {"firmNumber": fid, "firmName": f"Firm {fid}"} for fid in firm_ids
         ]
-        mock_port.get_office_address.return_value = Address(
+        mock_port.get_office_address.return_value = build_address(
             address_line_1="Test Office Street",
+            address_line_2=None,
             town_or_city="Test City",
+            county=None,
             postcode="TE1 1ST",
         )
         return mock_port
@@ -273,15 +242,15 @@ def client_fixture(session: Session):
                 )
 
             return AuthenticatedUser(
-                firm_code="0A123B",
+                firm_code=TEST_USER_FIRM_CODE,
                 scopes=scopes,
                 name="Test Name",
                 app_roles=app_roles,
-                office_codes=frozenset(["0U651L"]),
+                office_codes=frozenset([TEST_USER_OFFICE_ID]),
             )
 
         def get_user_email_address(token: str) -> str:
-            return "test@example.com"
+            return TEST_USER_EMAIL
 
         mock_auth.verify_token.side_effect = verify_token
         mock_auth.get_user_email_address.side_effect = get_user_email_address

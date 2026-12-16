@@ -10,7 +10,7 @@ from app.models.claim.enums import (
     ClaimType,
     ReasonCode,
 )
-from app.models.claim.index import Claim, ClaimDecision
+from app.models.claim.index import Claim
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.notifications.enums import NotificationType
 from app.ports.application_lookup_port import ApplicationLookupPort
@@ -27,7 +27,7 @@ from app.use_cases.exceptions import (
     ClaimNotFoundError,
 )
 from app.use_cases.reject_claim import RejectClaimCommand, RejectClaimUseCase
-from tests.factories import build_poa_claim
+from tests.factories import build_claim_decision, build_poa_claim
 
 
 def _claim(claim_id: int = 1, application_id: int = 1) -> Claim:
@@ -60,7 +60,7 @@ def _build_use_case(claim=None, application=None):
     get_claim_port.get_claim_by_reference.return_value = claim
 
     create_decision_port = MagicMock(spec=CreateClaimDecisionPort)
-    create_decision_port.create_claim_decision.return_value = ClaimDecision(
+    create_decision_port.create_claim_decision.return_value = build_claim_decision(
         claim_decision_id=42,
         claim_id=claim.claim_id if claim is not None else 1,
         decision=ClaimDecisionStatus.REJECT,

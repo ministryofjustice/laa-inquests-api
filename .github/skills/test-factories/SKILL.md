@@ -13,7 +13,7 @@ from tests.factories import create_application, create_claim
 
 ## `build_*` and `create_*`
 
-Every entity has two functions with the same override style:
+Every entity that tests use has two functions with the same override style. `ApplicationProceeding` is built with `build_application_proceeding` and saved through `create_application`, and `User` has no factory because no test uses it yet:
 
 - `build_<entity>(**overrides)` returns an unsaved instance. Use it for tests that never touch the database, or to build an object the code under test receives or a test compares against.
 - `create_<entity>(session, **overrides)` saves the instance, commits and returns it refreshed. Pass `commit=False` to flush only. Use it to set up database rows.

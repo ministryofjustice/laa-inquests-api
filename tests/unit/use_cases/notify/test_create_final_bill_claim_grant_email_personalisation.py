@@ -10,11 +10,11 @@ from app.models.gov_notify_templates.final_bill_claim_grant_personalisation impo
 from app.use_cases.notify.create_final_bill_claim_grant_email_personalisation import (
     create_final_bill_claim_grant_email_personalisation,
 )
-from tests.factories import build_application
+from tests.factories import build_application, build_claim
 
 
 def _claim() -> Claim:
-    return Claim(
+    return build_claim(
         claim_id=7,
         claim_reference="INQC-0007-0007",
         application_id=12345,

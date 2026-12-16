@@ -7,15 +7,14 @@ from pypdf import PdfReader
 
 from app.adapters.pdf_generator_adapter import PdfGeneratorAdapter
 from app.models.application.certificate import ApplicationCertificate
-from app.models.application.index import Address
-from tests.factories import build_office_address
+from tests.factories import build_address, build_office_address
 
 
 def _sample_context() -> ApplicationCertificate:
     """Build a minimal, valid ApplicationCertificate context for template rendering."""
     return ApplicationCertificate(
         client_name="Jane Doe",
-        client_address=Address(
+        client_address=build_address(
             address_line_1="1 High Street",
             address_line_2="Westminster",
             town_or_city="London",

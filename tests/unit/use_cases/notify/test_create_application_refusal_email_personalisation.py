@@ -4,17 +4,21 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.application.enums import AddressSource, MeritsDecision, ProceedingId
-from app.models.application.index import Application, ApplicationProceeding, Client
 from app.models.gov_notify_templates.application_refuse_personalisation import (
     NotifyApplicationRefuseTemplatePersonalisation,
 )
 from app.use_cases.notify.create_application_refusal_email_personalisation import (
     create_application_refusal_email_personalisation,
 )
+from tests.factories import (
+    build_application,
+    build_application_proceeding,
+    build_client,
+)
 
 
 def _create_test_application_and_proceeding(application_id: int = 12345):
-    client = Client(
+    client = build_client(
         client_id=1,
         client_first_name="Jane",
         client_last_name="Doe",
@@ -22,7 +26,7 @@ def _create_test_application_and_proceeding(application_id: int = 12345):
         correspondence_address_source=AddressSource.USE_CLIENT_HOME_ADDRESS,
     )
 
-    application = Application(
+    application = build_application(
         application_id=application_id,
         laa_reference="INQ-YYY-YYY",
         created_at=datetime(2026, 6, 18, 14, 3, tzinfo=UTC),
@@ -32,7 +36,7 @@ def _create_test_application_and_proceeding(application_id: int = 12345):
         provider_id=1,
     )
 
-    proceeding = ApplicationProceeding(
+    proceeding = build_application_proceeding(
         application_proceeding_id=1,
         application_id=application_id,
         proceeding_id=ProceedingId.IQ042,
