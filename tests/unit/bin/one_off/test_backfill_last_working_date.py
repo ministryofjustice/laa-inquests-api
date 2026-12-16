@@ -20,11 +20,11 @@ EXISTING_LAST_WORKING_DATE = date(2026, 1, 10)
 
 def _add_claim(
     session: Session,
+    application: Application,
     claim_reference: str,
     claim_type: ClaimType = ClaimType.FINAL_BILL,
     last_working_date: date | None = None,
 ) -> str:
-    application = session.exec(select(Application)).first()
     create_claim(
         session,
         application_id=application.application_id,
@@ -60,8 +60,8 @@ class TestPicksRandomLastWorkingDate:
 
 
 class TestBackfillsFinalBillClaimsMissingLastWorkingDate:
-    def test_apply_writes_last_working_date(self, session):
-        reference = _add_claim(session, "INQC-0000-0001")
+    def test_apply_writes_last_working_date(self, session, seeded_application):
+        reference = _add_claim(session, seeded_application, "INQC-0000-0001")
 
         backfilled = backfill_last_working_date(
             session, apply=True, rng=random.Random(1)
@@ -72,8 +72,8 @@ class TestBackfillsFinalBillClaimsMissingLastWorkingDate:
         assert backfilled[0].last_working_date == stored
         _assert_within_window(stored)
 
-    def test_dry_run_does_not_write(self, session):
-        reference = _add_claim(session, "INQC-0000-0001")
+    def test_dry_run_does_not_write(self, session, seeded_application):
+        reference = _add_claim(session, seeded_application, "INQC-0000-0001")
 
         backfilled = backfill_last_working_date(
             session, apply=False, rng=random.Random(1)
@@ -85,8 +85,10 @@ class TestBackfillsFinalBillClaimsMissingLastWorkingDate:
     @pytest.mark.parametrize(
         "claim_type", [ClaimType.PAYMENT_ON_ACCOUNT, ClaimType.NIL_BILL]
     )
-    def test_ignores_other_claim_types(self, session, claim_type):
-        reference = _add_claim(session, "INQC-0000-0001", claim_type=claim_type)
+    def test_ignores_other_claim_types(self, session, seeded_application, claim_type):
+        reference = _add_claim(
+            session, seeded_application, "INQC-0000-0001", claim_type=claim_type
+        )
 
         backfilled = backfill_last_working_date(
             session, apply=True, rng=random.Random(1)
@@ -95,9 +97,10 @@ class TestBackfillsFinalBillClaimsMissingLastWorkingDate:
         assert backfilled == []
         assert _last_working_date(session, reference) is None
 
-    def test_keeps_existing_last_working_date(self, session):
+    def test_keeps_existing_last_working_date(self, session, seeded_application):
         reference = _add_claim(
             session,
+            seeded_application,
             "INQC-0000-0001",
             last_working_date=EXISTING_LAST_WORKING_DATE,
         )
@@ -109,8 +112,8 @@ class TestBackfillsFinalBillClaimsMissingLastWorkingDate:
         assert backfilled == []
         assert _last_working_date(session, reference) == EXISTING_LAST_WORKING_DATE
 
-    def test_second_run_changes_nothing(self, session):
-        reference = _add_claim(session, "INQC-0000-0001")
+    def test_second_run_changes_nothing(self, session, seeded_application):
+        reference = _add_claim(session, seeded_application, "INQC-0000-0001")
         backfill_last_working_date(session, apply=True, rng=random.Random(1))
         first_value = _last_working_date(session, reference)
 

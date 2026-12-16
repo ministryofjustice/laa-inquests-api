@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from sentry_sdk.transport import Transport
 from sqlalchemy.orm import sessionmaker
-from sqlmodel import Session, SQLModel, StaticPool, create_engine
+from sqlmodel import Session, SQLModel, StaticPool, create_engine, select
 
 from app import api
 from app.auth.rbac import ROLE_PERMISSIONS_MAP
@@ -17,6 +17,7 @@ from app.db import get_session
 from app.db.session import CustomSession
 from app.models.application.enums import MeritsDecision, PreviousApplicationAnswer
 from app.models.application.index import (
+    Application,
     ProceedingId,
     PublicBodyId,
     SDSUploadClaimEvidenceResponse,
@@ -32,6 +33,12 @@ from app.routers.applications import (
 )
 from app.routers.dependencies import get_entra_auth_port
 from app.routers.monitoring import get_readiness_session_factory
+from tests.constants import (
+    SEED_LAA_REFERENCE,
+    TEST_USER_EMAIL,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories import (
     build_address,
     create_application,
@@ -41,13 +48,6 @@ from tests.factories import (
 )
 
 SECRET_KEY = "TEST_KEY"
-
-# The seeded application, and the firm, office and user that the auth mock below
-# represents. Many tests assert on these, so they are defined once here.
-SEED_LAA_REFERENCE = "INQ-123-456"
-TEST_USER_FIRM_CODE = "0A123B"
-TEST_USER_OFFICE_ID = "0U651L"
-TEST_USER_EMAIL = "test@example.com"
 
 
 def _new_engine():
@@ -90,11 +90,6 @@ def seeded_template_db():
             laa_reference=SEED_LAA_REFERENCE,
             coroners_letter_id=coroners_letter.coroners_letter_id,
             public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
-            provider_overrides={
-                "firm_code": TEST_USER_FIRM_CODE,
-                "office_id": TEST_USER_OFFICE_ID,
-                "email_address": TEST_USER_EMAIL,
-            },
             client_overrides={
                 "client_first_name": "Test",
                 "client_last_name": "Surname",
@@ -138,6 +133,14 @@ def session_fixture(seeded_template_db):
     )
     with test_session() as db_session:
         yield db_session
+
+
+@pytest.fixture
+def seeded_application(session: Session) -> Application:
+    """The application that every test database starts with, found by its reference."""
+    return session.exec(
+        select(Application).where(Application.laa_reference == SEED_LAA_REFERENCE)
+    ).one()
 
 
 @pytest.fixture(scope="session", autouse=True)

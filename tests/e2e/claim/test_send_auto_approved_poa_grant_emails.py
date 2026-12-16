@@ -9,7 +9,6 @@ from app.adapters.claim_repository_adapter import ClaimRepositoryAdapter
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus
 from app.models.claim.index import Claim
 from app.models.history.enums import HistoryEventReference
@@ -17,13 +16,14 @@ from app.models.history.index import HistoryEvent
 from app.use_cases.send_auto_approved_poa_claim_emails import (
     SendAutoApprovedPoaClaimEmailsUseCase,
 )
+from tests.constants import (
+    TEST_USER_EMAIL,
+)
 from tests.factories import create_application
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 FIRM_NAME = "Test Firm Name"
 BATCH_RUN_TIME = datetime(2026, 9, 7, 9, 0, tzinfo=UTC)
-FIRM_CODE = "0A123B"
-OFFICE_ID = "0U651L"
 
 
 def _build_batch_use_case(session):
@@ -85,13 +85,14 @@ def _email_sent_events(session, claim_reference):
     ]
 
 
-def test_single_auto_approved_poa_claim_is_emailed_when_batch_runs(session, client):
+def test_single_auto_approved_poa_claim_is_emailed_when_batch_runs(
+    session, client, seeded_application
+):
     """A single POA claim auto-approved within the window is emailed at batch time."""
-    laa_reference = session.exec(select(Application)).first().laa_reference
     claim = _auto_approve_poa_claim(
         session,
         client,
-        laa_reference,
+        seeded_application.laa_reference,
         submission_date=BATCH_RUN_TIME - timedelta(hours=24),
     )
 
@@ -101,33 +102,28 @@ def test_single_auto_approved_poa_claim_is_emailed_when_batch_runs(session, clie
     gov_notify_port.send_claim_granted_decision_email.assert_called_once()
     call_kwargs = gov_notify_port.send_claim_granted_decision_email.call_args.kwargs
     assert call_kwargs["claim"].claim_id == claim.claim_id
-    assert call_kwargs["recipient_email"] == "test@example.com"
+    assert call_kwargs["recipient_email"] == TEST_USER_EMAIL
     assert call_kwargs["firm_name"] == FIRM_NAME
 
     assert len(_email_sent_events(session, claim.claim_reference)) == 1
 
 
 def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
-    session, client
+    session, client, seeded_application
 ):
     """Multiple POA claims within the same window are each emailed once per batch run."""
     submission_date = BATCH_RUN_TIME - timedelta(hours=24)
 
-    first_laa_reference = session.exec(select(Application)).first().laa_reference
     first_claim = _auto_approve_poa_claim(
         session,
         client,
-        first_laa_reference,
+        seeded_application.laa_reference,
         submission_date,
     )
 
     second_application = create_application(
         session,
-        provider_overrides={
-            "firm_code": FIRM_CODE,
-            "office_id": OFFICE_ID,
-            "email_address": "second@example.com",
-        },
+        provider_overrides={"email_address": "second@example.com"},
         proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
     )
     second_claim = _auto_approve_poa_claim(
@@ -145,19 +141,20 @@ def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
         call.kwargs["recipient_email"]
         for call in gov_notify_port.send_claim_granted_decision_email.call_args_list
     }
-    assert recipients == {"test@example.com", "second@example.com"}
+    assert recipients == {TEST_USER_EMAIL, "second@example.com"}
 
     assert len(_email_sent_events(session, first_claim.claim_reference)) == 1
     assert len(_email_sent_events(session, second_claim.claim_reference)) == 1
 
 
-def test_claim_auto_approved_outside_the_window_is_not_emailed(session, client):
+def test_claim_auto_approved_outside_the_window_is_not_emailed(
+    session, client, seeded_application
+):
     """A claim auto-approved before the 48-hour window is not emailed by the batch."""
-    laa_reference = session.exec(select(Application)).first().laa_reference
     claim = _auto_approve_poa_claim(
         session,
         client,
-        laa_reference,
+        seeded_application.laa_reference,
         submission_date=BATCH_RUN_TIME - timedelta(hours=49),
     )
 

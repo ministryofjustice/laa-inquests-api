@@ -1,18 +1,16 @@
 import pytest
-from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
+from tests.constants import TEST_USER_EMAIL, TEST_USER_OFFICE_ID
 from tests.factories import create_coroners_letter
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
 
 def test_200_read_application_by_reference_returns_expected_application(
-    session, client
+    client, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    first_application_laa_reference = first_application_row.laa_reference
+    first_application_laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{first_application_laa_reference}",
@@ -26,9 +24,10 @@ def test_200_read_application_by_reference_returns_expected_application(
     assert requested_application["laaReference"] == first_application_laa_reference
 
 
-def test_200_proceeding_details_included_on_application_response(session, client):
-    first_application_row = session.exec(select(Application)).first()
-    first_application_laa_reference = first_application_row.laa_reference
+def test_200_proceeding_details_included_on_application_response(
+    client, seeded_application
+):
+    first_application_laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{first_application_laa_reference}",
@@ -45,9 +44,10 @@ def test_200_proceeding_details_included_on_application_response(session, client
     assert isinstance(proceeding["proceedingDescription"], str)
 
 
-def test_200_client_addresses_included_on_application_response(session, client):
-    first_application_row = session.exec(select(Application)).first()
-    first_application_laa_reference = first_application_row.laa_reference
+def test_200_client_addresses_included_on_application_response(
+    client, seeded_application
+):
+    first_application_laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{first_application_laa_reference}",
@@ -71,10 +71,9 @@ def test_200_client_addresses_included_on_application_response(session, client):
 
 
 def test_200_returns_client_correspondence_recipient_flag_when_client_is_recipient(
-    session, client
+    client, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    first_application_laa_reference = first_application_row.laa_reference
+    first_application_laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{first_application_laa_reference}",
@@ -133,7 +132,7 @@ def test_200_returns_explicit_correspondence_recipient_from_stored_application(
                 "clientRelationshipToDeceased": "guardian",
             },
             "provider": {
-                "officeId": "0U651L",
+                "officeId": TEST_USER_OFFICE_ID,
                 "emailAddress": "provider@example.com",
             },
         },
@@ -174,9 +173,8 @@ def test_404_read_application_returns_404_when_not_found(client):
     assert response.status_code == 404
 
 
-def test_200_get_application_includes_provider_email(session, client):
-    first_application_row = session.exec(select(Application)).first()
-    laa_reference = first_application_row.laa_reference
+def test_200_get_application_includes_provider_email(client, seeded_application):
+    laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{laa_reference}",
@@ -187,12 +185,13 @@ def test_200_get_application_includes_provider_email(session, client):
     )
 
     assert response.status_code == 200
-    assert response.json()["provider"]["emailAddress"] == "test@example.com"
+    assert response.json()["provider"]["emailAddress"] == TEST_USER_EMAIL
 
 
-def test_200_provider_details_included_on_application_response(session, client):
-    first_application_row = session.exec(select(Application)).first()
-    first_application_laa_reference = first_application_row.laa_reference
+def test_200_provider_details_included_on_application_response(
+    client, seeded_application
+):
+    first_application_laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{first_application_laa_reference}",
@@ -204,13 +203,15 @@ def test_200_provider_details_included_on_application_response(session, client):
 
     provider = response.json()["provider"]
     assert provider["firmName"] == "Test Firm Name"
-    assert provider["accountNumber"] == "0U651L"
+    assert provider["accountNumber"] == TEST_USER_OFFICE_ID
     assert provider["officeAddress"]["addressLine1"] == "Test Office Street"
     assert provider["officeAddress"]["townOrCity"] == "Test City"
     assert provider["officeAddress"]["postcode"] == "TE1 1ST"
 
 
-def test_200_provider_fields_are_null_when_provider_api_unavailable(session):
+def test_200_provider_fields_are_null_when_provider_api_unavailable(
+    session, seeded_application
+):
     from unittest.mock import MagicMock
 
     from fastapi.testclient import TestClient
@@ -229,9 +230,8 @@ def test_200_provider_fields_are_null_when_provider_api_unavailable(session):
     try:
         with TestClient(api) as test_client:
             api.dependency_overrides[get_session] = lambda: session
-            first_application_row = session.exec(select(Application)).first()
             response = test_client.get(
-                f"/applications/{first_application_row.laa_reference}",
+                f"/applications/{seeded_application.laa_reference}",
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded",
                     "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",
@@ -245,10 +245,9 @@ def test_200_provider_fields_are_null_when_provider_api_unavailable(session):
 
 
 def test_200_read_application_response_includes_coroners_letter_file_name(
-    session, client
+    session, client, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    laa_reference = first_application_row.laa_reference
+    laa_reference = seeded_application.laa_reference
 
     coroners_letter = create_coroners_letter(
         session,
@@ -256,8 +255,8 @@ def test_200_read_application_response_includes_coroners_letter_file_name(
         file_name="test-document.pdf",
     )
 
-    first_application_row.coroners_letter_id = coroners_letter.coroners_letter_id
-    session.add(first_application_row)
+    seeded_application.coroners_letter_id = coroners_letter.coroners_letter_id
+    session.add(seeded_application)
     session.commit()
 
     response = client.get(
@@ -273,12 +272,10 @@ def test_200_read_application_response_includes_coroners_letter_file_name(
 
 
 def test_200_potential_duplicate_applications_is_empty_when_no_duplicates_exist(
-    session, client
+    client, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-
     response = client.get(
-        f"/applications/{first_application_row.laa_reference}",
+        f"/applications/{seeded_application.laa_reference}",
         headers={
             "Content-Type": "application/x-www-form-urlencoded",
             "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",

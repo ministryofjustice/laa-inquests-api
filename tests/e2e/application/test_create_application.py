@@ -12,6 +12,7 @@ from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
 from app.routers.dependencies.entra_auth import get_current_provider_office_codes
 from app.use_cases.exceptions import ProviderOfficeNotFoundError
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import create_coroners_letter
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
@@ -55,7 +56,7 @@ def _make_request_body(client_overrides=None):
             "clientRelationshipToDeceased": "guardian",
         },
         "provider": {
-            "officeId": "0U651L",
+            "officeId": TEST_USER_OFFICE_ID,
             "emailAddress": "provider@example.com",
         },
     }
@@ -228,7 +229,7 @@ class TestCreateApplication:
         application = session.exec(
             select(Application).where(Application.laa_reference == laa_reference)
         ).one()
-        assert application.provider.firm_code == "0A123B"
+        assert application.provider.firm_code == TEST_USER_FIRM_CODE
 
     def test_201_create_application_creates_history_event(
         self, client, session, valid_application_body
@@ -267,10 +268,8 @@ class TestCreateApplication:
         assert history_event.application_id == application.application_id
 
     def test_201_create_application_records_existing_application_as_potential_duplicate(
-        self, client, session, valid_application_body
+        self, client, valid_application_body, seeded_application
     ):
-        existing_application = session.exec(select(Application)).first()
-
         create_response = _post_application(client, valid_application_body)
 
         assert create_response.status_code == 201
@@ -286,8 +285,8 @@ class TestCreateApplication:
         assert read_response.status_code == 200
         assert read_response.json()["potentialDuplicateApplications"] == [
             {
-                "laaReference": existing_application.laa_reference,
-                "status": existing_application.overall_decision,
+                "laaReference": seeded_application.laa_reference,
+                "status": seeded_application.overall_decision,
             }
         ]
 
@@ -357,7 +356,7 @@ class TestCreateApplication:
     def test_201_create_application_response_contains_coroners_letter(self, client):
         upload_response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "test-file_abc123.pdf",
@@ -444,7 +443,7 @@ class TestCreateApplication:
         )
 
         api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
-            {"0U651L", "OTHER_OFFICE"}
+            {TEST_USER_OFFICE_ID, "OTHER_OFFICE"}
         )
 
         initial_count = len(session.exec(select(Application)).all())

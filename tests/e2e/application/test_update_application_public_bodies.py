@@ -8,12 +8,10 @@ from app.models.history.index import HistoryEvent
 
 
 def test_204_update_application_public_bodies_updates_the_application_public_bodies(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-
     response = client.patch(
-        f"/applications/{application.laa_reference}/public-bodies",
+        f"/applications/{seeded_application.laa_reference}/public-bodies",
         json={"publicBodies": ["Ministry of Defence"]},
         headers={
             "Content-Type": "application/json",
@@ -23,7 +21,7 @@ def test_204_update_application_public_bodies_updates_the_application_public_bod
 
     assert response.status_code == 204
 
-    updated_application = session.get(Application, application.application_id)
+    updated_application = session.get(Application, seeded_application.application_id)
     assert updated_application is not None
     assert len(updated_application.public_bodies) == 1
     assert (
@@ -32,11 +30,11 @@ def test_204_update_application_public_bodies_updates_the_application_public_bod
     )
 
 
-def test_204_update_application_public_bodies_creates_history_event(session, client):
-    application = session.exec(select(Application)).first()
-
+def test_204_update_application_public_bodies_creates_history_event(
+    session, client, seeded_application
+):
     response = client.patch(
-        f"/applications/{application.laa_reference}/public-bodies",
+        f"/applications/{seeded_application.laa_reference}/public-bodies",
         json={"publicBodies": [PublicBodyId.MINISTRY_OF_DEFENCE]},
         headers={
             "Content-Type": "application/json",
@@ -48,7 +46,7 @@ def test_204_update_application_public_bodies_creates_history_event(session, cli
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.INTERESTED_PARTY_UPDATED
@@ -65,18 +63,17 @@ def test_204_update_application_public_bodies_creates_history_event(session, cli
 
 
 def test_422_update_application_public_bodies_when_application_not_granted(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
     original_public_body_ids = [
-        public_body.public_body_id for public_body in application.public_bodies
+        public_body.public_body_id for public_body in seeded_application.public_bodies
     ]
-    application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-    session.add(application.proceeding)
+    seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+    session.add(seeded_application.proceeding)
     session.commit()
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/public-bodies",
+        f"/applications/{seeded_application.laa_reference}/public-bodies",
         json={"publicBodies": [PublicBodyId.MINISTRY_OF_DEFENCE]},
         headers={
             "Content-Type": "application/json",
@@ -87,7 +84,7 @@ def test_422_update_application_public_bodies_when_application_not_granted(
     assert response.status_code == 422
     assert response.json() == {"detail": "Application is not granted"}
 
-    updated_application = session.get(Application, application.application_id)
+    updated_application = session.get(Application, seeded_application.application_id)
     assert updated_application is not None
     assert [
         public_body.public_body_id for public_body in updated_application.public_bodies
@@ -95,7 +92,7 @@ def test_422_update_application_public_bodies_when_application_not_granted(
     assert (
         session.exec(
             select(HistoryEvent).where(
-                (HistoryEvent.application_id == application.application_id)
+                (HistoryEvent.application_id == seeded_application.application_id)
                 & (
                     HistoryEvent.event_reference
                     == HistoryEventReference.INTERESTED_PARTY_UPDATED
@@ -123,11 +120,10 @@ def test_404_update_application_public_bodies_returns_not_found_for_not_found_ap
 
 
 def test_422_update_application_public_bodies_returns_unprocessable_entity_when_list_is_empty(
-    session, client
+    client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
     response = client.patch(
-        f"/applications/{application.laa_reference}/public-bodies",
+        f"/applications/{seeded_application.laa_reference}/public-bodies",
         json={"publicBodies": []},
         headers={
             "Content-Type": "application/json",

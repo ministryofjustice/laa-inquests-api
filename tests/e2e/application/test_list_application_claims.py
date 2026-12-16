@@ -1,10 +1,8 @@
 from decimal import Decimal
 
 import pytest
-from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import (
     ClaimDecisionStatus,
     ClaimStatus,
@@ -13,11 +11,8 @@ from app.models.claim.enums import (
     POAType,
 )
 from app.models.claim.index import Claim
-from tests.e2e.auth import (
-    TEST_PROVIDER_FIRM_CODE,
-    TEST_PROVIDER_OFFICE_ID,
-    set_token_office_codes,
-)
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
+from tests.e2e.auth import set_token_office_codes
 from tests.factories import (
     create_application,
     create_claim,
@@ -73,11 +68,11 @@ def _seed_final_bill_claim(
     )
 
 
-def test_200_returns_empty_list_when_application_has_no_claims(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
-
+def test_200_returns_empty_list_when_application_has_no_claims(
+    client, seeded_application
+):
     response = client.get(
-        f"/applications/{laa_reference}/claims?assessed=true",
+        f"/applications/{seeded_application.laa_reference}/claims?assessed=true",
         headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
     )
 
@@ -85,8 +80,10 @@ def test_200_returns_empty_list_when_application_has_no_claims(session, client):
     assert response.json() == []
 
 
-def test_200_assessed_true_returns_only_non_submitted_claims(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_assessed_true_returns_only_non_submitted_claims(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.SUBMITTED)
     assessed_claim = _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
 
@@ -113,8 +110,10 @@ def test_200_assessed_true_returns_only_non_submitted_claims(session, client):
     }
 
 
-def test_200_total_amount_uses_vat_zero_when_gross_is_zero(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_total_amount_uses_vat_zero_when_gross_is_zero(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
     claim.poa_type_id = POAType.EXPERT_COST
     claim.total_profit_cost_net = Decimal("0.00")
@@ -132,8 +131,10 @@ def test_200_total_amount_uses_vat_zero_when_gross_is_zero(session, client):
     assert response.json()[0]["totalAmount"] == "150.00"
 
 
-def test_200_total_amount_prefers_gross_when_vat_zero_also_present(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_total_amount_prefers_gross_when_vat_zero_also_present(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
 
     response = client.get(
@@ -145,8 +146,8 @@ def test_200_total_amount_prefers_gross_when_vat_zero_also_present(session, clie
     assert response.json()[0]["totalAmount"] == "1200.00"
 
 
-def test_200_includes_claim_status_for_each_claim(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_includes_claim_status_for_each_claim(session, client, seeded_application):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
 
     response = client.get(
@@ -158,8 +159,10 @@ def test_200_includes_claim_status_for_each_claim(session, client):
     assert response.json()[0]["statusId"] == "ACCEPTED"
 
 
-def test_200_includes_claim_decision_status_when_a_decision_exists(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_includes_claim_decision_status_when_a_decision_exists(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference, ClaimStatus.REJECTED)
     create_claim_decision(
         session, claim_id=claim.claim_id, decision=ClaimDecisionStatus.REJECT
@@ -174,8 +177,10 @@ def test_200_includes_claim_decision_status_when_a_decision_exists(session, clie
     assert response.json()[0]["claimDecisionStatus"] == "REJECT"
 
 
-def test_200_claim_decision_status_is_null_when_no_decision_exists(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_claim_decision_status_is_null_when_no_decision_exists(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
 
     response = client.get(
@@ -187,8 +192,10 @@ def test_200_claim_decision_status_is_null_when_no_decision_exists(session, clie
     assert response.json()[0]["claimDecisionStatus"] is None
 
 
-def test_200_assessed_false_returns_only_submitted_claims(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_assessed_false_returns_only_submitted_claims(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     submitted_claim = _seed_claim(session, laa_reference, ClaimStatus.SUBMITTED)
     _seed_claim(session, laa_reference, ClaimStatus.ACCEPTED)
 
@@ -203,8 +210,10 @@ def test_200_assessed_false_returns_only_submitted_claims(session, client):
     ]
 
 
-def test_200_returns_submitted_nil_bill_claim_for_providers(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_returns_submitted_nil_bill_claim_for_providers(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_final_bill_claim(session, laa_reference, ClaimStatus.SUBMITTED)
     response = client.get(
         f"/applications/{laa_reference}/claims?assessed=false",
@@ -216,8 +225,10 @@ def test_200_returns_submitted_nil_bill_claim_for_providers(session, client):
     assert body[0]["statusId"] == "SUBMITTED"
 
 
-def test_200_returns_pay_in_full_nil_bill_claim_for_providers(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_returns_pay_in_full_nil_bill_claim_for_providers(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_final_bill_claim(session, laa_reference, ClaimStatus.PAY_IN_FULL)
     response = client.get(
         f"/applications/{laa_reference}/claims?assessed=true",
@@ -229,8 +240,10 @@ def test_200_returns_pay_in_full_nil_bill_claim_for_providers(session, client):
     assert body[0]["statusId"] == "PAY_IN_FULL"
 
 
-def test_200_returns_submitted_final_bill_claim_for_providers(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_returns_submitted_final_bill_claim_for_providers(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.SUBMITTED, ClaimType.FINAL_BILL)
     response = client.get(
         f"/applications/{laa_reference}/claims?assessed=false",
@@ -242,8 +255,10 @@ def test_200_returns_submitted_final_bill_claim_for_providers(session, client):
     assert body[0]["statusId"] == "SUBMITTED"
 
 
-def test_200_returns_pay_in_full_final_bill_claim_for_providers(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_200_returns_pay_in_full_final_bill_claim_for_providers(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     _seed_claim(session, laa_reference, ClaimStatus.PAY_IN_FULL, ClaimType.FINAL_BILL)
     response = client.get(
         f"/applications/{laa_reference}/claims?assessed=true",
@@ -255,22 +270,18 @@ def test_200_returns_pay_in_full_final_bill_claim_for_providers(session, client)
     assert body[0]["statusId"] == "PAY_IN_FULL"
 
 
-def test_422_when_assessed_query_param_is_missing(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
-
+def test_422_when_assessed_query_param_is_missing(client, seeded_application):
     response = client.get(
-        f"/applications/{laa_reference}/claims",
+        f"/applications/{seeded_application.laa_reference}/claims",
         headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
     )
 
     assert response.status_code == 422
 
 
-def test_422_when_assessed_query_param_is_not_a_boolean(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
-
+def test_422_when_assessed_query_param_is_not_a_boolean(client, seeded_application):
     response = client.get(
-        f"/applications/{laa_reference}/claims?assessed=maybe",
+        f"/applications/{seeded_application.laa_reference}/claims?assessed=maybe",
         headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
     )
 
@@ -307,8 +318,8 @@ class TestListApplicationClaimsOfficeIdCheck:
     @pytest.mark.parametrize(
         ("application_office_id", "token_office_ids"),
         [
-            (TEST_PROVIDER_OFFICE_ID, {TEST_PROVIDER_OFFICE_ID}),
-            ("1A234B", {TEST_PROVIDER_OFFICE_ID, "1A234B"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("1A234B", {TEST_USER_OFFICE_ID, "1A234B"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -318,10 +329,7 @@ class TestListApplicationClaimsOfficeIdCheck:
         set_token_office_codes(token_office_ids)
         application = create_application(
             session,
-            provider_overrides={
-                "office_id": application_office_id,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
+            provider_overrides={"office_id": application_office_id},
         )
         claim = create_claim(session, application_id=application.application_id)
 
@@ -333,13 +341,13 @@ class TestListApplicationClaimsOfficeIdCheck:
     @pytest.mark.parametrize("assessed", ["true", "false"])
     @pytest.mark.parametrize(
         ("firm_code", "application_office_id"),
-        [(TEST_PROVIDER_FIRM_CODE, "1A234B"), ("5678", "test-office-id")],
+        [(TEST_USER_FIRM_CODE, "1A234B"), ("5678", "test-office-id")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_provider_cannot_list_claims_when_application_office_id_mismatches_with_the_one_in_their_token(
         self, session, client, firm_code, application_office_id, assessed
     ):
-        set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         application = create_application(
             session,
             provider_overrides={
@@ -364,13 +372,7 @@ class TestListApplicationClaimsOfficeIdCheck:
     def test_200_caseworker_can_list_claims_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application(
-            session,
-            provider_overrides={
-                "office_id": TEST_PROVIDER_OFFICE_ID,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
-        )
+        application = create_application(session)
         claim = create_claim(session, application_id=application.application_id)
 
         response = _list_claims(client, application.laa_reference, role=caseworker_role)

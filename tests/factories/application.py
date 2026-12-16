@@ -34,6 +34,11 @@ from app.models.application.index import (
     PublicBody,
     PublicBodyId,
 )
+from tests.constants import (
+    TEST_USER_EMAIL,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories._common import new_laa_reference, persist
 
 # Distinguishes "not provided" from an explicit None.
@@ -43,6 +48,14 @@ _UNSET = object()
 _OMIT = object()
 
 _CERTIFICATE_DATE = datetime(2026, 6, 18, tzinfo=UTC)
+
+# A persisted application belongs to the authenticated test user, so provider endpoints
+# accept it. In-memory ``build_provider`` keeps its own defaults.
+_TEST_USER_PROVIDER = {
+    "firm_code": TEST_USER_FIRM_CODE,
+    "office_id": TEST_USER_OFFICE_ID,
+    "email_address": TEST_USER_EMAIL,
+}
 
 # A persisted application points at the seeded Proceeding row and has no certificate yet.
 _PERSISTED_PROCEEDING = {
@@ -85,7 +98,7 @@ def create_address(session: Session, *, commit: bool = True, **overrides) -> Add
 def build_provider(**overrides) -> Provider:
     defaults = {
         "firm_code": "ABC123",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
         "email_address": "provider@example.com",
     }
     return Provider(**(defaults | overrides))
@@ -181,7 +194,7 @@ def build_coroners_letter(**overrides) -> CoronersLetter:
     defaults = {
         "sds_file_name": "test_sds_file.pdf",
         "file_name": "test_file.pdf",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
     }
     return CoronersLetter(**(defaults | overrides))
 
@@ -312,13 +325,14 @@ def create_application(
 ) -> Application:
     """Persist an application with its provider, client and deceased.
 
-    Pass an existing ``client``, ``deceased`` or ``provider`` to share it between
-    applications, or customise the ones created through the ``*_overrides`` dicts.
-    ``public_body_ids`` links seeded public bodies. The remaining ``**overrides``
-    apply to the Application itself.
+    The provider is the authenticated test user's (see ``tests/constants.py``), so
+    provider endpoints accept the application. Pass an existing ``client``,
+    ``deceased`` or ``provider`` to share it between applications, or customise the
+    ones created through the ``*_overrides`` dicts. ``public_body_ids`` links seeded
+    public bodies. The remaining ``**overrides`` apply to the Application itself.
     """
     provider = provider or create_provider(
-        session, commit=False, **(provider_overrides or {})
+        session, commit=False, **(_TEST_USER_PROVIDER | (provider_overrides or {}))
     )
     client = client or create_client(session, commit=False, **(client_overrides or {}))
     deceased = deceased or create_deceased(

@@ -1,18 +1,14 @@
 from datetime import UTC, datetime
 
-from sqlmodel import select
-
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.history.enums import ActorType, HistoryEventReference
 from tests.factories import create_history_event
 
 
 def test_200_get_application_history_returns_events_for_application_that_exists(
-    client, session
+    client, session, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    laa_reference = first_application_row.laa_reference
+    laa_reference = seeded_application.laa_reference
 
     # Create a history event for the application
     create_history_event(
@@ -22,7 +18,7 @@ def test_200_get_application_history_returns_events_for_application_that_exists(
         actor="provider@example.com",
         actor_type=ActorType.PROVIDER,
         event_data=None,
-        application_id=first_application_row.application_id,
+        application_id=seeded_application.application_id,
     )
 
     response = client.get(
@@ -51,10 +47,9 @@ def test_404_get_application_history_returns_404_for_application_that_does_not_e
 
 
 def test_200_get_application_history_returns_empty_list_when_no_events_exist(
-    client, session
+    client, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    laa_reference = first_application_row.laa_reference
+    laa_reference = seeded_application.laa_reference
 
     response = client.get(
         f"/applications/{laa_reference}/history",
@@ -67,10 +62,9 @@ def test_200_get_application_history_returns_empty_list_when_no_events_exist(
 
 
 def test_200_get_application_history_returns_events_in_reverse_chronological_order(
-    client, session
+    client, session, seeded_application
 ):
-    first_application_row = session.exec(select(Application)).first()
-    laa_reference = first_application_row.laa_reference
+    laa_reference = seeded_application.laa_reference
 
     create_history_event(
         session,
@@ -79,7 +73,7 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         actor="provider@example.com",
         actor_type=ActorType.PROVIDER,
         event_data=None,
-        application_id=first_application_row.application_id,
+        application_id=seeded_application.application_id,
     )
 
     create_history_event(
@@ -89,7 +83,7 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         actor="caseworker@example.com",
         actor_type=ActorType.CASEWORKER,
         event_data={"decision": "granted", "related_link": "/certificate/123"},
-        application_id=first_application_row.application_id,
+        application_id=seeded_application.application_id,
     )
 
     create_history_event(
@@ -99,7 +93,7 @@ def test_200_get_application_history_returns_events_in_reverse_chronological_ord
         actor="System",
         actor_type=ActorType.SYSTEM,
         event_data=None,
-        application_id=first_application_row.application_id,
+        application_id=seeded_application.application_id,
     )
 
     response = client.get(

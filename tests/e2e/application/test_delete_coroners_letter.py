@@ -10,6 +10,7 @@ from app.auth.rbac import Permission, Role, get_current_user_permissions
 from app.models.application.index import CoronersLetter
 from app.routers.applications import get_sds_port
 from app.use_cases.exceptions import CoronersLetterDeleteError
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.e2e.auth import set_token_office_codes
 from tests.factories import create_application, create_coroners_letter
 
@@ -17,7 +18,7 @@ from tests.factories import create_application, create_coroners_letter
 def _upload_coroners_letter_and_get_id(client, auth_token):
     upload_response = client.post(
         "/applications/upload-coroners-letter",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "coroners_letter.pdf",
@@ -85,8 +86,8 @@ class TestDeleteCoronersLetterOfficeIdCheck:
     @pytest.mark.parametrize(
         ("file_office", "token_offices"),
         [
-            ("0U651L", {"0U651L"}),
-            ("002", {"0U651L", "002"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("002", {TEST_USER_OFFICE_ID, "002"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -115,13 +116,13 @@ class TestDeleteCoronersLetterOfficeIdCheck:
 
     @pytest.mark.parametrize(
         ("firm_code", "file_office"),
-        [("0A123B", "002"), ("ZZ999Z", "003")],
+        [(TEST_USER_FIRM_CODE, "002"), ("ZZ999Z", "003")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_does_not_delete_letter_when_its_office_id_is_not_in_the_token(
         self, session, client, sds_files, firm_code, file_office
     ):
-        set_token_office_codes({"0U651L"})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         letter = create_coroners_letter(
             session,
             sds_file_name="stored-file-key",
@@ -187,14 +188,13 @@ class TestDeleteCoronersLetterAlreadySubmitted:
     def test_404_does_not_delete_letter_when_it_is_linked_to_a_submitted_application(
         self, session, client, sds_files
     ):
-        set_token_office_codes({"0U651L"})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         letter = create_coroners_letter(
             session, sds_file_name="stored-file-key", file_name="letter.pdf"
         )
         letter_id = letter.coroners_letter_id
         create_application(
             session,
-            provider_overrides={"firm_code": "0A123B", "office_id": "0U651L"},
             coroners_letter_id=letter_id,
         )
         files, sds = sds_files

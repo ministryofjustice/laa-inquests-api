@@ -3,14 +3,13 @@ from decimal import Decimal
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import InvoiceTypeCode, TaxCode
 from app.models.claim.index import Claim, ClaimPaymentExtract
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 
-def _post_claim(session, client, overrides=None):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def _post_claim(client, seeded_application, overrides=None):
+    laa_reference = seeded_application.laa_reference
     return client.post(
         f"/applications/{laa_reference}/claim",
         json=make_poa_claim_request_body(overrides),
@@ -36,8 +35,10 @@ def _payment_extracts(session, claim_id):
 
 
 class TestCreateClaimPaymentExtract:
-    def test_201_profit_cost_vat_claim_persists_payment_extract(self, session, client):
-        response = _post_claim(session, client)
+    def test_201_profit_cost_vat_claim_persists_payment_extract(
+        self, session, client, seeded_application
+    ):
+        response = _post_claim(client, seeded_application)
 
         assert response.status_code == 201
         claim_reference = response.json()["claimReference"]
@@ -57,11 +58,11 @@ class TestCreateClaimPaymentExtract:
         assert payment_extract.tax_code == TaxCode.GB_VAT_20
 
     def test_201_profit_cost_zero_vat_claim_persists_payment_extract(
-        self, session, client
+        self, session, client, seeded_application
     ):
         response = _post_claim(
-            session,
             client,
+            seeded_application,
             {
                 "totalProfitCostNet": None,
                 "totalProfitCostGross": None,
@@ -86,11 +87,11 @@ class TestCreateClaimPaymentExtract:
         assert payment_extract.tax_code == TaxCode.ZERO_VAT
 
     def test_201_expert_cost_gross_and_vat_zero_persists_two_payment_extracts(
-        self, session, client
+        self, session, client, seeded_application
     ):
         response = _post_claim(
-            session,
             client,
+            seeded_application,
             {
                 "poaTypeId": "EXPERT_COST",
                 "totalProfitCostNet": None,
@@ -127,11 +128,11 @@ class TestCreateClaimPaymentExtract:
         assert vat_zero_line.tax_code == TaxCode.ZERO_VAT
 
     def test_201_expert_cost_gross_only_persists_single_standard_extract(
-        self, session, client
+        self, session, client, seeded_application
     ):
         response = _post_claim(
-            session,
             client,
+            seeded_application,
             {
                 "poaTypeId": "EXPERT_COST",
                 "totalProfitCostNet": None,
@@ -155,11 +156,11 @@ class TestCreateClaimPaymentExtract:
         assert extracts[0].tax_code == TaxCode.GB_VAT_20
 
     def test_201_non_expert_disbursement_vat_zero_only_persists_single_zero_extract(
-        self, session, client
+        self, session, client, seeded_application
     ):
         response = _post_claim(
-            session,
             client,
+            seeded_application,
             {
                 "poaTypeId": "NON_EXPERT_DISBURSEMENT",
                 "totalProfitCostNet": None,

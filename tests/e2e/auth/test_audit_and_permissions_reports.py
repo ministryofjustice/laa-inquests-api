@@ -20,6 +20,7 @@ from app.routers.reports import (
     get_generate_payment_extract_report_use_case,
 )
 from app.use_cases.exceptions import AuditError
+from tests.constants import TEST_USER_EMAIL
 from tests.factories import build_report_audit
 
 # Report downloads are audited before permission is enforced:
@@ -124,7 +125,7 @@ def _assert_audit_persisted(session, audit_type, parameters):
     audit_entries = session.exec(select(ReportAudit)).all()
     assert len(audit_entries) == 1
     assert audit_entries[0].report_type == audit_type
-    assert audit_entries[0].user_email_address == "test@example.com"
+    assert audit_entries[0].user_email_address == TEST_USER_EMAIL
     assert audit_entries[0].parameters == parameters
 
 
@@ -179,7 +180,7 @@ def test_report_download_outcome_depends_on_permission_and_audit(
             build_report_audit(
                 id=ANY,
                 timestamp=ANY,
-                user_email_address="test@example.com",
+                user_email_address=TEST_USER_EMAIL,
                 report_type=audit_type,
                 parameters=parameters,
             )

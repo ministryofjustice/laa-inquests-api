@@ -4,6 +4,7 @@ import pytest
 
 from app import api
 from app.auth.rbac import Role, get_current_user_permissions
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.e2e.application.test_create_application import (
     _make_request_body as make_application_request_body,
 )
@@ -78,7 +79,7 @@ def test_201_upload_coroners_letter_returns_201_when_provider_application_user_t
 ):
     response = client.post(
         "/applications/upload-coroners-letter",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "coroners_letter.pdf",
@@ -113,7 +114,7 @@ class TestUploadClaimEvidenceAuth:
     ):
         response = client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "claim_evidence.pdf",
@@ -137,7 +138,7 @@ class TestDeleteClaimEvidenceAuth:
             session,
             sds_file_name="stored-claim-evidence_abc123.pdf",
             file_name="claim_evidence.pdf",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
         )
 
         response = client.delete(

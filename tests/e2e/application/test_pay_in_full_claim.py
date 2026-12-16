@@ -59,9 +59,9 @@ def _seed_claim(
 
 
 def test_204_pay_in_full_claim_creates_decision_amount_and_updates_status(
-    session, client
+    session, client, seeded_application
 ):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -96,12 +96,13 @@ def test_204_pay_in_full_claim_creates_decision_amount_and_updates_status(
     assert claim.status_id == ClaimStatus.PAY_IN_FULL
 
 
-def test_204_pay_in_full_claim_creates_history_event(session, client):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+def test_204_pay_in_full_claim_creates_history_event(
+    session, client, seeded_application
+):
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -113,7 +114,7 @@ def test_204_pay_in_full_claim_creates_history_event(session, client):
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.CLAIM_ASSESSMENT_COMPLETED
@@ -130,8 +131,10 @@ def test_204_pay_in_full_claim_creates_history_event(session, client):
     assert history_event.event_data["disbursement_vat_zero"] == "50.00"
 
 
-def test_204_pay_in_full_claim_persists_partial_amounts_as_null(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_204_pay_in_full_claim_persists_partial_amounts_as_null(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -170,8 +173,10 @@ def test_204_pay_in_full_claim_persists_partial_amounts_as_null(session, client)
     assert amount.disbursement_vat_zero == Decimal("50.00")
 
 
-def test_409_pay_in_full_claim_cannot_be_assessed_twice(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_409_pay_in_full_claim_cannot_be_assessed_twice(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -221,11 +226,9 @@ def test_404_pay_in_full_claim_when_application_does_not_exist(client):
     assert response.json()["detail"] == "Application not found"
 
 
-def test_404_pay_in_full_claim_when_claim_does_not_exist(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
-
+def test_404_pay_in_full_claim_when_claim_does_not_exist(client, seeded_application):
     response = client.patch(
-        f"/applications/{laa_reference}/claims/999999/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/999999/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -238,12 +241,11 @@ def test_404_pay_in_full_claim_when_claim_does_not_exist(session, client):
 
 
 def test_404_pay_in_full_claim_when_claim_belongs_to_another_application(
-    session, client
+    session, client, seeded_application
 ):
-    existing = session.exec(select(Application)).first()
     other_application = create_application(session)
 
-    claim = _seed_claim(session, existing.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
         f"/applications/{other_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
@@ -258,8 +260,8 @@ def test_404_pay_in_full_claim_when_claim_belongs_to_another_application(
     assert response.json()["detail"] == "Claim not found"
 
 
-def _post_pay_in_full(session, client, overrides):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def _post_pay_in_full(session, client, seeded_application, overrides):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
     return client.patch(
         f"/applications/{laa_reference}/claims/{claim.claim_reference}/pay-in-full",
@@ -271,10 +273,13 @@ def _post_pay_in_full(session, client, overrides):
     )
 
 
-def test_422_pay_in_full_claim_when_profit_cost_net_without_gross(session, client):
+def test_422_pay_in_full_claim_when_profit_cost_net_without_gross(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"profitCostGross": None, "profitCostVatZero": None},
     )
 
@@ -284,10 +289,13 @@ def test_422_pay_in_full_claim_when_profit_cost_net_without_gross(session, clien
     assert detail["message"] == "Enter the gross total for profit costs including VAT"
 
 
-def test_422_pay_in_full_claim_when_profit_cost_gross_without_net(session, client):
+def test_422_pay_in_full_claim_when_profit_cost_gross_without_net(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"profitCostNet": None, "profitCostVatZero": None},
     )
 
@@ -297,10 +305,13 @@ def test_422_pay_in_full_claim_when_profit_cost_gross_without_net(session, clien
     assert detail["message"] == "Enter the net total for profit costs excluding VAT"
 
 
-def test_422_pay_in_full_claim_when_all_profit_cost_totals_missing(session, client):
+def test_422_pay_in_full_claim_when_all_profit_cost_totals_missing(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "profitCostNet": None,
             "profitCostGross": None,
@@ -314,10 +325,13 @@ def test_422_pay_in_full_claim_when_all_profit_cost_totals_missing(session, clie
     assert detail["message"] == "Complete the total value of the claim to continue"
 
 
-def test_422_pay_in_full_claim_when_vat_zero_mixed_with_net_and_gross(session, client):
+def test_422_pay_in_full_claim_when_vat_zero_mixed_with_net_and_gross(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "profitCostNet": "1000.00",
             "profitCostGross": "1200.00",
@@ -334,10 +348,13 @@ def test_422_pay_in_full_claim_when_vat_zero_mixed_with_net_and_gross(session, c
     )
 
 
-def test_422_pay_in_full_claim_when_net_higher_than_gross(session, client):
+def test_422_pay_in_full_claim_when_net_higher_than_gross(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "profitCostNet": "1300.00",
             "profitCostGross": "1200.00",
@@ -352,21 +369,25 @@ def test_422_pay_in_full_claim_when_net_higher_than_gross(session, client):
 
 
 def test_422_pay_in_full_claim_when_profit_cost_has_more_than_two_decimal_places(
-    session, client
+    session, client, seeded_application
 ):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"profitCostNet": "1000.001", "profitCostVatZero": None},
     )
 
     assert response.status_code == 422
 
 
-def test_204_pay_in_full_claim_allows_zero_profit_cost_totals(session, client):
+def test_204_pay_in_full_claim_allows_zero_profit_cost_totals(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "profitCostNet": "0.00",
             "profitCostGross": "0.00",
@@ -377,10 +398,13 @@ def test_204_pay_in_full_claim_allows_zero_profit_cost_totals(session, client):
     assert response.status_code == 204
 
 
-def test_204_pay_in_full_claim_allows_vat_zero_only(session, client):
+def test_204_pay_in_full_claim_allows_vat_zero_only(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "profitCostNet": None,
             "profitCostGross": None,
@@ -391,10 +415,13 @@ def test_204_pay_in_full_claim_allows_vat_zero_only(session, client):
     assert response.status_code == 204
 
 
-def test_422_pay_in_full_claim_when_all_disbursement_totals_missing(session, client):
+def test_422_pay_in_full_claim_when_all_disbursement_totals_missing(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "disbursementNet": None,
             "disbursementGross": None,
@@ -408,10 +435,13 @@ def test_422_pay_in_full_claim_when_all_disbursement_totals_missing(session, cli
     assert detail["message"] == "Enter the total of the claim to continue"
 
 
-def test_422_pay_in_full_claim_when_disbursement_net_without_gross(session, client):
+def test_422_pay_in_full_claim_when_disbursement_net_without_gross(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"disbursementGross": None, "disbursementVatZero": None},
     )
 
@@ -421,10 +451,13 @@ def test_422_pay_in_full_claim_when_disbursement_net_without_gross(session, clie
     assert detail["message"] == "Enter the gross total of the claim"
 
 
-def test_422_pay_in_full_claim_when_disbursement_gross_without_net(session, client):
+def test_422_pay_in_full_claim_when_disbursement_gross_without_net(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"disbursementNet": None, "disbursementVatZero": None},
     )
 
@@ -437,11 +470,12 @@ def test_422_pay_in_full_claim_when_disbursement_gross_without_net(session, clie
 
 
 def test_422_pay_in_full_claim_when_disbursement_gross_not_greater_than_total(
-    session, client
+    session, client, seeded_application
 ):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "disbursementNet": "100.00",
             "disbursementGross": "120.00",
@@ -459,21 +493,25 @@ def test_422_pay_in_full_claim_when_disbursement_gross_not_greater_than_total(
 
 
 def test_422_pay_in_full_claim_when_disbursement_has_more_than_two_decimal_places(
-    session, client
+    session, client, seeded_application
 ):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {"disbursementNet": "100.001"},
     )
 
     assert response.status_code == 422
 
 
-def test_204_pay_in_full_claim_allows_disbursement_vat_zero_only(session, client):
+def test_204_pay_in_full_claim_allows_disbursement_vat_zero_only(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "disbursementNet": None,
             "disbursementGross": None,
@@ -485,11 +523,12 @@ def test_204_pay_in_full_claim_allows_disbursement_vat_zero_only(session, client
 
 
 def test_204_pay_in_full_claim_allows_disbursement_vat_zero_net_and_gross(
-    session, client
+    session, client, seeded_application
 ):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "disbursementNet": "100.00",
             "disbursementGross": "200.00",
@@ -500,10 +539,13 @@ def test_204_pay_in_full_claim_allows_disbursement_vat_zero_net_and_gross(
     assert response.status_code == 204
 
 
-def test_204_pay_in_full_claim_allows_all_zero_disbursement_totals(session, client):
+def test_204_pay_in_full_claim_allows_all_zero_disbursement_totals(
+    session, client, seeded_application
+):
     response = _post_pay_in_full(
         session,
         client,
+        seeded_application,
         {
             "disbursementNet": "0.00",
             "disbursementGross": "0.00",
@@ -515,13 +557,12 @@ def test_204_pay_in_full_claim_allows_all_zero_disbursement_totals(session, clie
 
 
 def test_204_pay_in_full_claim_sends_final_bill_paid_email_to_provider(
-    session, client, mock_gov_notify
+    session, client, mock_gov_notify, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -536,8 +577,8 @@ def test_204_pay_in_full_claim_sends_final_bill_paid_email_to_provider(
         mock_gov_notify.send_claim_final_bill_paid_decision_email.call_args.kwargs
     )
     assert call_kwargs["claim"].claim_id == claim.claim_id
-    assert call_kwargs["application"].laa_reference == application.laa_reference
-    assert call_kwargs["recipient_email"] == application.provider.email_address
+    assert call_kwargs["application"].laa_reference == seeded_application.laa_reference
+    assert call_kwargs["recipient_email"] == seeded_application.provider.email_address
     assert call_kwargs["firm_name"] == "Test Firm Name"
     assert call_kwargs["decision_amounts"].profit_cost_net == Decimal("1000.00")
     assert call_kwargs["decision_amounts"].profit_cost_gross == Decimal("1200.00")
@@ -546,12 +587,13 @@ def test_204_pay_in_full_claim_sends_final_bill_paid_email_to_provider(
     assert call_kwargs["decision_amounts"].disbursement_vat_zero == Decimal("50.00")
 
 
-def test_204_pay_in_full_claim_creates_email_history_event(session, client):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+def test_204_pay_in_full_claim_creates_email_history_event(
+    session, client, seeded_application
+):
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -563,7 +605,7 @@ def test_204_pay_in_full_claim_creates_email_history_event(session, client):
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.CLAIM_APPROVED_EMAIL
@@ -575,22 +617,21 @@ def test_204_pay_in_full_claim_creates_email_history_event(session, client):
     assert history_event.actor == ActorType.SYSTEM
     assert history_event.actor_type == ActorType.SYSTEM
     assert history_event.event_data == {
-        "recipient": application.provider.email_address,
+        "recipient": seeded_application.provider.email_address,
         "channel": NotificationType.EMAIL,
     }
 
 
 def test_500_pay_in_full_claim_fails_when_final_bill_paid_email_fails(
-    session, client, mock_gov_notify
+    session, client, mock_gov_notify, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
     mock_gov_notify.send_claim_final_bill_paid_decision_email.side_effect = Exception(
         "Gov Notify unavailable"
     )
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -657,14 +698,15 @@ def _extract_lines_for(session, claim_id: int) -> list[ClaimPaymentExtract]:
 
 
 def test_204_pay_in_full_final_bill_creates_payment_extract_in_expected_order(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    poa_claim = _seed_paid_poa_claim_with_extract(session, application.laa_reference)
-    claim = _seed_claim(session, application.laa_reference)
+    poa_claim = _seed_paid_poa_claim_with_extract(
+        session, seeded_application.laa_reference
+    )
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(
             {
                 "profitCostNet": "1000.00",
@@ -722,13 +764,12 @@ def test_204_pay_in_full_final_bill_creates_payment_extract_in_expected_order(
 
 
 def test_204_pay_in_full_fees_line_uses_zero_vat_when_vat_zero_supplied(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(
             {
                 "profitCostNet": None,
@@ -756,13 +797,12 @@ def test_204_pay_in_full_fees_line_uses_zero_vat_when_vat_zero_supplied(
 
 
 def test_204_pay_in_full_final_bill_creates_no_recoupments_without_paid_poa_claims(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(),
         headers={
             "Content-Type": "application/json",
@@ -787,13 +827,12 @@ _NIL_BILL_PAYLOAD = {
 
 
 def test_204_pay_in_full_final_bill_nil_bill_creates_single_zero_fees_line(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(_NIL_BILL_PAYLOAD),
         headers={
             "Content-Type": "application/json",
@@ -815,13 +854,12 @@ def test_204_pay_in_full_final_bill_nil_bill_creates_single_zero_fees_line(
 
 
 def test_204_pay_in_full_final_bill_nil_bill_via_vat_zero_fields_creates_single_zero_fees_line(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(
             {
                 "profitCostNet": None,
@@ -850,14 +888,15 @@ def test_204_pay_in_full_final_bill_nil_bill_via_vat_zero_fields_creates_single_
 
 
 def test_204_pay_in_full_final_bill_nil_bill_creates_zero_fees_line_then_recoupments(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    poa_claim = _seed_paid_poa_claim_with_extract(session, application.laa_reference)
-    claim = _seed_claim(session, application.laa_reference)
+    poa_claim = _seed_paid_poa_claim_with_extract(
+        session, seeded_application.laa_reference
+    )
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(_NIL_BILL_PAYLOAD),
         headers={
             "Content-Type": "application/json",
@@ -903,15 +942,14 @@ _NO_AMOUNTS_PAYLOAD = {
 
 
 def test_204_pay_in_full_nil_bill_claim_type_with_no_amounts_creates_single_zero_fees_line(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
     claim = _seed_claim(
-        session, application.laa_reference, claim_type=ClaimType.NIL_BILL
+        session, seeded_application.laa_reference, claim_type=ClaimType.NIL_BILL
     )
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json=_pay_in_full_payload(_NO_AMOUNTS_PAYLOAD),
         headers={
             "Content-Type": "application/json",
@@ -933,10 +971,12 @@ def test_204_pay_in_full_nil_bill_claim_type_with_no_amounts_creates_single_zero
 
 
 def test_422_pay_in_full_final_bill_claim_type_still_requires_totals_when_no_amounts_supplied(
-    session, client
+    session, client, seeded_application
 ):
     """Regression: the relaxed validation only applies to Nil bill claims."""
-    response = _post_pay_in_full(session, client, _NO_AMOUNTS_PAYLOAD)
+    response = _post_pay_in_full(
+        session, client, seeded_application, _NO_AMOUNTS_PAYLOAD
+    )
 
     assert response.status_code == 422
     detail = response.json()["detail"]
@@ -976,13 +1016,12 @@ def _seed_poa_claim(
 
 
 def test_204_pay_in_full_poa_profit_cost_claim_with_no_amounts_derives_decision_from_claim_totals(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_poa_claim(session, application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1012,13 +1051,12 @@ def test_204_pay_in_full_poa_profit_cost_claim_with_no_amounts_derives_decision_
 
 
 def test_204_pay_in_full_poa_profit_cost_claim_with_no_amounts_creates_extract_line_at_payment_rate(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_poa_claim(session, application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1040,12 +1078,11 @@ def test_204_pay_in_full_poa_profit_cost_claim_with_no_amounts_creates_extract_l
 
 
 def test_204_pay_in_full_poa_disbursement_claim_with_no_amounts_creates_disbursement_extract_lines(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
     claim = _seed_poa_claim(
         session,
-        application.laa_reference,
+        seeded_application.laa_reference,
         poa_type=POAType.EXPERT_COST,
         net=Decimal("100.00"),
         gross=Decimal("150.00"),
@@ -1053,7 +1090,7 @@ def test_204_pay_in_full_poa_disbursement_claim_with_no_amounts_creates_disburse
     )
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1075,14 +1112,13 @@ def test_204_pay_in_full_poa_disbursement_claim_with_no_amounts_creates_disburse
 
 
 def test_204_pay_in_full_poa_claim_with_no_amounts_creates_no_recoupment_lines(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    _seed_paid_poa_claim_with_extract(session, application.laa_reference)
-    claim = _seed_poa_claim(session, application.laa_reference)
+    _seed_paid_poa_claim_with_extract(session, seeded_application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1098,13 +1134,12 @@ def test_204_pay_in_full_poa_claim_with_no_amounts_creates_no_recoupment_lines(
 
 
 def test_204_pay_in_full_poa_claim_with_no_amounts_sends_granted_email_not_final_bill_email(
-    session, client, mock_gov_notify
+    session, client, mock_gov_notify, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_poa_claim(session, application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1118,19 +1153,18 @@ def test_204_pay_in_full_poa_claim_with_no_amounts_sends_granted_email_not_final
 
     call_kwargs = mock_gov_notify.send_claim_granted_decision_email.call_args.kwargs
     assert call_kwargs["claim"].claim_id == claim.claim_id
-    assert call_kwargs["application"].laa_reference == application.laa_reference
-    assert call_kwargs["recipient_email"] == application.provider.email_address
+    assert call_kwargs["application"].laa_reference == seeded_application.laa_reference
+    assert call_kwargs["recipient_email"] == seeded_application.provider.email_address
     assert call_kwargs["firm_name"] == "Test Firm Name"
 
 
 def test_204_pay_in_full_poa_claim_with_no_amounts_creates_assessment_completed_event_with_derived_amounts(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
-    claim = _seed_poa_claim(session, application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={},
         headers={
             "Content-Type": "application/json",
@@ -1142,7 +1176,7 @@ def test_204_pay_in_full_poa_claim_with_no_amounts_creates_assessment_completed_
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.CLAIM_ASSESSMENT_COMPLETED
@@ -1159,16 +1193,15 @@ def test_204_pay_in_full_poa_claim_with_no_amounts_creates_assessment_completed_
 
 
 def test_422_pay_in_full_poa_profit_cost_claim_rejects_manual_disbursement_amounts(
-    session, client
+    session, client, seeded_application
 ):
     """Regression: manual overrides are still validated per POA type group,
     even though the fast-track (empty body) path bypasses the command fields
     entirely."""
-    application = session.exec(select(Application)).first()
-    claim = _seed_poa_claim(session, application.laa_reference)
+    claim = _seed_poa_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={
             "profitCostNet": "1000.00",
             "profitCostGross": "1200.00",
@@ -1187,19 +1220,18 @@ def test_422_pay_in_full_poa_profit_cost_claim_rejects_manual_disbursement_amoun
 
 
 def test_422_pay_in_full_poa_disbursement_claim_rejects_manual_profit_cost_amounts(
-    session, client
+    session, client, seeded_application
 ):
-    application = session.exec(select(Application)).first()
     claim = _seed_poa_claim(
         session,
-        application.laa_reference,
+        seeded_application.laa_reference,
         poa_type=POAType.NON_EXPERT_DISBURSEMENT,
         net=Decimal("100.00"),
         gross=Decimal("150.00"),
     )
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/pay-in-full",
         json={"profitCostNet": "1000.00", "profitCostGross": "1200.00"},
         headers={
             "Content-Type": "application/json",

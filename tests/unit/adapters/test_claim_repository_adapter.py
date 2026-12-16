@@ -31,6 +31,7 @@ from app.models.claim.index import (
     ClaimInquestOutcome,
     DecisionReason,
 )
+from tests.constants import SEED_LAA_REFERENCE
 from tests.factories import (
     build_claim,
     build_domain_claim,
@@ -55,8 +56,8 @@ def adapter(session):
 
 
 @pytest.fixture
-def application_id(session):
-    return session.exec(select(Application)).first().application_id
+def application_id(seeded_application):
+    return seeded_application.application_id
 
 
 @pytest.fixture
@@ -66,6 +67,7 @@ def claim(session, application_id):
 
 def _paid_claim_with_extract(
     session,
+    application: Application,
     decided_at: datetime,
     *,
     claim_type: ClaimType = ClaimType.FINAL_BILL,
@@ -73,9 +75,8 @@ def _paid_claim_with_extract(
     invoice_amount: str = "100.00",
     decision: ClaimDecisionStatus = ClaimDecisionStatus.PAY_IN_FULL,
 ) -> Claim:
-    application_id = session.exec(select(Application)).first().application_id
     claim = create_claim(
-        session, application_id=application_id, claim_type_id=claim_type
+        session, application_id=application.application_id, claim_type_id=claim_type
     )
     create_claim_decision(
         session, claim_id=claim.claim_id, decision=decision, created_at=decided_at
@@ -564,13 +565,17 @@ class TestGetClaimReference:
 
 
 class TestGetOgdPublicBodiesByApplication:
-    def test_returns_bodies_as_enum_members(self, session, adapter, application_id):
+    def test_returns_bodies_as_enum_members(
+        self, session, adapter, application_id, seeded_application
+    ):
         create_application_public_body(
             session,
             application_id=application_id,
             public_body_id=PublicBodyId.MINISTRY_OF_JUSTICE,
         )
-        _paid_claim_with_extract(session, datetime(2025, 3, 15, tzinfo=UTC))
+        _paid_claim_with_extract(
+            session, seeded_application, datetime(2025, 3, 15, tzinfo=UTC)
+        )
 
         result = adapter.get_ogd_public_bodies_by_application(*OGD_WINDOW)
 
@@ -582,12 +587,21 @@ class TestGetOgdPublicBodiesByApplication:
 
 
 class TestIterOgdCostsReportLines:
-    def test_filters_on_decision_date_window_only(self, session, adapter):
-        inside = _paid_claim_with_extract(session, datetime(2025, 3, 1, tzinfo=UTC))
-        _paid_claim_with_extract(session, datetime(2025, 2, 28, 23, 59, 59, tzinfo=UTC))
-        _paid_claim_with_extract(session, datetime(2025, 4, 1, tzinfo=UTC))
+    def test_filters_on_decision_date_window_only(
+        self, session, adapter, seeded_application
+    ):
+        inside = _paid_claim_with_extract(
+            session, seeded_application, datetime(2025, 3, 1, tzinfo=UTC)
+        )
+        _paid_claim_with_extract(
+            session, seeded_application, datetime(2025, 2, 28, 23, 59, 59, tzinfo=UTC)
+        )
+        _paid_claim_with_extract(
+            session, seeded_application, datetime(2025, 4, 1, tzinfo=UTC)
+        )
         _paid_claim_with_extract(
             session,
+            seeded_application,
             datetime(2025, 3, 10, tzinfo=UTC),
             decision=ClaimDecisionStatus.REJECT,
         )
@@ -598,9 +612,10 @@ class TestIterOgdCostsReportLines:
             f"{inside.claim_reference}_001"
         ]
 
-    def test_maps_line_fields(self, session, adapter):
+    def test_maps_line_fields(self, session, adapter, seeded_application):
         claim = _paid_claim_with_extract(
             session,
+            seeded_application,
             datetime(2025, 3, 15, 12, tzinfo=UTC),
             claim_type=ClaimType.NIL_BILL,
             invoice_amount="0.00",
@@ -614,16 +629,19 @@ class TestIterOgdCostsReportLines:
         assert line.invoice_type == InvoiceTypeCode.FINAL_BILL_FEES
         assert line.invoice_amount == Decimal("0.00")
         assert line.tax_code == TaxCode.GB_VAT_20
-        assert line.laa_reference == "INQ-123-456"
+        assert line.laa_reference == SEED_LAA_REFERENCE
         assert (line.deceased_first_name, line.deceased_last_name) == (
             "Test",
             "Surname",
         )
         assert line.deceased_date_of_death == "2026-01-01"
 
-    def test_returns_recoupment_with_final_bill_decision(self, session, adapter):
+    def test_returns_recoupment_with_final_bill_decision(
+        self, session, adapter, seeded_application
+    ):
         final_bill = _paid_claim_with_extract(
             session,
+            seeded_application,
             datetime(2025, 3, 20, tzinfo=UTC),
             invoice_type=InvoiceTypeCode.RECOUPED,
             invoice_amount="-100.00",

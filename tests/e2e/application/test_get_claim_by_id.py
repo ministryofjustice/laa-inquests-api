@@ -2,11 +2,9 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from sqlmodel import select
 
 from app.auth.rbac import Role
 from app.domain.constants.claims import SUBSTANTIVE_CERTIFICATE_AMOUNT
-from app.models.application.index import Application
 from app.models.claim.enums import (
     ClaimDecisionStatus,
     ClaimType,
@@ -18,11 +16,8 @@ from app.models.claim.index import (
     Claim,
     ClaimDecision,
 )
-from tests.e2e.auth import (
-    TEST_PROVIDER_FIRM_CODE,
-    TEST_PROVIDER_OFFICE_ID,
-    set_token_office_codes,
-)
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
+from tests.e2e.auth import set_token_office_codes
 from tests.factories import (
     create_application,
     create_claim,
@@ -74,9 +69,9 @@ def _get_claim(client, laa_reference, claim_reference, role=Role.PROVIDER_CLAIMS
 
 class TestGetClaimBaseProperties:
     def test_200_get_claim_by_id_returns_expected_base_properties(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(
             session,
             laa_reference,
@@ -139,9 +134,9 @@ class TestGetClaimBaseProperties:
         ],
     )
     def test_200_get_claim_by_id_returns_total_amount_for_disbursement(
-        self, session, client, net, gross, vat_zero, expected_total
+        self, session, client, net, gross, vat_zero, expected_total, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(
             session,
             laa_reference,
@@ -160,8 +155,10 @@ class TestGetClaimBaseProperties:
         assert response.status_code == 200
         assert response.json()["totalAmount"] == expected_total
 
-    def test_200_get_claim_by_id_returns_final_bill_details(self, session, client):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+    def test_200_get_claim_by_id_returns_final_bill_details(
+        self, session, client, seeded_application
+    ):
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(
             session,
             laa_reference,
@@ -198,9 +195,9 @@ class TestGetClaimBaseProperties:
         assert body["numberOfCounselInstructed"] == "2"
 
     def test_200_get_claim_by_id_includes_substantive_cost_limitation(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -212,9 +209,9 @@ class TestGetClaimBaseProperties:
         assert response.json()["substantiveCostLimitation"] == 10000
 
     def test_200_get_claim_by_id_returns_stored_total_funds_remaining(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(
             session, laa_reference, total_funds_remaining_after_claim=Decimal("8800.00")
         )
@@ -228,9 +225,9 @@ class TestGetClaimBaseProperties:
         assert response.json()["totalFundsRemainingAfterClaim"] == "8800.00"
 
     def test_200_get_claim_by_id_total_funds_remaining_defaults_to_certificate_amount(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -245,8 +242,10 @@ class TestGetClaimBaseProperties:
 
 
 class TestGetClaimEvidence:
-    def test_200_get_claim_by_id_includes_claim_evidence(self, session, client):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+    def test_200_get_claim_by_id_includes_claim_evidence(
+        self, session, client, seeded_application
+    ):
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
         evidence = create_claim_evidence(
             session, claim_id=claim.claim_id, file_name="evidence.pdf"
@@ -264,9 +263,9 @@ class TestGetClaimEvidence:
         assert claim_evidence[0]["fileName"] == "evidence.pdf"
 
     def test_200_get_claim_by_id_includes_claim_evidence_file_size(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
         create_claim_evidence(session, claim_id=claim.claim_id, file_size=104448)
 
@@ -279,9 +278,9 @@ class TestGetClaimEvidence:
         assert response.json()["claimEvidence"][0]["fileSize"] == 104448
 
     def test_200_get_claim_by_id_claim_evidence_file_size_is_null_when_not_stored(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
         create_claim_evidence(session, claim_id=claim.claim_id)
 
@@ -294,9 +293,9 @@ class TestGetClaimEvidence:
         assert response.json()["claimEvidence"][0]["fileSize"] is None
 
     def test_200_get_claim_by_id_returns_empty_claim_evidence_when_none_linked(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -310,9 +309,9 @@ class TestGetClaimEvidence:
 
 class TestGetClaimDecision:
     def test_200_get_claim_by_id_includes_claim_decision_when_one_exists(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
         decision = _seed_decision(session, claim.claim_id)
 
@@ -333,9 +332,9 @@ class TestGetClaimDecision:
         ]
 
     def test_200_get_claim_by_id_includes_decision_amount_for_a_pay_in_full_decision(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         _seed_pay_in_full_decision(
             session,
@@ -362,9 +361,9 @@ class TestGetClaimDecision:
         }
 
     def test_200_get_claim_by_id_decision_amount_passes_through_zero_vat_amounts(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         _seed_pay_in_full_decision(
             session,
@@ -384,9 +383,9 @@ class TestGetClaimDecision:
         assert decision_amount["disbursementVatZero"] == "50.00"
 
     def test_200_get_claim_by_id_decision_amount_is_null_for_a_rejected_claim(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
         _seed_decision(session, claim.claim_id)
 
@@ -399,9 +398,9 @@ class TestGetClaimDecision:
         assert response.json()["claimDecision"]["decisionAmount"] is None
 
     def test_200_get_claim_by_id_claim_decision_is_null_when_none_exists(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -415,9 +414,9 @@ class TestGetClaimDecision:
 
 class TestGetClaimInquestOutcomes:
     def test_200_get_claim_by_id_includes_inquest_outcomes_as_enum_names(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         create_claim_inquest_outcome(
             session,
@@ -442,9 +441,9 @@ class TestGetClaimInquestOutcomes:
         }
 
     def test_200_get_claim_by_id_returns_empty_inquest_outcomes_when_none_linked(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -457,8 +456,10 @@ class TestGetClaimInquestOutcomes:
 
 
 class TestGetClaimCostTemplate:
-    def test_200_get_claim_by_id_includes_cost_template_file(self, session, client):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+    def test_200_get_claim_by_id_includes_cost_template_file(
+        self, session, client, seeded_application
+    ):
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         file_id = uuid.uuid4()
         create_claim_cost_template(
@@ -482,9 +483,9 @@ class TestGetClaimCostTemplate:
         )
 
     def test_200_get_claim_by_id_includes_cost_template_file_size(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference, claim_type_id=ClaimType.FINAL_BILL)
         file_id = uuid.uuid4()
         create_claim_evidence(
@@ -492,7 +493,7 @@ class TestGetClaimCostTemplate:
             claim_evidence_id=file_id,
             sds_file_name="template_abc123.xlsx",
             file_name="final_bill_costs.xlsx",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
             file_size=20480,
         )
         create_claim_cost_template(
@@ -511,9 +512,9 @@ class TestGetClaimCostTemplate:
         assert response.json()["claimCostTemplateFile"]["fileSize"] == 20480
 
     def test_200_get_claim_by_id_returns_null_cost_template_file_when_none_linked(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+        laa_reference = seeded_application.laa_reference
         claim = _seed_claim(session, laa_reference)
 
         response = client.get(
@@ -526,11 +527,9 @@ class TestGetClaimCostTemplate:
 
 
 class TestGetClaimNotFound:
-    def test_404_when_claim_does_not_exist(self, session, client):
-        laa_reference = session.exec(select(Application)).first().laa_reference
-
+    def test_404_when_claim_does_not_exist(self, client, seeded_application):
         response = client.get(
-            f"/applications/{laa_reference}/claims/999999",
+            f"/applications/{seeded_application.laa_reference}/claims/999999",
             headers={"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"},
         )
 
@@ -546,11 +545,12 @@ class TestGetClaimNotFound:
         assert response.status_code == 404
         assert response.json()["detail"] == "Application not found"
 
-    def test_404_when_claim_belongs_to_another_application(self, session, client):
-        existing = session.exec(select(Application)).first()
+    def test_404_when_claim_belongs_to_another_application(
+        self, session, client, seeded_application
+    ):
         other_application = create_application(session)
 
-        claim = _seed_claim(session, existing.laa_reference)
+        claim = _seed_claim(session, seeded_application.laa_reference)
 
         response = client.get(
             f"/applications/{other_application.laa_reference}/claims/{claim.claim_reference}",
@@ -565,8 +565,8 @@ class TestGetClaimOfficeIdCheck:
     @pytest.mark.parametrize(
         ("application_office_id", "token_office_ids"),
         [
-            (TEST_PROVIDER_OFFICE_ID, {TEST_PROVIDER_OFFICE_ID}),
-            ("1A234B", {TEST_PROVIDER_OFFICE_ID, "1A234B"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("1A234B", {TEST_USER_OFFICE_ID, "1A234B"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -576,10 +576,7 @@ class TestGetClaimOfficeIdCheck:
         set_token_office_codes(token_office_ids)
         application = create_application(
             session,
-            provider_overrides={
-                "office_id": application_office_id,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
+            provider_overrides={"office_id": application_office_id},
         )
         claim = create_claim(session, application_id=application.application_id)
 
@@ -590,13 +587,13 @@ class TestGetClaimOfficeIdCheck:
 
     @pytest.mark.parametrize(
         ("firm_code", "application_office_id"),
-        [(TEST_PROVIDER_FIRM_CODE, "1A234B"), ("ZZ999Z", "test-office-id")],
+        [(TEST_USER_FIRM_CODE, "1A234B"), ("ZZ999Z", "test-office-id")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_provider_cannot_get_claim_when_application_office_id_mismatches_with_the_one_in_the_token(
         self, session, client, firm_code, application_office_id
     ):
-        set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         application = create_application(
             session,
             provider_overrides={
@@ -621,13 +618,7 @@ class TestGetClaimOfficeIdCheck:
     def test_200_caseworker_can_get_claim_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application(
-            session,
-            provider_overrides={
-                "office_id": TEST_PROVIDER_OFFICE_ID,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
-        )
+        application = create_application(session)
         claim = create_claim(session, application_id=application.application_id)
 
         response = _get_claim(

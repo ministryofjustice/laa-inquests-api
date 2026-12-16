@@ -16,6 +16,7 @@ from app.models.claim.enums import (
     NumberOfCounselInstructed,
     POAType,
 )
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.factories.application import (
     build_application,
     build_application_proceeding,
@@ -63,7 +64,7 @@ def build_domain_coroners_letter(**overrides) -> DomainCoronersLetter:
     defaults = {
         "sds_file_name": "coroners-letter_abc123.pdf",
         "file_name": "test-coroners-letter.pdf",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
     }
     return DomainCoronersLetter(**(defaults | overrides))
 
@@ -72,7 +73,7 @@ def build_domain_claim_evidence(**overrides) -> DomainClaimEvidence:
     defaults = {
         "sds_file_name": "claim-evidence_abc123.pdf",
         "file_name": "test-claim-evidence.pdf",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
     }
     return DomainClaimEvidence(**(defaults | overrides))
 

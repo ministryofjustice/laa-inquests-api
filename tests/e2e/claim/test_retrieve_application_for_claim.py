@@ -1,11 +1,8 @@
 import pytest
 
 from app.auth.rbac import Role
-from tests.e2e.auth import (
-    TEST_PROVIDER_FIRM_CODE,
-    TEST_PROVIDER_OFFICE_ID,
-    set_token_office_codes,
-)
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
+from tests.e2e.auth import set_token_office_codes
 from tests.factories import create_application, create_claim
 
 UNKNOWN_CLAIM_REFERENCE = "INQC-ZZZZ-ZZZZ"
@@ -56,8 +53,8 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
     @pytest.mark.parametrize(
         ("application_office_id", "token_office_ids"),
         [
-            (TEST_PROVIDER_OFFICE_ID, {TEST_PROVIDER_OFFICE_ID}),
-            ("U68YP1", {TEST_PROVIDER_OFFICE_ID, "U68YP1"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("U68YP1", {TEST_USER_OFFICE_ID, "U68YP1"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -67,10 +64,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
         set_token_office_codes(token_office_ids)
         application = create_application(
             session,
-            provider_overrides={
-                "office_id": application_office_id,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
+            provider_overrides={"office_id": application_office_id},
         )
         claim = create_claim(session, application_id=application.application_id)
 
@@ -81,13 +75,13 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
 
     @pytest.mark.parametrize(
         ("firm_code", "application_office_id"),
-        [(TEST_PROVIDER_FIRM_CODE, "U68YP1"), ("ZZ999Z", "P38Y31")],
+        [(TEST_USER_FIRM_CODE, "U68YP1"), ("ZZ999Z", "P38Y31")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_provider_cannot_get_application_when_application_office_id_mismatches_with_the_one_in_the_token(
         self, session, client, firm_code, application_office_id
     ):
-        set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         application = create_application(
             session,
             provider_overrides={
@@ -110,13 +104,7 @@ class TestRetrieveApplicationForClaimOfficeIdCheck:
     def test_200_caseworker_gets_application_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application(
-            session,
-            provider_overrides={
-                "office_id": TEST_PROVIDER_OFFICE_ID,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
-            },
-        )
+        application = create_application(session)
         claim = create_claim(session, application_id=application.application_id)
 
         response = _retrieve_application(client, claim.claim_reference, caseworker_role)

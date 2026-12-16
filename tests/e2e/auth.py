@@ -5,9 +5,6 @@ from dataclasses import replace
 from app import api
 from app.routers.dependencies import get_entra_auth_port
 
-TEST_PROVIDER_OFFICE_ID = "0U651L"
-TEST_PROVIDER_FIRM_CODE = "1234"
-
 
 def set_token_office_codes(office_codes: set[str]) -> None:
     """Make the mocked Entra token carry these office codes instead of the default."""

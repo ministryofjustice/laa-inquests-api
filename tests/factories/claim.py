@@ -31,6 +31,7 @@ from app.models.claim.index import (
     ClaimPaymentExtract,
     DecisionReason,
 )
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.factories._common import new_claim_reference, new_invoice_number, persist
 
 
@@ -114,7 +115,7 @@ def build_claim_evidence(**overrides) -> ClaimEvidence:
     defaults = {
         "sds_file_name": "claim-evidence_abc123.pdf",
         "file_name": "test-claim-evidence.pdf",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
     }
     return ClaimEvidence(**(defaults | overrides))
 

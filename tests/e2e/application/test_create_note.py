@@ -5,14 +5,8 @@ from sqlmodel import select
 
 from app.adapters.history_event_repository_adapter import HistoryEventRepositoryAdapter
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.history.enums import ActorType
 from app.models.history.index import HistoryEvent
-
-
-@pytest.fixture
-def application(session) -> Application:
-    return session.exec(select(Application)).first()
 
 
 def _caseworker_headers(auth_token: str) -> dict[str, str]:
@@ -22,11 +16,13 @@ def _caseworker_headers(auth_token: str) -> dict[str, str]:
     }
 
 
-def test_204_create_note_adds_caseworker_history_event(session, client, application):
+def test_204_create_note_adds_caseworker_history_event(
+    session, client, seeded_application
+):
     note_text = "Case note with useful information."
 
     response = client.post(
-        f"/applications/{application.laa_reference}/note",
+        f"/applications/{seeded_application.laa_reference}/note",
         json={"noteText": note_text},
         headers=_caseworker_headers(Role.APPLICATIONS_CASEWORKER.value),
     )
@@ -36,7 +32,7 @@ def test_204_create_note_adds_caseworker_history_event(session, client, applicat
 
     history_events = session.exec(
         select(HistoryEvent).where(
-            HistoryEvent.application_id == application.application_id
+            HistoryEvent.application_id == seeded_application.application_id
         )
     ).all()
     history_event = next(
@@ -49,11 +45,11 @@ def test_204_create_note_adds_caseworker_history_event(session, client, applicat
     assert history_event.event_data == {"note_text": note_text}
 
 
-def test_204_create_note_accepts_10_000_characters(session, client, application):
+def test_204_create_note_accepts_10_000_characters(session, client, seeded_application):
     note_text = "a" * 10_000
 
     response = client.post(
-        f"/applications/{application.laa_reference}/note",
+        f"/applications/{seeded_application.laa_reference}/note",
         json={"noteText": note_text},
         headers=_caseworker_headers(Role.APPLICATIONS_CASEWORKER.value),
     )
@@ -61,7 +57,7 @@ def test_204_create_note_accepts_10_000_characters(session, client, application)
     assert response.status_code == 204
     history_events = session.exec(
         select(HistoryEvent).where(
-            HistoryEvent.application_id == application.application_id
+            HistoryEvent.application_id == seeded_application.application_id
         )
     ).all()
     assert any(event.event_data == {"note_text": note_text} for event in history_events)
@@ -76,9 +72,11 @@ def test_204_create_note_accepts_10_000_characters(session, client, application)
         {"noteText": "a" * 10_001},
     ],
 )
-def test_422_create_note_rejects_invalid_note_text(client, application, request_body):
+def test_422_create_note_rejects_invalid_note_text(
+    client, seeded_application, request_body
+):
     response = client.post(
-        f"/applications/{application.laa_reference}/note",
+        f"/applications/{seeded_application.laa_reference}/note",
         json=request_body,
         headers=_caseworker_headers(Role.APPLICATIONS_CASEWORKER.value),
     )
@@ -98,7 +96,7 @@ def test_404_create_note_returns_not_found_for_missing_application(client):
 
 
 def test_500_create_note_returns_generic_error_when_history_event_cannot_be_saved(
-    session, client, application
+    session, client, seeded_application
 ):
     with patch.object(
         HistoryEventRepositoryAdapter,
@@ -106,7 +104,7 @@ def test_500_create_note_returns_generic_error_when_history_event_cannot_be_save
         side_effect=Exception("History event persistence failed"),
     ):
         response = client.post(
-            f"/applications/{application.laa_reference}/note",
+            f"/applications/{seeded_application.laa_reference}/note",
             json={"noteText": "Case note"},
             headers=_caseworker_headers(Role.APPLICATIONS_CASEWORKER.value),
         )
@@ -116,7 +114,7 @@ def test_500_create_note_returns_generic_error_when_history_event_cannot_be_save
     assert (
         session.exec(
             select(HistoryEvent).where(
-                HistoryEvent.application_id == application.application_id
+                HistoryEvent.application_id == seeded_application.application_id
             )
         ).all()
         == []
