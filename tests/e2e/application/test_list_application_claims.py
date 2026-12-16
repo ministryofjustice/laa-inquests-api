@@ -13,11 +13,8 @@ from app.models.claim.enums import (
     POAType,
 )
 from app.models.claim.index import Claim
-from tests.e2e.auth import (
-    TEST_PROVIDER_FIRM_CODE,
-    TEST_PROVIDER_OFFICE_ID,
-    set_token_office_codes,
-)
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
+from tests.e2e.auth import set_token_office_codes
 from tests.factories import (
     create_application,
     create_claim,
@@ -307,8 +304,8 @@ class TestListApplicationClaimsOfficeIdCheck:
     @pytest.mark.parametrize(
         ("application_office_id", "token_office_ids"),
         [
-            (TEST_PROVIDER_OFFICE_ID, {TEST_PROVIDER_OFFICE_ID}),
-            ("1A234B", {TEST_PROVIDER_OFFICE_ID, "1A234B"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("1A234B", {TEST_USER_OFFICE_ID, "1A234B"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -320,7 +317,7 @@ class TestListApplicationClaimsOfficeIdCheck:
             session,
             provider_overrides={
                 "office_id": application_office_id,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
+                "firm_code": TEST_USER_FIRM_CODE,
             },
         )
         claim = create_claim(session, application_id=application.application_id)
@@ -333,13 +330,13 @@ class TestListApplicationClaimsOfficeIdCheck:
     @pytest.mark.parametrize("assessed", ["true", "false"])
     @pytest.mark.parametrize(
         ("firm_code", "application_office_id"),
-        [(TEST_PROVIDER_FIRM_CODE, "1A234B"), ("5678", "test-office-id")],
+        [(TEST_USER_FIRM_CODE, "1A234B"), ("5678", "test-office-id")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_provider_cannot_list_claims_when_application_office_id_mismatches_with_the_one_in_their_token(
         self, session, client, firm_code, application_office_id, assessed
     ):
-        set_token_office_codes({TEST_PROVIDER_OFFICE_ID})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         application = create_application(
             session,
             provider_overrides={
@@ -367,8 +364,8 @@ class TestListApplicationClaimsOfficeIdCheck:
         application = create_application(
             session,
             provider_overrides={
-                "office_id": TEST_PROVIDER_OFFICE_ID,
-                "firm_code": TEST_PROVIDER_FIRM_CODE,
+                "office_id": TEST_USER_OFFICE_ID,
+                "firm_code": TEST_USER_FIRM_CODE,
             },
         )
         claim = create_claim(session, application_id=application.application_id)

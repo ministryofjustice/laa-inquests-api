@@ -17,13 +17,12 @@ from app.models.history.index import HistoryEvent
 from app.use_cases.send_auto_approved_poa_claim_emails import (
     SendAutoApprovedPoaClaimEmailsUseCase,
 )
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import create_application
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 FIRM_NAME = "Test Firm Name"
 BATCH_RUN_TIME = datetime(2026, 9, 7, 9, 0, tzinfo=UTC)
-FIRM_CODE = "0A123B"
-OFFICE_ID = "0U651L"
 
 
 def _build_batch_use_case(session):
@@ -124,8 +123,8 @@ def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
     second_application = create_application(
         session,
         provider_overrides={
-            "firm_code": FIRM_CODE,
-            "office_id": OFFICE_ID,
+            "firm_code": TEST_USER_FIRM_CODE,
+            "office_id": TEST_USER_OFFICE_ID,
             "email_address": "second@example.com",
         },
         proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},

@@ -15,6 +15,11 @@ from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
 from app.use_cases.exceptions import ProviderDetailsRetrievalError
+from tests.constants import (
+    SEED_LAA_REFERENCE,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories import (
     create_application,
     create_history_event,
@@ -41,9 +46,7 @@ IN_RANGE = datetime(2025, 3, 15, 12, 0, tzinfo=UTC)
 # The longest permitted range: 30 days inclusive.
 DEFAULT_PARAMS = {"from": "2025-03-02", "to": "2025-03-31"}
 
-SEEDED_LAA_REFERENCE = "INQ-123-456"
-SEEDED_FIRM_NAME = "Firm 0A123B"
-SEEDED_OFFICE_ID = "0U651L"
+SEEDED_FIRM_NAME = f"Firm {TEST_USER_FIRM_CODE}"
 CLAIM_REFERENCE = "INQC-AAAA-BBBB"
 
 
@@ -87,7 +90,7 @@ def _add_view_event(
     session: Session,
     *,
     timestamp: datetime = IN_RANGE,
-    laa_reference: str = SEEDED_LAA_REFERENCE,
+    laa_reference: str = SEED_LAA_REFERENCE,
     page: ApplicationPageType = ApplicationPageType.OVERVIEW,
     user_email_address: str = "caseworker@example.com",
 ) -> ViewApplicationPagesAudit:
@@ -194,9 +197,9 @@ class TestGetAuditTrailReport:
             "Event date": "2025-03-15",
             "Event time": "12:00:00",
             "Username": "provider@example.com",
-            "Case reference": SEEDED_LAA_REFERENCE,
+            "Case reference": SEED_LAA_REFERENCE,
             "Firm name": SEEDED_FIRM_NAME,
-            "Office account number": SEEDED_OFFICE_ID,
+            "Office account number": TEST_USER_OFFICE_ID,
         }
 
     def test_200_caseworker_history_event_row_uses_email_and_has_no_firm_details(
@@ -215,7 +218,7 @@ class TestGetAuditTrailReport:
         row = _single_row(client)
 
         assert row["Username"] == "caseworker@example.com"
-        assert row["Case reference"] == SEEDED_LAA_REFERENCE
+        assert row["Case reference"] == SEED_LAA_REFERENCE
         assert row["Firm name"] == ""
         assert row["Office account number"] == ""
 
@@ -251,7 +254,7 @@ class TestGetAuditTrailReport:
         row = _single_row(client)
 
         assert row["Username"] == "System"
-        assert row["Case reference"] == SEEDED_LAA_REFERENCE
+        assert row["Case reference"] == SEED_LAA_REFERENCE
         assert row["Firm name"] == ""
         assert row["Office account number"] == ""
 
@@ -265,7 +268,7 @@ class TestGetAuditTrailReport:
             actor="Test Name",
             actor_type=ActorType.CASEWORKER,
             actor_email_address="caseworker@example.com",
-            event_data={"laa_reference": SEEDED_LAA_REFERENCE},
+            event_data={"laa_reference": SEED_LAA_REFERENCE},
         )
 
         row = _single_row(client)
@@ -306,7 +309,7 @@ class TestGetAuditTrailReport:
             ),
             (
                 HistoryEventReference.CERTIFICATE_CREATED,
-                {"laa_reference": SEEDED_LAA_REFERENCE},
+                {"laa_reference": SEED_LAA_REFERENCE},
                 "Certificate created",
                 "Certificate created",
             ),
@@ -442,7 +445,7 @@ class TestGetAuditTrailReport:
             "Event date": "2025-03-15",
             "Event time": "12:00:00",
             "Username": "caseworker@example.com",
-            "Case reference": SEEDED_LAA_REFERENCE,
+            "Case reference": SEED_LAA_REFERENCE,
             "Firm name": "",
             "Office account number": "",
         }
@@ -456,7 +459,7 @@ class TestGetAuditTrailReport:
 
         assert row["Event title"] == "Certificate viewed"
         assert row["Event description"] == "Certificate viewed"
-        assert row["Case reference"] == SEEDED_LAA_REFERENCE
+        assert row["Case reference"] == SEED_LAA_REFERENCE
 
     def test_200_view_row_for_an_unknown_case_is_still_reported(self, session, client):
         _add_view_event(session, laa_reference="INQ-999-999")
@@ -533,8 +536,8 @@ class TestGetAuditTrailReport:
             for row in rows
         ] == [
             ("09:00:00", "Application submitted", other.laa_reference),
-            ("09:30:00", "Case note added", SEEDED_LAA_REFERENCE),
-            ("10:00:00", "Application viewed", SEEDED_LAA_REFERENCE),
+            ("09:30:00", "Case note added", SEED_LAA_REFERENCE),
+            ("10:00:00", "Application viewed", SEED_LAA_REFERENCE),
             ("10:30:00", "Certificate viewed", other.laa_reference),
             ("11:30:00", "Report downloaded", ""),
         ]
@@ -555,7 +558,7 @@ class TestGetAuditTrailReport:
         rows = _rows(client)
 
         assert [(row["Firm name"], row["Office account number"]) for row in rows] == [
-            (SEEDED_FIRM_NAME, SEEDED_OFFICE_ID),
+            (SEEDED_FIRM_NAME, TEST_USER_OFFICE_ID),
             ("Firm 0B999C", "0X111Z"),
         ]
 
@@ -738,7 +741,7 @@ class TestGetAuditTrailReport:
         _add_history_event(session, _other_provider_application(session))
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
-            {"firmNumber": "0A123B", "firmName": SEEDED_FIRM_NAME}
+            {"firmNumber": TEST_USER_FIRM_CODE, "firmName": SEEDED_FIRM_NAME}
         ]
         _override_provider_details_port(mock_port)
 

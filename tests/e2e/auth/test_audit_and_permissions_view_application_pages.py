@@ -9,6 +9,7 @@ from app.models.audit.enums import ApplicationPageType
 from app.models.audit.index import ViewApplicationPagesAudit
 from app.routers.dependencies import auditer_permission_checker
 from app.use_cases.exceptions import AuditError
+from tests.constants import SEED_LAA_REFERENCE
 from tests.factories import build_view_application_pages_audit
 
 # Viewing an application page is audited before permission is enforced:
@@ -19,8 +20,6 @@ from tests.factories import build_view_application_pages_audit
 # | Denied     | Succeeds                       | 403, audit persisted         |
 # | Granted    | Fails (setup, write or commit) | 500, no application response |
 # | Denied     | Fails (setup, write or commit) | 403, no application response |
-
-LAA_REFERENCE = "INQ-123-456"
 
 # (path_suffix, page)
 APPLICATION_PAGES = [
@@ -42,7 +41,7 @@ AUDIT_OUTCOMES = [
 
 
 def _assert_application_returned(response):
-    assert response.json()["laaReference"] == LAA_REFERENCE
+    assert response.json()["laaReference"] == SEED_LAA_REFERENCE
 
 
 def _assert_application_blocked(response, expected_status):
@@ -55,7 +54,7 @@ def _assert_audit_persisted(session, page):
     audit_entries = session.exec(select(ViewApplicationPagesAudit)).all()
     assert len(audit_entries) == 1
     assert audit_entries[0].user_email_address == "test@example.com"
-    assert audit_entries[0].laa_reference == LAA_REFERENCE
+    assert audit_entries[0].laa_reference == SEED_LAA_REFERENCE
     assert audit_entries[0].page == page
 
 
@@ -91,7 +90,7 @@ def test_view_application_page_outcome_depends_on_permission_and_audit(
     )
 
     response = client.get(
-        f"/applications/{LAA_REFERENCE}{path_suffix}",
+        f"/applications/{SEED_LAA_REFERENCE}{path_suffix}",
         headers={"Authorization": f"Bearer {user_role.value}"},
     )
 
@@ -103,7 +102,7 @@ def test_view_application_page_outcome_depends_on_permission_and_audit(
                 id=ANY,
                 timestamp=ANY,
                 user_email_address="test@example.com",
-                laa_reference=LAA_REFERENCE,
+                laa_reference=SEED_LAA_REFERENCE,
                 page=page,
             )
         )

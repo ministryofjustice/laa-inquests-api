@@ -32,6 +32,12 @@ from app.routers.applications import (
 )
 from app.routers.dependencies import get_entra_auth_port
 from app.routers.monitoring import get_readiness_session_factory
+from tests.constants import (
+    SEED_LAA_REFERENCE,
+    TEST_USER_EMAIL,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories import (
     build_address,
     create_application,
@@ -41,13 +47,6 @@ from tests.factories import (
 )
 
 SECRET_KEY = "TEST_KEY"
-
-# The seeded application, and the firm, office and user that the auth mock below
-# represents. Many tests assert on these, so they are defined once here.
-SEED_LAA_REFERENCE = "INQ-123-456"
-TEST_USER_FIRM_CODE = "0A123B"
-TEST_USER_OFFICE_ID = "0U651L"
-TEST_USER_EMAIL = "test@example.com"
 
 
 def _new_engine():
