@@ -55,14 +55,14 @@ FILENAME_PATTERN = re.compile(
 )
 
 
-def _application(session: Session) -> Application:
-    return session.exec(select(Application)).first()
-
-
-def _claim(session: Session, claim_type: ClaimType = ClaimType.FINAL_BILL) -> Claim:
+def _claim(
+    session: Session,
+    application: Application,
+    claim_type: ClaimType = ClaimType.FINAL_BILL,
+) -> Claim:
     return create_claim(
         session,
-        application_id=_application(session).application_id,
+        application_id=application.application_id,
         claim_type_id=claim_type,
     )
 
@@ -104,17 +104,19 @@ def _add_extract(
 
 def _paid_claim(
     session: Session,
+    application: Application,
     claim_type: ClaimType = ClaimType.FINAL_BILL,
     decided_at: datetime = DECIDED_IN_RANGE,
     **extract_kwargs,
 ) -> tuple[Claim, ClaimPaymentExtract]:
-    claim = _claim(session, claim_type)
+    claim = _claim(session, application, claim_type)
     _add_decision(session, claim, decided_at)
     return claim, _add_extract(session, claim, **extract_kwargs)
 
 
-def _set_public_bodies(session: Session, bodies: list[PublicBodyId]) -> None:
-    application = _application(session)
+def _set_public_bodies(
+    session: Session, application: Application, bodies: list[PublicBodyId]
+) -> None:
     for existing in session.exec(select(ApplicationPublicBody)).all():
         session.delete(existing)
     session.commit()
@@ -174,8 +176,12 @@ class TestGetOgdCostsReport:
         filename = disposition.split("filename=", 1)[1].strip('"')
         assert FILENAME_PATTERN.match(filename)
 
-    def test_200_returns_headers_only_when_no_records_in_range(self, session, client):
-        _paid_claim(session, decided_at=datetime(2024, 1, 1, tzinfo=UTC))
+    def test_200_returns_headers_only_when_no_records_in_range(
+        self, session, client, seeded_application
+    ):
+        _paid_claim(
+            session, seeded_application, decided_at=datetime(2024, 1, 1, tzinfo=UTC)
+        )
 
         response = _get(client)
 
@@ -183,8 +189,10 @@ class TestGetOgdCostsReport:
         assert parse_csv_fieldnames(response.text) == OGD_COSTS_REPORT_HEADERS
         assert parse_csv_rows(response.text) == []
 
-    def test_200_row_contains_all_required_fields(self, session, client):
-        _set_public_bodies(session, [PublicBodyId.HOME_OFFICE])
+    def test_200_row_contains_all_required_fields(
+        self, session, client, seeded_application
+    ):
+        _set_public_bodies(session, seeded_application, [PublicBodyId.HOME_OFFICE])
         _set_deceased(
             session,
             deceased_first_name="Jane",
@@ -193,6 +201,7 @@ class TestGetOgdCostsReport:
         )
         claim, _ = _paid_claim(
             session,
+            seeded_application,
             invoice_amount="1234.50",
             tax_code=TaxCode.ZERO_VAT,
         )
@@ -221,17 +230,26 @@ class TestGetOgdCostsReport:
         ],
     )
     def test_200_includes_poa_final_bill_and_nil_bill_rows(
-        self, session, client, claim_type, invoice_type, expected_bill_type
+        self,
+        session,
+        client,
+        claim_type,
+        invoice_type,
+        expected_bill_type,
+        seeded_application,
     ):
-        _paid_claim(session, claim_type, invoice_type=invoice_type)
+        _paid_claim(session, seeded_application, claim_type, invoice_type=invoice_type)
 
         row = _single_row(client)
 
         assert row["Bill Type"] == expected_bill_type
 
-    def test_200_nil_bill_zero_amount_row_is_included(self, session, client):
+    def test_200_nil_bill_zero_amount_row_is_included(
+        self, session, client, seeded_application
+    ):
         _paid_claim(
             session,
+            seeded_application,
             ClaimType.NIL_BILL,
             invoice_amount="0.00",
             tax_code=TaxCode.ZERO_VAT,
@@ -242,14 +260,17 @@ class TestGetOgdCostsReport:
         assert row["Invoice Amount"] == "0.00"
         assert row["Bill Type"] == "Nil bill"
 
-    def test_200_recoupment_row_is_negative_with_bill_type_poa(self, session, client):
+    def test_200_recoupment_row_is_negative_with_bill_type_poa(
+        self, session, client, seeded_application
+    ):
         _, poa_line = _paid_claim(
             session,
+            seeded_application,
             ClaimType.PAYMENT_ON_ACCOUNT,
             decided_at=datetime(2025, 2, 10, tzinfo=UTC),
             invoice_type=InvoiceTypeCode.POA,
         )
-        final_bill = _claim(session)
+        final_bill = _claim(session, seeded_application)
         _add_decision(session, final_bill, DECIDED_IN_RANGE)
         _add_extract(
             session,
@@ -265,14 +286,17 @@ class TestGetOgdCostsReport:
         assert row["Invoice Amount"] == "-100.00"
         assert row["Bill Type"] == "POA"
 
-    def test_200_recoupment_uses_final_bill_decision_date(self, session, client):
+    def test_200_recoupment_uses_final_bill_decision_date(
+        self, session, client, seeded_application
+    ):
         _, poa_line = _paid_claim(
             session,
+            seeded_application,
             ClaimType.PAYMENT_ON_ACCOUNT,
             decided_at=datetime(2025, 2, 10, tzinfo=UTC),
             invoice_type=InvoiceTypeCode.POA,
         )
-        final_bill = _claim(session)
+        final_bill = _claim(session, seeded_application)
         _add_decision(session, final_bill, datetime(2025, 3, 20, 9, 0, tzinfo=UTC))
         _add_extract(
             session,
@@ -286,8 +310,10 @@ class TestGetOgdCostsReport:
 
         assert row["Claim Decision Date"] == "2025-03-20"
 
-    def test_200_one_row_per_invoice_line_without_aggregation(self, session, client):
-        claim = _claim(session)
+    def test_200_one_row_per_invoice_line_without_aggregation(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_decision(session, claim)
         _add_extract(
             session,
@@ -317,20 +343,25 @@ class TestGetOgdCostsReport:
         assert [row["Invoice Amount"] for row in rows] == ["100.00", "50.00", "25.00"]
         assert len({row["Invoice Number"] for row in rows}) == 3
 
-    def test_200_single_public_body_is_listed(self, session, client):
-        _set_public_bodies(session, [PublicBodyId.MINISTRY_OF_JUSTICE])
-        _paid_claim(session)
+    def test_200_single_public_body_is_listed(
+        self, session, client, seeded_application
+    ):
+        _set_public_bodies(
+            session, seeded_application, [PublicBodyId.MINISTRY_OF_JUSTICE]
+        )
+        _paid_claim(session, seeded_application)
 
         assert _single_row(client)["Public Body(ies)"] == "Ministry of Justice"
 
     def test_200_multiple_public_bodies_are_separated_by_semicolon_and_space(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _set_public_bodies(
             session,
+            seeded_application,
             [PublicBodyId.MINISTRY_OF_JUSTICE, PublicBodyId.HOME_OFFICE],
         )
-        _paid_claim(session)
+        _paid_claim(session, seeded_application)
 
         assert (
             _single_row(client)["Public Body(ies)"]
@@ -338,7 +369,7 @@ class TestGetOgdCostsReport:
         )
 
     def test_200_filters_on_claim_decision_date_with_inclusive_utc_dates(
-        self, session, client
+        self, session, client, seeded_application
     ):
         decided_ats = {
             "before": datetime(2025, 2, 28, 23, 59, 59, tzinfo=UTC),
@@ -348,7 +379,7 @@ class TestGetOgdCostsReport:
         }
         invoice_numbers = {}
         for key, decided_at in decided_ats.items():
-            claim = _claim(session)
+            claim = _claim(session, seeded_application)
             _add_decision(session, claim, decided_at)
             # Invoice date is deliberately always outside the range.
             _add_extract(session, claim, invoice_date=date(2024, 6, 1))
@@ -362,44 +393,48 @@ class TestGetOgdCostsReport:
         }
 
     def test_200_rows_without_a_pay_in_full_decision_are_excluded(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        claim = _claim(session)
+        claim = _claim(session, seeded_application)
         _add_decision(session, claim, decision=ClaimDecisionStatus.REJECT)
         _add_extract(session, claim)
 
         assert _rows(client) == []
 
     def test_200_deceased_name_starting_with_formula_character_is_neutralised(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _set_deceased(session, deceased_first_name="=cmd", deceased_last_name="Doe")
-        _paid_claim(session)
+        _paid_claim(session, seeded_application)
 
         assert _single_row(client)["Name of Deceased"] == "'=cmd Doe"
 
     def test_500_when_date_of_death_is_not_an_iso_date_and_no_csv_is_returned(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _set_deceased(session, deceased_date_of_death="01-01-2026")
-        _paid_claim(session)
+        _paid_claim(session, seeded_application)
 
         response = _get(client)
 
         assert response.status_code == 500
         assert "text/csv" not in response.headers["content-type"]
 
-    def test_200_all_dates_are_formatted_yyyy_mm_dd(self, session, client):
+    def test_200_all_dates_are_formatted_yyyy_mm_dd(
+        self, session, client, seeded_application
+    ):
         _set_deceased(session, deceased_date_of_death="2025-01-02")
-        _paid_claim(session)
+        _paid_claim(session, seeded_application)
 
         row = _single_row(client)
 
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["Claim Decision Date"])
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["Date of Death"])
 
-    def test_200_supports_at_least_2000_records(self, session, client):
-        claim = _claim(session)
+    def test_200_supports_at_least_2000_records(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_decision(session, claim)
         create_many(
             session,
@@ -441,9 +476,9 @@ class TestGetOgdCostsReport:
         assert response.status_code == 422
 
     def test_422_when_date_range_exceeds_90_days_and_no_csv_is_returned(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _paid_claim(session)
+        _paid_claim(session, seeded_application)
 
         response = _get(client, {"from": "2025-01-01", "to": "2025-04-01"})
 
@@ -457,10 +492,10 @@ class TestGetOgdCostsReport:
         assert response.status_code == 200
 
     def test_500_when_case_has_no_public_bodies_and_no_csv_is_returned(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _set_public_bodies(session, [])
-        _paid_claim(session)
+        _set_public_bodies(session, seeded_application, [])
+        _paid_claim(session, seeded_application)
 
         response = _get(client)
 

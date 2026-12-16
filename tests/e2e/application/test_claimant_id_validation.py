@@ -2,15 +2,14 @@ import pytest
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.index import Claim
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
 
 
-def _create_claim(client, session, claimant_id):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def _create_claim(client, seeded_application, claimant_id):
+    laa_reference = seeded_application.laa_reference
     return client.post(
         f"/applications/{laa_reference}/claim",
         json=make_poa_claim_request_body({"claimantId": claimant_id}),
@@ -36,20 +35,24 @@ def _create_claim(client, session, claimant_id):
     ],
 )
 def test_422_claimant_id_rejects_values_that_are_not_mailbox_addresses(
-    session, client, value
+    client, value, seeded_application
 ):
-    assert _create_claim(client, session, value).status_code == 422
+    assert _create_claim(client, seeded_application, value).status_code == 422
 
 
 @pytest.mark.parametrize(
     "value", ["claimant-123@provider.co.uk", "o'brien+tag@firm.co.uk"]
 )
-def test_201_claimant_id_accepts_mailbox_style_addresses(session, client, value):
-    assert _create_claim(client, session, value).status_code == 201
+def test_201_claimant_id_accepts_mailbox_style_addresses(
+    client, value, seeded_application
+):
+    assert _create_claim(client, seeded_application, value).status_code == 201
 
 
-def test_201_claimant_id_is_stored_trimmed(session, client):
-    response = _create_claim(client, session, " claimant-123@provider.co.uk\n")
+def test_201_claimant_id_is_stored_trimmed(session, client, seeded_application):
+    response = _create_claim(
+        client, seeded_application, " claimant-123@provider.co.uk\n"
+    )
 
     assert response.status_code == 201
     stored = session.exec(

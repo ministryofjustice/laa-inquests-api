@@ -3,11 +3,9 @@ import uuid
 from unittest.mock import MagicMock
 
 import pytest
-from sqlmodel import select
 
 from app import api
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimType
 from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
@@ -79,12 +77,11 @@ class TestRetrieveClaimEvidence:
         )
 
     def test_200_retrieve_claim_evidence_returns_file_content_after_linked_to_claim(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         claim = create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             claim_type_id=ClaimType.PAYMENT_ON_ACCOUNT,
         )
         claim_evidence = _create_claim_evidence(session, claim_id=claim.claim_id)

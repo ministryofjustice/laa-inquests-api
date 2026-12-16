@@ -1,21 +1,19 @@
 from datetime import UTC, datetime
 
-from sqlmodel import select
-
 from app.auth.rbac import Role
 from app.models.application.enums import CorrespondenceRecipientType, MeritsDecision
-from app.models.application.index import Application
 from tests.factories import create_application
 
 
-def test_200_read_certificate_returns_expected_certificate_context(session, client):
-    application = session.exec(select(Application)).first()
-    application.proceeding.merits_decision = MeritsDecision.GRANTED
-    session.add(application)
+def test_200_read_certificate_returns_expected_certificate_context(
+    session, client, seeded_application
+):
+    seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
+    session.add(seeded_application)
     session.commit()
 
     response = client.get(
-        f"/applications/{application.laa_reference}/certificate",
+        f"/applications/{seeded_application.laa_reference}/certificate",
         headers={
             "Content-Type": "application/x-www-form-urlencoded",
             "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",
@@ -24,7 +22,7 @@ def test_200_read_certificate_returns_expected_certificate_context(session, clie
 
     assert response.status_code == 200
     body = response.json()
-    assert body["laaReference"] == application.laa_reference
+    assert body["laaReference"] == seeded_application.laa_reference
     assert body["clientName"] == "Test Surname"
     assert body["firmName"] == "Test Firm Name"
     assert body["officeAddress"] is not None

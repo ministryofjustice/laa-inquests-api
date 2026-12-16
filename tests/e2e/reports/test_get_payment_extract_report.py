@@ -4,7 +4,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app import api
 from app.auth.rbac import Role
@@ -39,25 +39,24 @@ IN_RANGE = datetime(2025, 3, 15, 12, 0, tzinfo=UTC)
 DEFAULT_PARAMS = {"from": "2025-03-01", "to": "2025-03-30"}
 
 
-def _application(session: Session) -> Application:
-    return session.exec(select(Application)).first()
-
-
 def _claim(
     session: Session,
+    application: Application,
     claim_type: ClaimType = ClaimType.FINAL_BILL,
     poa_type: POAType | None = None,
 ) -> Claim:
     return create_claim(
         session,
-        application_id=_application(session).application_id,
+        application_id=application.application_id,
         claim_type_id=claim_type,
         poa_type_id=poa_type,
     )
 
 
-def _set_client_name(session: Session, first_name: str, last_name: str) -> None:
-    client = _application(session).client
+def _set_client_name(
+    session: Session, application: Application, first_name: str, last_name: str
+) -> None:
+    client = application.client
     client.client_first_name = first_name
     client.client_last_name = last_name
     session.add(client)
@@ -134,8 +133,10 @@ class TestGetPaymentExtractReport:
         )
         assert parse_csv_fieldnames(response.text) == PAYMENT_EXTRACT_REPORT_HEADERS
 
-    def test_200_final_bill_fees_row_contains_expected_values(self, session, client):
-        claim = _claim(session)
+    def test_200_final_bill_fees_row_contains_expected_values(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_extract(
             session,
             claim,
@@ -144,7 +145,6 @@ class TestGetPaymentExtractReport:
             tax_code=TaxCode.GB_VAT_20,
             invoice_date=date(2025, 3, 10),
         )
-        application = _application(session)
 
         row = _single_row(client)
 
@@ -154,25 +154,28 @@ class TestGetPaymentExtractReport:
             "Invoice Date": "2025-03-10",
             "Invoice Type": "Inq Final Bill (Fees)",
             "Invoice Num": f"{claim.claim_reference}_001",
-            "Vendor Name": f"Firm {application.provider.firm_code}",
-            "Vendor Site Code": application.provider.office_id,
-            "Case Reference": application.laa_reference,
-            "Client Name": f"{application.client.client_first_name} {application.client.client_last_name}",
+            "Vendor Name": f"Firm {seeded_application.provider.firm_code}",
+            "Vendor Site Code": seeded_application.provider.office_id,
+            "Case Reference": seeded_application.laa_reference,
+            "Client Name": f"{seeded_application.client.client_first_name} {seeded_application.client.client_last_name}",
             "Tax Code": "GB VAT 20%",
             "Model Number": "Profit costs",
             "Provider Case Ref No": "",
         }
 
     def test_200_client_name_formula_split_across_names_is_neutralised(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _set_client_name(
             session,
+            seeded_application,
             first_name='=HYPERLINK("http://www.example.com","Click',
             last_name='CsvInjectionTest")',
         )
         _add_extract(
-            session, _claim(session), invoice_type=InvoiceTypeCode.FINAL_BILL_FEES
+            session,
+            _claim(session, seeded_application),
+            invoice_type=InvoiceTypeCode.FINAL_BILL_FEES,
         )
 
         assert (
@@ -182,29 +185,37 @@ class TestGetPaymentExtractReport:
 
     @pytest.mark.parametrize("trigger", ["=", "+", "-", "@", "\t", "\r"])
     def test_200_client_name_starting_with_formula_trigger_is_neutralised(
-        self, session, client, trigger
+        self, session, client, trigger, seeded_application
     ):
-        _set_client_name(session, first_name=f"{trigger}cmd", last_name="Doe")
+        _set_client_name(
+            session, seeded_application, first_name=f"{trigger}cmd", last_name="Doe"
+        )
         _add_extract(
-            session, _claim(session), invoice_type=InvoiceTypeCode.FINAL_BILL_FEES
+            session,
+            _claim(session, seeded_application),
+            invoice_type=InvoiceTypeCode.FINAL_BILL_FEES,
         )
 
         assert _single_row(client)["Client Name"] == f"'{trigger}cmd Doe"
 
     def test_200_client_name_with_formula_only_in_last_name_is_unchanged(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _set_client_name(session, first_name="John", last_name="=cmd")
+        _set_client_name(
+            session, seeded_application, first_name="John", last_name="=cmd"
+        )
         _add_extract(
-            session, _claim(session), invoice_type=InvoiceTypeCode.FINAL_BILL_FEES
+            session,
+            _claim(session, seeded_application),
+            invoice_type=InvoiceTypeCode.FINAL_BILL_FEES,
         )
 
         assert _single_row(client)["Client Name"] == "John =cmd"
 
     def test_200_final_bill_disbursement_row_is_expert_costs_disbursements(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        claim = _claim(session)
+        claim = _claim(session, seeded_application)
         _add_extract(
             session,
             claim,
@@ -219,8 +230,15 @@ class TestGetPaymentExtractReport:
         assert row["Invoice Type"] == "Inq Final Bill (Disb)"
         assert row["Tax Code"] == "ZERO VAT"
 
-    def test_200_poa_profit_cost_row_is_profit_costs_80_percent(self, session, client):
-        claim = _claim(session, ClaimType.PAYMENT_ON_ACCOUNT, POAType.PROFIT_COST)
+    def test_200_poa_profit_cost_row_is_profit_costs_80_percent(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(
+            session,
+            seeded_application,
+            ClaimType.PAYMENT_ON_ACCOUNT,
+            POAType.PROFIT_COST,
+        )
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.POA)
 
         row = _single_row(client)
@@ -233,9 +251,11 @@ class TestGetPaymentExtractReport:
         "poa_type", [POAType.EXPERT_COST, POAType.NON_EXPERT_DISBURSEMENT]
     )
     def test_200_poa_disbursement_row_is_expert_costs_disbursements(
-        self, session, client, poa_type
+        self, session, client, poa_type, seeded_application
     ):
-        claim = _claim(session, ClaimType.PAYMENT_ON_ACCOUNT, poa_type)
+        claim = _claim(
+            session, seeded_application, ClaimType.PAYMENT_ON_ACCOUNT, poa_type
+        )
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.POA)
 
         row = _single_row(client)
@@ -251,16 +271,18 @@ class TestGetPaymentExtractReport:
         ],
     )
     def test_200_recouped_row_takes_type_from_original_poa_line(
-        self, session, client, poa_type, description, model_number
+        self, session, client, poa_type, description, model_number, seeded_application
     ):
-        poa_claim = _claim(session, ClaimType.PAYMENT_ON_ACCOUNT, poa_type)
+        poa_claim = _claim(
+            session, seeded_application, ClaimType.PAYMENT_ON_ACCOUNT, poa_type
+        )
         original = _add_extract(
             session,
             poa_claim,
             invoice_type=InvoiceTypeCode.POA,
             created_at=datetime(2025, 1, 1, tzinfo=UTC),
         )
-        final_bill_claim = _claim(session)
+        final_bill_claim = _claim(session, seeded_application)
         _add_extract(
             session,
             final_bill_claim,
@@ -277,8 +299,10 @@ class TestGetPaymentExtractReport:
         assert row["Description"] == description
         assert row["Model Number"] == model_number
 
-    def test_200_nil_bill_zero_amount_row_is_included(self, session, client):
-        claim = _claim(session)
+    def test_200_nil_bill_zero_amount_row_is_included(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_extract(
             session,
             claim,
@@ -292,8 +316,10 @@ class TestGetPaymentExtractReport:
         assert row["Invoice Amount"] == "0.00"
         assert row["Description"] == "Profit costs"
 
-    def test_200_filters_rows_on_created_at_with_inclusive_dates(self, session, client):
-        claim = _claim(session)
+    def test_200_filters_rows_on_created_at_with_inclusive_dates(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         created_ats = {
             "before": datetime(2025, 2, 28, 23, 59, 59, tzinfo=UTC),
             "start": datetime(2025, 3, 1, 0, 0, tzinfo=UTC),
@@ -316,8 +342,10 @@ class TestGetPaymentExtractReport:
         invoice_nums = [row["Invoice Num"] for row in parse_csv_rows(response.text)]
         assert invoice_nums == [invoice_numbers["start"], invoice_numbers["end"]]
 
-    def test_200_rows_are_ordered_by_created_at(self, session, client):
-        claim = _claim(session)
+    def test_200_rows_are_ordered_by_created_at(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         later = _add_extract(
             session,
             claim,
@@ -338,8 +366,10 @@ class TestGetPaymentExtractReport:
         invoice_nums = [row["Invoice Num"] for row in parse_csv_rows(response.text)]
         assert invoice_nums == [earlier.invoice_number, later.invoice_number]
 
-    def test_200_returns_headers_only_when_no_rows_in_range(self, session, client):
-        claim = _claim(session)
+    def test_200_returns_headers_only_when_no_rows_in_range(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_extract(
             session,
             claim,
@@ -394,8 +424,8 @@ class TestGetPaymentExtractReport:
 
         assert response.status_code == 200
 
-    def test_500_when_firm_name_missing(self, session, client):
-        claim = _claim(session)
+    def test_500_when_firm_name_missing(self, session, client, seeded_application):
+        claim = _claim(session, seeded_application)
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.FINAL_BILL_FEES)
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.return_value = []
@@ -406,8 +436,10 @@ class TestGetPaymentExtractReport:
         assert response.status_code == 500
         assert "text/csv" not in response.headers["content-type"]
 
-    def test_500_when_provider_details_retrieval_fails(self, session, client):
-        claim = _claim(session)
+    def test_500_when_provider_details_retrieval_fails(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.FINAL_BILL_FEES)
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.side_effect = ProviderDetailsRetrievalError()
@@ -418,8 +450,12 @@ class TestGetPaymentExtractReport:
         assert response.status_code == 500
         assert "text/csv" not in response.headers["content-type"]
 
-    def test_500_when_poa_line_has_no_poa_type(self, session, client):
-        claim = _claim(session, ClaimType.PAYMENT_ON_ACCOUNT, poa_type=None)
+    def test_500_when_poa_line_has_no_poa_type(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(
+            session, seeded_application, ClaimType.PAYMENT_ON_ACCOUNT, poa_type=None
+        )
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.POA)
 
         response = _get(client)
@@ -427,8 +463,10 @@ class TestGetPaymentExtractReport:
         assert response.status_code == 500
         assert "text/csv" not in response.headers["content-type"]
 
-    def test_500_when_recouped_line_has_no_original_poa_line(self, session, client):
-        claim = _claim(session)
+    def test_500_when_recouped_line_has_no_original_poa_line(
+        self, session, client, seeded_application
+    ):
+        claim = _claim(session, seeded_application)
         _add_extract(
             session,
             claim,

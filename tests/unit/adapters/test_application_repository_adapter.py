@@ -88,8 +88,8 @@ def _make_request(with_addresses: bool = True) -> ApplicationCreate:
 
 
 class TestGetApplicationByLaaReference:
-    def test_returns_existing_application(self, session):
-        test_app_reference = session.exec(select(Application)).first().laa_reference
+    def test_returns_existing_application(self, session, seeded_application):
+        test_app_reference = seeded_application.laa_reference
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.get_application_by_laa_reference(str(test_app_reference))
@@ -387,8 +387,8 @@ class TestUpdateDecision:
 
 
 class TestSearchApplications:
-    def test_returns_matching_application(self, session):
-        test_app_reference = session.exec(select(Application)).first().laa_reference
+    def test_returns_matching_application(self, session, seeded_application):
+        test_app_reference = seeded_application.laa_reference
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
@@ -398,16 +398,17 @@ class TestSearchApplications:
         assert len(result) == 1
         assert result[0].laa_reference == test_app_reference
 
-    def test_returns_empty_list_when_application_is_pending(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(app.proceeding)
+    def test_returns_empty_list_when_application_is_pending(
+        self, session, seeded_application
+    ):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(app.laa_reference),
+            str(seeded_application.laa_reference),
             "0A123B",
             frozenset(["0U651L"]),
             MeritsDecision.GRANTED,
@@ -415,16 +416,17 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_empty_list_when_application_is_refused(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.REFUSED
-        session.add(app.proceeding)
+    def test_returns_empty_list_when_application_is_refused(
+        self, session, seeded_application
+    ):
+        seeded_application.proceeding.merits_decision = MeritsDecision.REFUSED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(app.laa_reference),
+            str(seeded_application.laa_reference),
             "0A123B",
             frozenset(["0U651L"]),
             MeritsDecision.GRANTED,
@@ -432,51 +434,53 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_pending_application_when_no_merits_filter(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(app.proceeding)
+    def test_returns_pending_application_when_no_merits_filter(
+        self, session, seeded_application
+    ):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(app.laa_reference), "0A123B", frozenset(["0U651L"])
+            str(seeded_application.laa_reference), "0A123B", frozenset(["0U651L"])
         )
 
         assert len(result) == 1
-        assert result[0].laa_reference == app.laa_reference
+        assert result[0].laa_reference == seeded_application.laa_reference
 
-    def test_returns_empty_list_when_firm_code_does_not_match(self, session):
-        test_app_reference = session.exec(select(Application)).first().laa_reference
+    def test_returns_empty_list_when_firm_code_does_not_match(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(test_app_reference), "ZZ999Z", frozenset(["0U651L"])
+            str(seeded_application.laa_reference), "ZZ999Z", frozenset(["0U651L"])
         )
 
         assert result == []
 
     def test_returns_empty_list_when_office_id_does_not_match_office_code(
-        self, session
+        self, session, seeded_application
     ):
-        test_app_reference = session.exec(select(Application)).first().laa_reference
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(test_app_reference), "0A123B", frozenset(["00AABB"])
+            str(seeded_application.laa_reference), "0A123B", frozenset(["00AABB"])
         )
 
         assert result == []
 
     def test_returns_empty_list_when_office_id_does_not_match_multiple_office_codes(
-        self, session
+        self, session, seeded_application
     ):
-        test_app_reference = session.exec(select(Application)).first().laa_reference
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(test_app_reference), "0A123B", frozenset(["00AABB", "00CCDD"])
+            str(seeded_application.laa_reference),
+            "0A123B",
+            frozenset(["00AABB", "00CCDD"]),
         )
 
         assert result == []
@@ -605,10 +609,11 @@ class TestGetPendingApplications:
                 MeritsDecision.SUBMITTED
             )
 
-    def test_returns_applications_with_pending_decision(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(app.proceeding)
+    def test_returns_applications_with_pending_decision(
+        self, session, seeded_application
+    ):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
@@ -618,10 +623,9 @@ class TestGetPendingApplications:
         assert len(result) == 1
         assert result[0].proceeding.merits_decision == "SUBMITTED"
 
-    def test_excludes_granted_applications(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(app.proceeding)
+    def test_excludes_granted_applications(self, session, seeded_application):
+        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
@@ -630,10 +634,9 @@ class TestGetPendingApplications:
 
         assert len(result) == 0
 
-    def test_excludes_refused_applications(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.REFUSED
-        session.add(app.proceeding)
+    def test_excludes_refused_applications(self, session, seeded_application):
+        seeded_application.proceeding.merits_decision = MeritsDecision.REFUSED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         adapter = ApplicationRepositoryAdapter(session)
@@ -642,10 +645,9 @@ class TestGetPendingApplications:
 
         assert len(result) == 0
 
-    def test_ordered_by_created_at_ascending(self, session):
-        app = session.exec(select(Application)).first()
-        app.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(app.proceeding)
+    def test_ordered_by_created_at_ascending(self, session, seeded_application):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.flush()
 
         older_app = create_application(
@@ -662,45 +664,48 @@ class TestGetPendingApplications:
 
 
 class TestUpdateApplicationPublicBodies:
-    def test_updates_to_single_public_body_and_commits(self, session):
-        application = session.exec(select(Application)).first()
+    def test_updates_to_single_public_body_and_commits(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         new_public_bodies = [PublicBodyId.MINISTRY_OF_DEFENCE]
-        adapter.update_public_bodies(application, new_public_bodies)
+        adapter.update_public_bodies(seeded_application, new_public_bodies)
 
-        updated_app = session.get(Application, application.application_id)
+        updated_app = session.get(Application, seeded_application.application_id)
         assert len(updated_app.public_bodies) == 1
         assert (
             updated_app.public_bodies[0].public_body_id
             == PublicBodyId.MINISTRY_OF_DEFENCE
         )
 
-    def test_updates_to_the_same_single_public_body_and_commits(self, session):
-        application = session.exec(select(Application)).first()
+    def test_updates_to_the_same_single_public_body_and_commits(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         new_public_bodies = [PublicBodyId.DEPARTMENT_FOR_TRANSPORT]
-        adapter.update_public_bodies(application, new_public_bodies)
+        adapter.update_public_bodies(seeded_application, new_public_bodies)
 
-        updated_app = session.get(Application, application.application_id)
+        updated_app = session.get(Application, seeded_application.application_id)
         assert len(updated_app.public_bodies) == 1
         assert (
             updated_app.public_bodies[0].public_body_id
             == PublicBodyId.DEPARTMENT_FOR_TRANSPORT
         )
 
-    def test_updates_to_multiple_public_bodies_and_commits(self, session):
-        application = session.exec(select(Application)).first()
+    def test_updates_to_multiple_public_bodies_and_commits(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         new_public_bodies = [
             PublicBodyId.DEPARTMENT_FOR_TRANSPORT,
             PublicBodyId.MINISTRY_OF_DEFENCE,
         ]
-        adapter.update_public_bodies(application, new_public_bodies)
+        adapter.update_public_bodies(seeded_application, new_public_bodies)
 
-        updated_app = session.get(Application, application.application_id)
+        updated_app = session.get(Application, seeded_application.application_id)
 
         assert len(updated_app.public_bodies) == 2
         assert {pb.public_body_id for pb in updated_app.public_bodies} == set(
@@ -709,19 +714,19 @@ class TestUpdateApplicationPublicBodies:
 
 
 class TestIdentifyDuplicateApplications:
-    def test_identify_duplicates_returns_list_of_application_ids(self, session):
-        application = session.exec(select(Application)).first()
+    def test_identify_duplicates_returns_list_of_application_ids(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert isinstance(result, list)
         for app_id in result:
             assert isinstance(app_id, int)
 
-    def test_identify_duplicates_excludes_itself(self, session):
-        application = session.exec(select(Application)).first()
+    def test_identify_duplicates_excludes_itself(self, session, seeded_application):
         adapter = ApplicationRepositoryAdapter(session)
-        result = adapter.identify_duplicates(application.application_id)
-        assert application.application_id not in result
+        result = adapter.identify_duplicates(seeded_application.application_id)
+        assert seeded_application.application_id not in result
 
     def test_identify_duplicates_raises_exception_for_nonexistent_application(
         self, session
@@ -730,48 +735,47 @@ class TestIdentifyDuplicateApplications:
         with pytest.raises(LookupError):
             adapter.identify_duplicates(-1)
 
-    def test_identify_duplicates_returns_duplicate_when_all_fields_match(self, session):
-        application = session.exec(select(Application)).first()
+    def test_identify_duplicates_returns_duplicate_when_all_fields_match(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
         duplicate_application = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
-                "coroners_reference": application.deceased.coroners_reference,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
+                "coroners_reference": seeded_application.deceased.coroners_reference,
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
     def test_identify_duplicates_returns_duplicate_when_more_than_threshold_fields_match(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
         duplicate_application = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_REFERENCE",
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
     def test_identify_duplicates_returns_duplicate_when_exactly_threshold_fields_match(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         # Create a duplicate application with the same fields
@@ -779,58 +783,55 @@ class TestIdentifyDuplicateApplications:
             session,
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_REFERENCE",
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
     def test_does_not_return_applications_that_match_on_less_than_threshold(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
                 "deceased_first_name": "DIFFERENT_FIRST_NAME",
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
         )
 
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert result == []
 
     def test_when_no_coroners_reference_returns_duplicate_if_there_is_match(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "",
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
     def test_empty_coroners_reference_does_not_count_towards_duplicate_threshold(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application = create_application(
@@ -838,18 +839,17 @@ class TestIdentifyDuplicateApplications:
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "",
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id not in result
 
     def test_checks_against_both_first_and_last_name_when_identifying_duplicates(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application = create_application(
@@ -857,16 +857,17 @@ class TestIdentifyDuplicateApplications:
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
-                "deceased_first_name": application.deceased.deceased_first_name,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
                 "deceased_last_name": "DIFFERENT_LAST_NAME",
-                "coroners_reference": application.deceased.coroners_reference,
+                "coroners_reference": seeded_application.deceased.coroners_reference,
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id not in result
 
-    def test_identifies_duplicates_when_not_case_sensitive_on_name(self, session):
-        application = session.exec(select(Application)).first()
+    def test_identifies_duplicates_when_not_case_sensitive_on_name(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application = create_application(
@@ -874,27 +875,26 @@ class TestIdentifyDuplicateApplications:
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
-                "deceased_first_name": application.deceased.deceased_first_name.capitalize(),
-                "deceased_last_name": application.deceased.deceased_last_name.upper(),
-                "coroners_reference": application.deceased.coroners_reference,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name.capitalize(),
+                "deceased_last_name": seeded_application.deceased.deceased_last_name.upper(),
+                "coroners_reference": seeded_application.deceased.coroners_reference,
             },
         )
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
     def test_identifies_multiple_duplicate_applications_when_there_is_a_match(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application_one = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "",
             },
         )
@@ -902,15 +902,15 @@ class TestIdentifyDuplicateApplications:
         duplicate_application_two = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
                 "deceased_first_name": "DIFFERENT_FIRST_NAME",
                 "deceased_last_name": "DIFFERENT_LAST_NAME",
                 "coroners_reference": "",
             },
         )
 
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert len(result) == 2
         assert result == [
             duplicate_application_one.application_id,
@@ -921,49 +921,52 @@ class TestIdentifyDuplicateApplications:
         "status",
         [MeritsDecision.SUBMITTED, MeritsDecision.GRANTED, MeritsDecision.REFUSED],
     )
-    def test_identify_duplicates_includes_only_eligible_statuses(self, session, status):
-        application = session.exec(select(Application)).first()
+    def test_identify_duplicates_includes_only_eligible_statuses(
+        self, session, seeded_application, status
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
                 "deceased_first_name": "DIFFERENT_FIRST_NAME",
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
             proceeding_overrides={"merits_decision": status},
         )
 
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert duplicate_application.application_id in result
 
-    def test_identify_duplicates_excludes_ineligible_statuses(self, session):
-        application = session.exec(select(Application)).first()
+    def test_identify_duplicates_excludes_ineligible_statuses(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
-                "deceased_date_of_death": application.deceased.deceased_date_of_death,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
+                "deceased_date_of_death": seeded_application.deceased.deceased_date_of_death,
                 "deceased_first_name": "DIFFERENT_FIRST_NAME",
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
             proceeding_overrides={"merits_decision": "WITHDRAWN"},
         )
 
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert result == []
 
-    def test_returns_empty_list_when_no_other_applications_exist(self, session):
-        application = session.exec(select(Application)).first()
+    def test_returns_empty_list_when_no_other_applications_exist(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
-        result = adapter.identify_duplicates(application.application_id)
+        result = adapter.identify_duplicates(seeded_application.application_id)
         assert result == []
 
     def test_the_threshold_needs_a_match_other_than_the_name(self):
@@ -972,8 +975,9 @@ class TestIdentifyDuplicateApplications:
         (one match) cannot reach the threshold."""
         assert ApplicationRepositoryAdapter.DUPLICATE_MATCH_THRESHOLD >= 2
 
-    def test_a_name_match_on_its_own_is_not_a_duplicate(self, session):
-        application = session.exec(select(Application)).first()
+    def test_a_name_match_on_its_own_is_not_a_duplicate(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         create_application(
@@ -981,13 +985,13 @@ class TestIdentifyDuplicateApplications:
             deceased_overrides={
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
-                "deceased_first_name": application.deceased.deceased_first_name,
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_first_name": seeded_application.deceased.deceased_first_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
         )
 
-        assert adapter.identify_duplicates(application.application_id) == []
+        assert adapter.identify_duplicates(seeded_application.application_id) == []
 
     @pytest.mark.parametrize(
         "matching",
@@ -1001,10 +1005,11 @@ class TestIdentifyDuplicateApplications:
         ],
         ids=lambda fields: "+".join(field.replace("deceased_", "") for field in fields),
     )
-    def test_any_two_matches_make_a_duplicate(self, session, matching):
-        application = session.exec(select(Application)).first()
+    def test_any_two_matches_make_a_duplicate(
+        self, session, seeded_application, matching
+    ):
         adapter = ApplicationRepositoryAdapter(session)
-        deceased = application.deceased
+        deceased = seeded_application.deceased
         different = {
             "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
             "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
@@ -1017,39 +1022,41 @@ class TestIdentifyDuplicateApplications:
         duplicate = create_application(session, deceased_overrides=overrides)
 
         assert duplicate.application_id in adapter.identify_duplicates(
-            application.application_id
+            seeded_application.application_id
         )
 
-    def test_names_are_compared_ignoring_surrounding_spaces(self, session):
-        application = session.exec(select(Application)).first()
+    def test_names_are_compared_ignoring_surrounding_spaces(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
-                "deceased_first_name": f"  {application.deceased.deceased_first_name} ",
-                "deceased_last_name": f" {application.deceased.deceased_last_name}  ",
+                "deceased_first_name": f"  {seeded_application.deceased.deceased_first_name} ",
+                "deceased_last_name": f" {seeded_application.deceased.deceased_last_name}  ",
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
         )
 
         assert duplicate.application_id in adapter.identify_duplicates(
-            application.application_id
+            seeded_application.application_id
         )
 
-    def test_two_empty_coroners_references_are_not_a_match(self, session):
-        application = session.exec(select(Application)).first()
-        application.deceased.coroners_reference = ""
-        session.add(application.deceased)
+    def test_two_empty_coroners_references_are_not_a_match(
+        self, session, seeded_application
+    ):
+        seeded_application.deceased.coroners_reference = ""
+        session.add(seeded_application.deceased)
         session.commit()
         adapter = ApplicationRepositoryAdapter(session)
 
         other = create_application(
             session,
             deceased_overrides={
-                "deceased_date_of_birth": application.deceased.deceased_date_of_birth,
+                "deceased_date_of_birth": seeded_application.deceased.deceased_date_of_birth,
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
                 "deceased_first_name": "DIFFERENT_FIRST_NAME",
                 "deceased_last_name": "DIFFERENT_LAST_NAME",
@@ -1058,16 +1065,15 @@ class TestIdentifyDuplicateApplications:
         )
 
         assert other.application_id not in adapter.identify_duplicates(
-            application.application_id
+            seeded_application.application_id
         )
 
     @staticmethod
     def _duplicate_pair_sharing_only_the_date_of_birth(
-        session, new_names, stored_names
+        session, application, new_names, stored_names
     ):
         """The existing application with `new_names`, and another that shares only its
         date of birth and has `stored_names`, so a duplicate needs the name to match."""
-        application = session.exec(select(Application)).first()
         application.deceased.deceased_first_name = new_names[0]
         application.deceased.deceased_last_name = new_names[1]
         session.add(application.deceased)
@@ -1082,7 +1088,7 @@ class TestIdentifyDuplicateApplications:
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
         )
-        return application, other
+        return other
 
     @pytest.mark.parametrize(
         ("new_names", "stored_names"),
@@ -1104,15 +1110,15 @@ class TestIdentifyDuplicateApplications:
         ],
     )
     def test_names_that_differ_only_in_accents_or_punctuation_count_as_a_name_match(
-        self, session, new_names, stored_names
+        self, session, seeded_application, new_names, stored_names
     ):
-        application, other = self._duplicate_pair_sharing_only_the_date_of_birth(
-            session, new_names, stored_names
+        other = self._duplicate_pair_sharing_only_the_date_of_birth(
+            session, seeded_application, new_names, stored_names
         )
 
         assert other.application_id in ApplicationRepositoryAdapter(
             session
-        ).identify_duplicates(application.application_id)
+        ).identify_duplicates(seeded_application.application_id)
 
     @pytest.mark.parametrize(
         ("new_names", "stored_names"),
@@ -1124,22 +1130,21 @@ class TestIdentifyDuplicateApplications:
         ],
     )
     def test_different_names_are_still_not_a_name_match(
-        self, session, new_names, stored_names
+        self, session, seeded_application, new_names, stored_names
     ):
-        application, other = self._duplicate_pair_sharing_only_the_date_of_birth(
-            session, new_names, stored_names
+        other = self._duplicate_pair_sharing_only_the_date_of_birth(
+            session, seeded_application, new_names, stored_names
         )
 
         assert other.application_id not in ApplicationRepositoryAdapter(
             session
-        ).identify_duplicates(application.application_id)
+        ).identify_duplicates(seeded_application.application_id)
 
     def test_a_name_that_matches_only_after_folding_accents_is_still_just_one_match(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
-        application.deceased.deceased_first_name = "José"
-        session.add(application.deceased)
+        seeded_application.deceased.deceased_first_name = "José"
+        session.add(seeded_application.deceased)
         session.commit()
         create_application(
             session,
@@ -1147,14 +1152,14 @@ class TestIdentifyDuplicateApplications:
                 "deceased_date_of_birth": "DIFFERENT_DATE_OF_BIRTH",
                 "deceased_date_of_death": "DIFFERENT_DATE_OF_DEATH",
                 "deceased_first_name": "Jose",
-                "deceased_last_name": application.deceased.deceased_last_name,
+                "deceased_last_name": seeded_application.deceased.deceased_last_name,
                 "coroners_reference": "DIFFERENT_CORONERS_REFERENCE",
             },
         )
 
         assert (
             ApplicationRepositoryAdapter(session).identify_duplicates(
-                application.application_id
+                seeded_application.application_id
             )
             == []
         )
@@ -1168,8 +1173,7 @@ class TestCreateDuplicateRecords:
         session.rollback()
         session.connection().exec_driver_sql("PRAGMA foreign_keys=OFF")
 
-    def test_create_duplicate_records_saves_records(self, session):
-        application = session.exec(select(Application)).first()
+    def test_create_duplicate_records_saves_records(self, session, seeded_application):
         adapter = ApplicationRepositoryAdapter(session)
 
         create_application(session)
@@ -1178,23 +1182,24 @@ class TestCreateDuplicateRecords:
 
         duplicate_application_ids = [2, 3, 4]
         adapter.create_duplicate_records(
-            application.application_id, duplicate_application_ids
+            seeded_application.application_id, duplicate_application_ids
         )
 
         records = session.exec(select(DuplicateApplicationRecord)).all()
 
         assert len(records) == len(duplicate_application_ids)
         for record, duplicate_application_id in zip(records, duplicate_application_ids):
-            assert record.application_id == application.application_id
+            assert record.application_id == seeded_application.application_id
             assert record.duplicate_application_id == duplicate_application_id
 
-    def test_creates_no_records_when_duplicate_application_id_empty(self, session):
-        application = session.exec(select(Application)).first()
+    def test_creates_no_records_when_duplicate_application_id_empty(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application_id = []
         adapter.create_duplicate_records(
-            application.application_id, duplicate_application_id
+            seeded_application.application_id, duplicate_application_id
         )
 
         records = session.exec(select(DuplicateApplicationRecord)).all()
@@ -1209,30 +1214,32 @@ class TestCreateDuplicateRecords:
             adapter.create_duplicate_records(9999, duplicate_application_id)
 
     @pytest.mark.usefixtures("enforce_foreign_keys")
-    def test_raises_error_when_duplicate_application_id_do_not_exist(self, session):
-        application = session.exec(select(Application)).first()
+    def test_raises_error_when_duplicate_application_id_do_not_exist(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
         duplicate_application_id = [9999, 10000]
         with pytest.raises(IntegrityError):
             adapter.create_duplicate_records(
-                application.application_id, duplicate_application_id
+                seeded_application.application_id, duplicate_application_id
             )
 
 
 class TestGetPotentialDuplicateApplicationIds:
-    def test_returns_potential_duplicates_where_target_is_application_id(self, session):
-        application = session.exec(select(Application)).first()
+    def test_returns_potential_duplicates_where_target_is_application_id(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application)
         session.flush()
 
         create_application(session)
-        adapter.create_duplicate_records(2, [application.application_id])
+        adapter.create_duplicate_records(2, [seeded_application.application_id])
         create_application(session)
-        adapter.create_duplicate_records(3, [application.application_id, 2])
+        adapter.create_duplicate_records(3, [seeded_application.application_id, 2])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(3)
         assert potential_duplicates == [1, 2]
@@ -1240,76 +1247,76 @@ class TestGetPotentialDuplicateApplicationIds:
     @pytest.mark.parametrize(
         "decision", [MeritsDecision.GRANTED, MeritsDecision.REFUSED]
     )
-    def test_returns_nothing_if_application_has_decision(self, session, decision):
-        application = session.exec(select(Application)).first()
+    def test_returns_nothing_if_application_has_decision(
+        self, session, seeded_application, decision
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
-        application.proceeding.merits_decision = decision
-        session.add(application)
+        seeded_application.proceeding.merits_decision = decision
+        session.add(seeded_application)
         session.flush()
 
         create_application(session)
-        adapter.create_duplicate_records(2, [application.application_id])
+        adapter.create_duplicate_records(2, [seeded_application.application_id])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
-            application.application_id
+            seeded_application.application_id
         )
         assert potential_duplicates == []
 
     def test_returns_potential_duplicates_where_target_is_duplicate_application_id(
-        self, session
+        self, session, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         adapter = ApplicationRepositoryAdapter(session)
 
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application)
         session.flush()
 
         create_application(session)
-        adapter.create_duplicate_records(2, [application.application_id])
+        adapter.create_duplicate_records(2, [seeded_application.application_id])
         create_application(session)
-        adapter.create_duplicate_records(3, [application.application_id, 2])
+        adapter.create_duplicate_records(3, [seeded_application.application_id, 2])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
-            application.application_id
+            seeded_application.application_id
         )
         assert potential_duplicates == [2, 3]
 
-    def test_returns_potential_duplicates_only_unique_entries(self, session):
-        application = session.exec(select(Application)).first()
+    def test_returns_potential_duplicates_only_unique_entries(
+        self, session, seeded_application
+    ):
         adapter = ApplicationRepositoryAdapter(session)
 
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application)
         session.flush()
 
         create_application(session)
-        adapter.create_duplicate_records(2, [application.application_id])
+        adapter.create_duplicate_records(2, [seeded_application.application_id])
         create_application(session)
-        adapter.create_duplicate_records(3, [application.application_id, 2])
+        adapter.create_duplicate_records(3, [seeded_application.application_id, 2])
 
         adapter.create_duplicate_records(1, [2, 3])
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
-            application.application_id
+            seeded_application.application_id
         )
         assert potential_duplicates == [2, 3]
 
-    def test_excludes_withdrawn_duplicates(self, session):
-        application = session.exec(select(Application)).first()
+    def test_excludes_withdrawn_duplicates(self, session, seeded_application):
         adapter = ApplicationRepositoryAdapter(session)
 
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application)
         session.flush()
 
         create_application(
             session, proceeding_overrides={"overall_decision": "withdrawn"}
         )
-        adapter.create_duplicate_records(2, [application.application_id])
+        adapter.create_duplicate_records(2, [seeded_application.application_id])
         create_application(session)
-        adapter.create_duplicate_records(3, [application.application_id, 2])
+        adapter.create_duplicate_records(3, [seeded_application.application_id, 2])
 
         # Set the merits_decision of application 2 to "withdrawn" to simulate a withdrawn duplicate
         app2 = session.exec(
@@ -1321,15 +1328,15 @@ class TestGetPotentialDuplicateApplicationIds:
         print(app2)
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
-            application.application_id
+            seeded_application.application_id
         )
         assert potential_duplicates == [3]
 
 
 class TestGetDuplicateApplicationsByIds:
-    def test_returns_applications_for_given_ids(self, session):
+    def test_returns_applications_for_given_ids(self, session, seeded_application):
         adapter = ApplicationRepositoryAdapter(session)
-        first_application_id = session.exec(select(Application)).first().application_id
+        first_application_id = seeded_application.application_id
         second_application_id = create_application(session).application_id
         assert first_application_id is not None
         assert second_application_id is not None

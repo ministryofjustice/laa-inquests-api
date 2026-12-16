@@ -50,10 +50,6 @@ SEEDED_FIRM_NAME = f"Firm {TEST_USER_FIRM_CODE}"
 CLAIM_REFERENCE = "INQC-AAAA-BBBB"
 
 
-def _application(session: Session) -> Application:
-    return session.exec(select(Application)).first()
-
-
 def _other_provider_application(session: Session) -> Application:
     return create_application(
         session,
@@ -178,12 +174,11 @@ class TestGetAuditTrailReport:
         assert parse_csv_fieldnames(response.text) == AUDIT_TRAIL_REPORT_HEADERS
 
     def test_200_provider_history_event_row_contains_expected_values(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = _application(session)
         _add_history_event(
             session,
-            application,
+            seeded_application,
             event_reference=HistoryEventReference.APPLICATION_SUBMITTED,
             actor="provider@example.com",
             actor_type=ActorType.PROVIDER,
@@ -203,11 +198,11 @@ class TestGetAuditTrailReport:
         }
 
     def test_200_caseworker_history_event_row_uses_email_and_has_no_firm_details(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
             actor="Test Name",
             actor_type=ActorType.CASEWORKER,
@@ -223,11 +218,11 @@ class TestGetAuditTrailReport:
         assert row["Office account number"] == ""
 
     def test_200_historical_caseworker_event_without_email_shows_the_stored_name(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
             actor="Test Name",
             actor_type=ActorType.CASEWORKER,
@@ -240,11 +235,11 @@ class TestGetAuditTrailReport:
         assert row["Username"] == "Test Name"
 
     def test_200_system_history_event_row_has_system_username_and_no_firm_details(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             event_reference=HistoryEventReference.APPLICATION_SUBMISSION_CONFIRMATION,
             actor="System",
             actor_type=ActorType.SYSTEM,
@@ -259,11 +254,11 @@ class TestGetAuditTrailReport:
         assert row["Office account number"] == ""
 
     def test_200_certificate_created_reports_the_stored_caseworker_actor(
-        self, session, client
+        self, session, client, seeded_application
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             event_reference=HistoryEventReference.CERTIFICATE_CREATED,
             actor="Test Name",
             actor_type=ActorType.CASEWORKER,
@@ -412,11 +407,18 @@ class TestGetAuditTrailReport:
         ],
     )
     def test_200_history_event_title_and_description_match_the_event_catalogue(
-        self, session, client, event_reference, event_data, title, description
+        self,
+        session,
+        client,
+        event_reference,
+        event_data,
+        title,
+        description,
+        seeded_application,
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             event_reference=event_reference,
             actor="System",
             actor_type=ActorType.SYSTEM,
@@ -500,9 +502,8 @@ class TestGetAuditTrailReport:
         }
 
     def test_200_includes_events_from_all_sources_across_all_cases_ordered_by_time(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        seeded = _application(session)
         other = _other_provider_application(session)
         _add_view_event(session, timestamp=datetime(2025, 3, 15, 10, 0, tzinfo=UTC))
         _add_report_event(session, timestamp=datetime(2025, 3, 15, 11, 30, tzinfo=UTC))
@@ -520,7 +521,7 @@ class TestGetAuditTrailReport:
         )
         _add_history_event(
             session,
-            seeded,
+            seeded_application,
             event_reference=HistoryEventReference.CASE_NOTE_ADDED,
             timestamp=datetime(2025, 3, 15, 9, 30, tzinfo=UTC),
             actor="Test Name",
@@ -543,12 +544,12 @@ class TestGetAuditTrailReport:
         ]
 
     def test_200_firm_details_come_from_the_provider_of_each_case(
-        self, session, client
+        self, session, client, seeded_application
     ):
         other = _other_provider_application(session)
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             timestamp=datetime(2025, 3, 15, 9, 0, tzinfo=UTC),
         )
         _add_history_event(
@@ -566,21 +567,21 @@ class TestGetAuditTrailReport:
         ("add_event", "event_title"),
         [
             pytest.param(
-                lambda session, timestamp: _add_history_event(
-                    session, _application(session), timestamp=timestamp
+                lambda session, application, timestamp: _add_history_event(
+                    session, application, timestamp=timestamp
                 ),
                 "Application submitted",
                 id="history_event",
             ),
             pytest.param(
-                lambda session, timestamp: _add_view_event(
+                lambda session, application, timestamp: _add_view_event(
                     session, timestamp=timestamp
                 ),
                 "Application viewed",
                 id="application_view",
             ),
             pytest.param(
-                lambda session, timestamp: _add_report_event(
+                lambda session, application, timestamp: _add_report_event(
                     session, timestamp=timestamp
                 ),
                 "Report downloaded",
@@ -589,7 +590,7 @@ class TestGetAuditTrailReport:
         ],
     )
     def test_200_filters_on_event_time_with_inclusive_utc_days(
-        self, session, client, add_event, event_title
+        self, session, client, add_event, event_title, seeded_application
     ):
         for timestamp in (
             datetime(2025, 3, 1, 23, 59, 59, tzinfo=UTC),
@@ -597,7 +598,7 @@ class TestGetAuditTrailReport:
             datetime(2025, 3, 31, 23, 59, 59, tzinfo=UTC),
             datetime(2025, 4, 1, 0, 0, 0, tzinfo=UTC),
         ):
-            add_event(session, timestamp)
+            add_event(session, seeded_application, timestamp)
 
         rows = _rows(client)
 
@@ -607,10 +608,12 @@ class TestGetAuditTrailReport:
         ]
         assert {row["Event title"] for row in rows} == {event_title}
 
-    def test_200_returns_headers_only_when_no_events_in_range(self, session, client):
+    def test_200_returns_headers_only_when_no_events_in_range(
+        self, session, client, seeded_application
+    ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             timestamp=datetime(2024, 1, 1, tzinfo=UTC),
         )
         _add_view_event(session, timestamp=datetime(2024, 1, 1, tzinfo=UTC))
@@ -624,11 +627,11 @@ class TestGetAuditTrailReport:
 
     @pytest.mark.parametrize("character", ["=", "+", "-", "@"])
     def test_200_prefixes_cells_that_could_be_read_as_formulas(
-        self, session, client, character
+        self, session, client, character, seeded_application
     ):
         _add_history_event(
             session,
-            _application(session),
+            seeded_application,
             actor=f"{character}cmd@example.com",
             actor_type=ActorType.PROVIDER,
         )
@@ -726,8 +729,10 @@ class TestGetAuditTrailReport:
 
         assert response.status_code == 200
 
-    def test_500_and_no_csv_when_firm_name_missing(self, session, client):
-        _add_history_event(session, _application(session))
+    def test_500_and_no_csv_when_firm_name_missing(
+        self, session, client, seeded_application
+    ):
+        _add_history_event(session, seeded_application)
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.return_value = []
         _override_provider_details_port(mock_port)
@@ -736,8 +741,10 @@ class TestGetAuditTrailReport:
 
         _assert_no_csv_produced(response)
 
-    def test_500_and_no_csv_when_only_some_firm_names_are_found(self, session, client):
-        _add_history_event(session, _application(session))
+    def test_500_and_no_csv_when_only_some_firm_names_are_found(
+        self, session, client, seeded_application
+    ):
+        _add_history_event(session, seeded_application)
         _add_history_event(session, _other_provider_application(session))
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
@@ -750,9 +757,9 @@ class TestGetAuditTrailReport:
         _assert_no_csv_produced(response)
 
     def test_500_and_no_csv_when_provider_details_retrieval_fails(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _add_history_event(session, _application(session))
+        _add_history_event(session, seeded_application)
         mock_port = MagicMock()
         mock_port.get_firms_by_ids.side_effect = ProviderDetailsRetrievalError()
         _override_provider_details_port(mock_port)

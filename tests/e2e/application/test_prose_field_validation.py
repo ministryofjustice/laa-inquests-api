@@ -2,7 +2,6 @@ import pytest
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimType
 from app.models.history.index import HistoryEvent
 from tests.factories import create_application, create_claim
@@ -72,8 +71,8 @@ class TestRefuseDecisionJustification:
 
 class TestRejectClaimJustification:
     @staticmethod
-    def _reject(client, session, justification):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+    def _reject(client, session, seeded_application, justification):
+        laa_reference = seeded_application.laa_reference
         claim = create_claim(
             session,
             application_id=get_application_id(session, laa_reference),
@@ -86,27 +85,42 @@ class TestRejectClaimJustification:
         )
 
     @pytest.mark.parametrize("value", REJECTED_PROSE)
-    def test_422_rejects_disallowed_characters(self, session, client, value):
-        assert self._reject(client, session, value).status_code == 422
+    def test_422_rejects_disallowed_characters(
+        self, session, client, value, seeded_application
+    ):
+        assert (
+            self._reject(client, session, seeded_application, value).status_code == 422
+        )
 
     @pytest.mark.parametrize("value", ACCEPTED_PROSE)
-    def test_204_accepts_quotes_semicolons_and_newlines(self, session, client, value):
-        assert self._reject(client, session, value).status_code == 204
+    def test_204_accepts_quotes_semicolons_and_newlines(
+        self, session, client, value, seeded_application
+    ):
+        assert (
+            self._reject(client, session, seeded_application, value).status_code == 204
+        )
 
-    def test_204_accepts_exactly_500_characters(self, session, client):
-        assert self._reject(client, session, "A" * 500).status_code == 204
+    def test_204_accepts_exactly_500_characters(
+        self, session, client, seeded_application
+    ):
+        assert (
+            self._reject(client, session, seeded_application, "A" * 500).status_code
+            == 204
+        )
 
     @pytest.mark.parametrize("value", ["A" * 501, "", " ", "\n\t"])
     def test_422_rejects_blank_and_more_than_500_characters(
-        self, session, client, value
+        self, session, client, value, seeded_application
     ):
-        assert self._reject(client, session, value).status_code == 422
+        assert (
+            self._reject(client, session, seeded_application, value).status_code == 422
+        )
 
 
 class TestCreateNoteText:
     @staticmethod
-    def _create_note(client, session, note_text):
-        laa_reference = session.exec(select(Application)).first().laa_reference
+    def _create_note(client, seeded_application, note_text):
+        laa_reference = seeded_application.laa_reference
         return client.post(
             f"/applications/{laa_reference}/note",
             json={"noteText": note_text},
@@ -114,12 +128,14 @@ class TestCreateNoteText:
         )
 
     @pytest.mark.parametrize("value", REJECTED_PROSE)
-    def test_422_rejects_disallowed_characters(self, session, client, value):
-        assert self._create_note(client, session, value).status_code == 422
+    def test_422_rejects_disallowed_characters(self, client, value, seeded_application):
+        assert self._create_note(client, seeded_application, value).status_code == 422
 
     @pytest.mark.parametrize("value", ACCEPTED_PROSE)
-    def test_204_accepts_quotes_semicolons_and_newlines(self, session, client, value):
-        assert self._create_note(client, session, value).status_code == 204
+    def test_204_accepts_quotes_semicolons_and_newlines(
+        self, client, value, seeded_application
+    ):
+        assert self._create_note(client, seeded_application, value).status_code == 204
 
 
 class TestRejectedProseNeverReachesTheHistory:

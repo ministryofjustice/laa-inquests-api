@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from sentry_sdk.transport import Transport
 from sqlalchemy.orm import sessionmaker
-from sqlmodel import Session, SQLModel, StaticPool, create_engine
+from sqlmodel import Session, SQLModel, StaticPool, create_engine, select
 
 from app import api
 from app.auth.rbac import ROLE_PERMISSIONS_MAP
@@ -17,6 +17,7 @@ from app.db import get_session
 from app.db.session import CustomSession
 from app.models.application.enums import MeritsDecision, PreviousApplicationAnswer
 from app.models.application.index import (
+    Application,
     ProceedingId,
     PublicBodyId,
     SDSUploadClaimEvidenceResponse,
@@ -137,6 +138,14 @@ def session_fixture(seeded_template_db):
     )
     with test_session() as db_session:
         yield db_session
+
+
+@pytest.fixture
+def seeded_application(session: Session) -> Application:
+    """The application that every test database starts with, found by its reference."""
+    return session.exec(
+        select(Application).where(Application.laa_reference == SEED_LAA_REFERENCE)
+    ).one()
 
 
 @pytest.fixture(scope="session", autouse=True)

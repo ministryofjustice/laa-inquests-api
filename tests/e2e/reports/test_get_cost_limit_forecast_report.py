@@ -41,10 +41,6 @@ PAST_DATE = date(2019, 6, 1)
 FAR_FUTURE_DATE = date(2099, 1, 1)
 
 
-def _application(session: Session) -> Application:
-    return session.exec(select(Application)).first()
-
-
 def _set_certificate(
     session: Session,
     application: Application,
@@ -62,10 +58,6 @@ def _set_certificate(
     session.commit()
     session.refresh(application)
     return application
-
-
-def _live_application(session: Session, **certificate_fields) -> Application:
-    return _set_certificate(session, _application(session), **certificate_fields)
 
 
 def _another_application(
@@ -170,8 +162,10 @@ class TestGetCostLimitForecastReport:
         assert parse_csv_fieldnames(response.text) == COST_LIMIT_FORECAST_REPORT_HEADERS
         assert parse_csv_rows(response.text) == []
 
-    def test_200_row_contains_all_required_fields(self, session, client):
-        _live_application(session)
+    def test_200_row_contains_all_required_fields(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application)
 
         assert _rows(client) == [
             {
@@ -184,9 +178,9 @@ class TestGetCostLimitForecastReport:
         ]
 
     def test_200_cost_limit_comes_from_the_proceeding_cost_limitation(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _live_application(session)
+        _set_certificate(session, seeded_application)
         proceeding = session.exec(
             select(Proceeding).where(Proceeding.proceeding_id == ProceedingId.IQ042)
         ).one()
@@ -199,32 +193,39 @@ class TestGetCostLimitForecastReport:
         assert row["Cost Limit"] == "25000.00"
         assert row["Total Remaining Cost Limit Value"] == "25000.00"
 
-    def test_200_remaining_value_only_deducts_pay_in_full_claims(self, session, client):
-        application = _live_application(session)
-        _claim(session, application, ClaimStatus.PAY_IN_FULL, gross="3000.00")
-        _claim(session, application, ClaimStatus.PAY_IN_FULL, gross="250.50")
-        _claim(session, application, ClaimStatus.SUBMITTED, gross="500.00")
-        _claim(session, application, ClaimStatus.REJECTED, gross="700.00")
-        _claim(session, application, ClaimStatus.REJECTED_WITH_AMENDMENT, gross="90.00")
+    def test_200_remaining_value_only_deducts_pay_in_full_claims(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application)
+        _claim(session, seeded_application, ClaimStatus.PAY_IN_FULL, gross="3000.00")
+        _claim(session, seeded_application, ClaimStatus.PAY_IN_FULL, gross="250.50")
+        _claim(session, seeded_application, ClaimStatus.SUBMITTED, gross="500.00")
+        _claim(session, seeded_application, ClaimStatus.REJECTED, gross="700.00")
+        _claim(
+            session,
+            seeded_application,
+            ClaimStatus.REJECTED_WITH_AMENDMENT,
+            gross="90.00",
+        )
 
         row = _rows(client)[0]
 
         assert row["Total Remaining Cost Limit Value"] == "6749.50"
 
     def test_200_remaining_value_ignores_the_stored_claim_balance_snapshot(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = _live_application(session)
+        _set_certificate(session, seeded_application)
         earlier_claim = _claim(
             session,
-            application,
+            seeded_application,
             ClaimStatus.SUBMITTED,
             gross="2000.00",
             submission_date=datetime(2019, 2, 1, tzinfo=UTC),
         )
         latest_claim = _claim(
             session,
-            application,
+            seeded_application,
             ClaimStatus.SUBMITTED,
             gross="1000.00",
             submission_date=datetime(2019, 3, 1, tzinfo=UTC),
@@ -240,16 +241,16 @@ class TestGetCostLimitForecastReport:
         assert row["Total Remaining Cost Limit Value"] == "8000.00"
 
     def test_200_one_row_per_case_with_public_bodies_sorted_and_semicolon_separated(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = _live_application(session)
+        _set_certificate(session, seeded_application)
         _set_public_bodies(
             session,
-            application,
+            seeded_application,
             [PublicBodyId.MINISTRY_OF_JUSTICE, PublicBodyId.CABINET_OFFICE],
         )
-        _claim(session, application, ClaimStatus.PAY_IN_FULL, gross="100.00")
-        _claim(session, application, ClaimStatus.PAY_IN_FULL, gross="100.00")
+        _claim(session, seeded_application, ClaimStatus.PAY_IN_FULL, gross="100.00")
+        _claim(session, seeded_application, ClaimStatus.PAY_IN_FULL, gross="100.00")
 
         rows = _rows(client)
 
@@ -257,9 +258,9 @@ class TestGetCostLimitForecastReport:
         assert rows[0]["Public Body(ies)"] == "Cabinet Office; Ministry of Justice"
 
     def test_200_lists_every_live_certificate_regardless_of_effective_date(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        _live_application(session, start=date(2019, 1, 1))
+        _set_certificate(session, seeded_application, start=date(2019, 1, 1))
         _another_application(session, "INQ-000-002", start=date(2018, 12, 31))
         _another_application(session, "INQ-000-003", start=date(2020, 1, 1))
         _another_application(session, "INQ-000-004", start=date(2000, 1, 1))
@@ -271,14 +272,18 @@ class TestGetCostLimitForecastReport:
             "INQ-123-456",
         ]
 
-    def test_200_excludes_certificates_without_an_effective_date(self, session, client):
-        _live_application(session)
+    def test_200_excludes_certificates_without_an_effective_date(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application)
         _another_application(session, "INQ-000-005", start=None)
 
         assert _references(client) == ["INQ-123-456"]
 
-    def test_200_ignores_legacy_date_query_parameters(self, session, client):
-        _live_application(session, start=date(2019, 1, 1))
+    def test_200_ignores_legacy_date_query_parameters(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application, start=date(2019, 1, 1))
 
         response = client.get(
             URL,
@@ -291,8 +296,10 @@ class TestGetCostLimitForecastReport:
             "INQ-123-456"
         ]
 
-    def test_200_orders_by_effective_date_oldest_first(self, session, client):
-        _live_application(session, start=date(2019, 9, 1))
+    def test_200_orders_by_effective_date_oldest_first(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application, start=date(2019, 9, 1))
         _another_application(session, "INQ-000-002", start=date(2019, 2, 1))
         _another_application(session, "INQ-000-003", start=date(2019, 5, 1))
 
@@ -304,8 +311,10 @@ class TestGetCostLimitForecastReport:
             "01-09-2019",
         ]
 
-    def test_200_orders_same_effective_date_by_case_reference(self, session, client):
-        _live_application(session)
+    def test_200_orders_same_effective_date_by_case_reference(
+        self, session, client, seeded_application
+    ):
+        _set_certificate(session, seeded_application)
         _another_application(session, "INQ-000-002")
         _another_application(session, "INQ-999-999")
 
@@ -323,22 +332,24 @@ class TestGetCostLimitForecastReport:
         ],
     )
     def test_200_excludes_certificates_that_are_not_live(
-        self, session, client, certificate_fields
+        self, session, client, certificate_fields, seeded_application
     ):
-        _live_application(session, **certificate_fields)
+        _set_certificate(session, seeded_application, **certificate_fields)
 
         assert _rows(client) == []
 
     @pytest.mark.parametrize(
         "end", [None, FAR_FUTURE_DATE], ids=["no-end-date", "future-end-date"]
     )
-    def test_200_includes_certificates_that_have_not_ended(self, session, client, end):
-        _live_application(session, end=end)
+    def test_200_includes_certificates_that_have_not_ended(
+        self, session, client, end, seeded_application
+    ):
+        _set_certificate(session, seeded_application, end=end)
 
         assert _references(client) == ["INQ-123-456"]
 
     def test_200_excludes_certificate_ending_before_today_but_includes_one_ending_today(
-        self, session, client, monkeypatch
+        self, session, client, monkeypatch, seeded_application
     ):
         class FixedDatetime(datetime):
             @classmethod
@@ -350,18 +361,18 @@ class TestGetCostLimitForecastReport:
             "datetime",
             FixedDatetime,
         )
-        _live_application(session, end=date(2019, 6, 1))
+        _set_certificate(session, seeded_application, end=date(2019, 6, 1))
         _another_application(session, "INQ-000-002", end=date(2019, 5, 31))
 
         assert _references(client) == ["INQ-123-456"]
 
     def test_200_excludes_certificate_with_a_pay_in_full_final_bill(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = _live_application(session)
+        _set_certificate(session, seeded_application)
         _claim(
             session,
-            application,
+            seeded_application,
             ClaimStatus.PAY_IN_FULL,
             gross="100.00",
             claim_type=ClaimType.FINAL_BILL,
@@ -379,24 +390,28 @@ class TestGetCostLimitForecastReport:
         ],
     )
     def test_200_keeps_certificate_when_no_final_bill_is_paid_in_full(
-        self, session, client, claim_type, status
+        self, session, client, claim_type, status, seeded_application
     ):
-        application = _live_application(session)
-        _claim(session, application, status, gross="100.00", claim_type=claim_type)
+        _set_certificate(session, seeded_application)
+        _claim(
+            session, seeded_application, status, gross="100.00", claim_type=claim_type
+        )
 
         assert _references(client) == ["INQ-123-456"]
 
     @pytest.mark.parametrize("gross", ["10000.00", "10500.00"])
     def test_200_excludes_certificate_with_no_remaining_value(
-        self, session, client, gross
+        self, session, client, gross, seeded_application
     ):
-        application = _live_application(session)
-        _claim(session, application, ClaimStatus.PAY_IN_FULL, gross=gross)
+        _set_certificate(session, seeded_application)
+        _claim(session, seeded_application, ClaimStatus.PAY_IN_FULL, gross=gross)
 
         assert _rows(client) == []
 
-    def test_200_supports_at_least_2000_records(self, session, client):
-        template = _application(session)
+    def test_200_supports_at_least_2000_records(
+        self, session, client, seeded_application
+    ):
+        template = seeded_application
         create_many(
             session,
             create_application,
@@ -421,10 +436,10 @@ class TestGetCostLimitForecastReport:
         assert len(_rows(client)) == 2000
 
     def test_500_when_a_qualifying_case_has_no_public_bodies_and_no_csv_is_returned(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = _live_application(session)
-        _set_public_bodies(session, application, [])
+        _set_certificate(session, seeded_application)
+        _set_public_bodies(session, seeded_application, [])
 
         response = _get(client)
 

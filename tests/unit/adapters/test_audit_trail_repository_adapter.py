@@ -1,10 +1,7 @@
 from datetime import UTC, datetime
 
-from sqlmodel import select
-
 from app.adapters.audit_trail_repository_adapter import AuditTrailRepositoryAdapter
 from app.domain.audit_trail import AuditTrailEvent
-from app.models.application.index import Application
 from app.models.audit.enums import ApplicationPageType, ReportType
 from app.models.audit.index import ReportAudit, ViewApplicationPagesAudit
 from app.models.history.enums import ActorType, HistoryEventReference
@@ -20,8 +17,7 @@ BEFORE = datetime(2025, 4, 1, tzinfo=UTC)
 IN_RANGE = datetime(2025, 3, 15, 12, 0, tzinfo=UTC)
 
 
-def _history_event(session, **overrides) -> HistoryEvent:
-    application = session.exec(select(Application)).first()
+def _history_event(session, application, **overrides) -> HistoryEvent:
     values = {
         "event_reference": HistoryEventReference.APPLICATION_SUBMITTED,
         "timestamp": IN_RANGE,
@@ -51,8 +47,10 @@ def _report_event(session, **overrides) -> ReportAudit:
     return create_report_audit(session, **(values | overrides))
 
 
-def test_history_events_include_the_case_reference_and_provider_firm_details(session):
-    _history_event(session, event_data={"key": "value"})
+def test_history_events_include_the_case_reference_and_provider_firm_details(
+    session, seeded_application
+):
+    _history_event(session, seeded_application, event_data={"key": "value"})
 
     events = list(
         AuditTrailRepositoryAdapter(session).iter_history_events(FROM, BEFORE)
@@ -71,9 +69,12 @@ def test_history_events_include_the_case_reference_and_provider_firm_details(ses
     ]
 
 
-def test_history_events_report_the_caseworker_email_and_no_firm_details(session):
+def test_history_events_report_the_caseworker_email_and_no_firm_details(
+    session, seeded_application
+):
     _history_event(
         session,
+        seeded_application,
         event_reference=HistoryEventReference.APPLICATION_ASSESSMENT_COMPLETED,
         actor="Test Name",
         actor_type=ActorType.CASEWORKER,
@@ -90,6 +91,7 @@ def test_history_events_report_the_caseworker_email_and_no_firm_details(session)
 
 def test_history_events_filter_on_a_half_open_utc_range_and_sort_by_time_then_id(
     session,
+    seeded_application,
 ):
     outside = [
         datetime(2025, 2, 28, 23, 59, 59, tzinfo=UTC),
@@ -97,16 +99,26 @@ def test_history_events_filter_on_a_half_open_utc_range_and_sort_by_time_then_id
     ]
     for timestamp in outside:
         _history_event(
-            session, actor=f"outside-{timestamp:%d}@example.com", timestamp=timestamp
+            session,
+            seeded_application,
+            actor=f"outside-{timestamp:%d}@example.com",
+            timestamp=timestamp,
         )
     _history_event(
         session,
+        seeded_application,
         actor="end@example.com",
         timestamp=datetime(2025, 3, 31, 23, 59, 59, tzinfo=UTC),
     )
-    _history_event(session, actor="tie-1@example.com", timestamp=IN_RANGE)
-    _history_event(session, actor="tie-2@example.com", timestamp=IN_RANGE)
-    _history_event(session, actor="start@example.com", timestamp=FROM)
+    _history_event(
+        session, seeded_application, actor="tie-1@example.com", timestamp=IN_RANGE
+    )
+    _history_event(
+        session, seeded_application, actor="tie-2@example.com", timestamp=IN_RANGE
+    )
+    _history_event(
+        session, seeded_application, actor="start@example.com", timestamp=FROM
+    )
 
     events = AuditTrailRepositoryAdapter(session).iter_history_events(FROM, BEFORE)
 

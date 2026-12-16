@@ -1,7 +1,6 @@
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.models.claim.index import Claim, ClaimDecision, DecisionReason
 from app.models.history.enums import ActorType, HistoryEventReference
@@ -34,8 +33,10 @@ def _seed_claim(
     )
 
 
-def test_204_reject_claim_creates_decision_reason_and_updates_status(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_204_reject_claim_creates_decision_reason_and_updates_status(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -67,9 +68,9 @@ def test_204_reject_claim_creates_decision_reason_and_updates_status(session, cl
 
 
 def test_204_reject_claim_sends_rejection_email_to_claimant(
-    session, client, mock_gov_notify
+    session, client, mock_gov_notify, seeded_application
 ):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -93,9 +94,9 @@ def test_204_reject_claim_sends_rejection_email_to_claimant(
 
 
 def test_204_reject_final_bill_claim_sends_rejection_email(
-    session, client, mock_gov_notify
+    session, client, mock_gov_notify, seeded_application
 ):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference, claim_type=ClaimType.FINAL_BILL)
 
     response = client.patch(
@@ -117,10 +118,11 @@ def test_204_reject_final_bill_claim_sends_rejection_email(
     )
 
 
-def test_409_reject_claim_cannot_be_assessed_twice(session, client, mock_gov_notify):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
-    url = f"/applications/{application.laa_reference}/claims/{claim.claim_reference}"
+def test_409_reject_claim_cannot_be_assessed_twice(
+    session, client, mock_gov_notify, seeded_application
+):
+    claim = _seed_claim(session, seeded_application.laa_reference)
+    url = f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}"
     headers = {"Authorization": f"Bearer {Role.CLAIMS_CASEWORKER.value}"}
 
     response = client.patch(f"{url}/reject", json=_reject_payload(), headers=headers)
@@ -159,11 +161,9 @@ def test_404_reject_claim_when_application_does_not_exist(client):
     assert response.json()["detail"] == "Application not found"
 
 
-def test_404_reject_claim_when_claim_does_not_exist(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
-
+def test_404_reject_claim_when_claim_does_not_exist(client, seeded_application):
     response = client.patch(
-        f"/applications/{laa_reference}/claims/999999/reject",
+        f"/applications/{seeded_application.laa_reference}/claims/999999/reject",
         json=_reject_payload(),
         headers={
             "Content-Type": "application/json",
@@ -175,11 +175,12 @@ def test_404_reject_claim_when_claim_does_not_exist(session, client):
     assert response.json()["detail"] == "Claim not found"
 
 
-def test_404_reject_claim_when_claim_belongs_to_another_application(session, client):
-    existing = session.exec(select(Application)).first()
+def test_404_reject_claim_when_claim_belongs_to_another_application(
+    session, client, seeded_application
+):
     other_application = create_application(session)
 
-    claim = _seed_claim(session, existing.laa_reference)
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
         f"/applications/{other_application.laa_reference}/claims/{claim.claim_reference}/reject",
@@ -194,8 +195,10 @@ def test_404_reject_claim_when_claim_belongs_to_another_application(session, cli
     assert response.json()["detail"] == "Claim not found"
 
 
-def test_422_reject_claim_when_justification_missing(session, client):
-    laa_reference = session.exec(select(Application)).first().laa_reference
+def test_422_reject_claim_when_justification_missing(
+    session, client, seeded_application
+):
+    laa_reference = seeded_application.laa_reference
     claim = _seed_claim(session, laa_reference)
 
     response = client.patch(
@@ -210,13 +213,11 @@ def test_422_reject_claim_when_justification_missing(session, client):
     assert response.status_code == 422
 
 
-def test_204_reject_claim_creates_history_event(session, client):
-    application = session.exec(select(Application)).first()
-    claim = _seed_claim(session, application.laa_reference)
-    application = session.exec(select(Application)).first()
+def test_204_reject_claim_creates_history_event(session, client, seeded_application):
+    claim = _seed_claim(session, seeded_application.laa_reference)
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/reject",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/reject",
         json=_reject_payload(),
         headers={
             "Content-Type": "application/json",
@@ -228,7 +229,7 @@ def test_204_reject_claim_creates_history_event(session, client):
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.CLAIM_REJECTED_EMAIL
@@ -240,21 +241,22 @@ def test_204_reject_claim_creates_history_event(session, client):
     assert history_event.actor == ActorType.SYSTEM
     assert history_event.actor_type == ActorType.SYSTEM
     assert history_event.event_data == {
-        "recipient": application.provider.email_address,
+        "recipient": seeded_application.provider.email_address,
         "channel": NotificationType.EMAIL,
     }
 
 
-def test_204_reject_final_bill_claim_creates_history_event(session, client):
-    application = session.exec(select(Application)).first()
+def test_204_reject_final_bill_claim_creates_history_event(
+    session, client, seeded_application
+):
     claim = _seed_claim(
         session,
-        application.laa_reference,
+        seeded_application.laa_reference,
         claim_type=ClaimType.FINAL_BILL,
     )
 
     response = client.patch(
-        f"/applications/{application.laa_reference}/claims/{claim.claim_reference}/reject",
+        f"/applications/{seeded_application.laa_reference}/claims/{claim.claim_reference}/reject",
         json=_reject_payload(),
         headers={
             "Content-Type": "application/json",
@@ -266,7 +268,7 @@ def test_204_reject_final_bill_claim_creates_history_event(session, client):
 
     history_event = session.exec(
         select(HistoryEvent).where(
-            (HistoryEvent.application_id == application.application_id)
+            (HistoryEvent.application_id == seeded_application.application_id)
             & (
                 HistoryEvent.event_reference
                 == HistoryEventReference.CLAIM_REJECTED_EMAIL
@@ -278,6 +280,6 @@ def test_204_reject_final_bill_claim_creates_history_event(session, client):
     assert history_event.actor == ActorType.SYSTEM
     assert history_event.actor_type == ActorType.SYSTEM
     assert history_event.event_data == {
-        "recipient": application.provider.email_address,
+        "recipient": seeded_application.provider.email_address,
         "channel": NotificationType.EMAIL,
     }

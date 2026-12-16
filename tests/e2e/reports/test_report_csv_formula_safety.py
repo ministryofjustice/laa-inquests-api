@@ -3,12 +3,10 @@ from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
-from sqlmodel import select
 
 from app import api
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.applications import get_provider_details_port
 from tests.factories import create_claim, create_claim_payment_extract
@@ -35,10 +33,9 @@ def _provider_details_with_firm_name(firm_name: str) -> None:
 
 @pytest.mark.parametrize("firm_name", FORMULA_TRIGGERS)
 class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
-    def test_applications_backlog(self, session, client, firm_name):
-        application = session.exec(select(Application)).first()
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application.proceeding)
+    def test_applications_backlog(self, session, client, firm_name, seeded_application):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.commit()
         _provider_details_with_firm_name(firm_name)
 
@@ -52,11 +49,10 @@ class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
         assert response.status_code == 200
         assert parse_csv_rows(response.text)[0]["Firm name"] == f"'{firm_name}"
 
-    def test_claims_backlog(self, session, client, firm_name):
-        application = session.exec(select(Application)).first()
+    def test_claims_backlog(self, session, client, firm_name, seeded_application):
         create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
             total_profit_cost_vat_zero=Decimal("0.00"),
@@ -73,11 +69,12 @@ class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
         assert row["Firm Name"] == f"'{firm_name}"
         assert row["Total 0% VAT claim value"] == "0.00"
 
-    def test_payment_extract_vendor_name(self, session, client, firm_name):
-        application = session.exec(select(Application)).first()
+    def test_payment_extract_vendor_name(
+        self, session, client, firm_name, seeded_application
+    ):
         claim = create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             claim_type_id=ClaimType.FINAL_BILL,
         )
         create_claim_payment_extract(

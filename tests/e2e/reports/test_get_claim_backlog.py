@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 from sqlmodel import select
 
 from app.auth.rbac import Role
-from app.models.application.index import Application
 from app.models.claim.enums import ClaimStatus
 from app.models.claim.index import Claim
 from tests.factories import create_claim
@@ -27,7 +26,9 @@ CLAIMS_BACKLOG_REPORT_HEADERS = [
 class TestGetClaimBacklogReport:
     """E2E tests for GET /reports/claims/backlog."""
 
-    def test_200_csv_has_good_data_quality(self, session, client, monkeypatch):
+    def test_200_csv_has_good_data_quality(
+        self, session, client, monkeypatch, seeded_application
+    ):
         class FixedDatetime(datetime):
             @classmethod
             def now(cls, tz=None):
@@ -36,10 +37,9 @@ class TestGetClaimBacklogReport:
         monkeypatch.setattr(
             sys.modules["app.routers.reports"], "datetime", FixedDatetime
         )
-        application = session.exec(select(Application)).first()
         claim = create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
         )
@@ -61,10 +61,10 @@ class TestGetClaimBacklogReport:
         rows = parse_csv_rows(response.text)
         assert len(rows) == 1
         row = rows[0]
-        assert row["Case reference"] == application.laa_reference
+        assert row["Case reference"] == seeded_application.laa_reference
         assert row["Claim reference"] == claim.claim_reference
-        assert row["Firm Account Number"] == application.provider.firm_code
-        assert row["Firm Name"] == f"Firm {application.provider.firm_code}"
+        assert row["Firm Account Number"] == seeded_application.provider.firm_code
+        assert row["Firm Name"] == f"Firm {seeded_application.provider.firm_code}"
         assert row["Submission date"] == "2026-01-01 00:00:00"
         assert row["Claim status"] == ClaimStatus.SUBMITTED
         assert row["Total 0% VAT claim value"] == "0.00"
@@ -73,19 +73,18 @@ class TestGetClaimBacklogReport:
         assert row["Claim type"] == "FINAL_BILL"
 
     def test_200_multiple_claims_same_case_display_own_claim_reference(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = session.exec(select(Application)).first()
         claim_one = create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 1, tzinfo=UTC),
             claim_reference="INQC-AAAA-1111",
         )
         claim_two = create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 1, 2, tzinfo=UTC),
             claim_reference="INQC-BBBB-2222",
@@ -102,26 +101,28 @@ class TestGetClaimBacklogReport:
         }
         assert references_by_date["2026-01-01 00:00:00"] == claim_one.claim_reference
         assert references_by_date["2026-01-02 00:00:00"] == claim_two.claim_reference
-        assert all(row["Case reference"] == application.laa_reference for row in rows)
+        assert all(
+            row["Case reference"] == seeded_application.laa_reference for row in rows
+        )
 
-    def test_200_csv_excludes_non_open_claims(self, session, client):
-        application = session.exec(select(Application)).first()
-
+    def test_200_csv_excludes_non_open_claims(
+        self, session, client, seeded_application
+    ):
         create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 4, 2, tzinfo=UTC),
         )
         create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.REJECTED,
             submission_date=datetime(2026, 4, 2, tzinfo=UTC),
         )
         create_claim(
             session,
-            application_id=application.application_id,
+            application_id=seeded_application.application_id,
             status_id=ClaimStatus.SUBMITTED,
             submission_date=datetime(2026, 4, 1, tzinfo=UTC),
         )

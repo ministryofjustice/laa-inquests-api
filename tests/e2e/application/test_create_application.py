@@ -267,10 +267,8 @@ class TestCreateApplication:
         assert history_event.application_id == application.application_id
 
     def test_201_create_application_records_existing_application_as_potential_duplicate(
-        self, client, session, valid_application_body
+        self, client, valid_application_body, seeded_application
     ):
-        existing_application = session.exec(select(Application)).first()
-
         create_response = _post_application(client, valid_application_body)
 
         assert create_response.status_code == 201
@@ -286,8 +284,8 @@ class TestCreateApplication:
         assert read_response.status_code == 200
         assert read_response.json()["potentialDuplicateApplications"] == [
             {
-                "laaReference": existing_application.laa_reference,
-                "status": existing_application.overall_decision,
+                "laaReference": seeded_application.laa_reference,
+                "status": seeded_application.overall_decision,
             }
         ]
 

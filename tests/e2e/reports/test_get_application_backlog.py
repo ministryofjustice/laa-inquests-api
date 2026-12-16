@@ -2,12 +2,10 @@ import sys
 from datetime import UTC, datetime
 
 import pytest
-from sqlmodel import select
 
 from app.auth.rbac import Role
 from app.domain.constants.report_csv_headers import APPLICATION_BACKLOG_REPORT_HEADERS
 from app.models.application.enums import MeritsDecision
-from app.models.application.index import Application
 from tests.factories import create_application, create_duplicate_application_record
 from tests.helpers.csv_helpers import parse_csv_rows
 
@@ -40,10 +38,11 @@ class TestGetApplicationBacklogReport:
             in response.headers["content-disposition"]
         )
 
-    def test_200_csv_contains_expected_headers(self, session, client):
-        application = session.exec(select(Application)).first()
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application.proceeding)
+    def test_200_csv_contains_expected_headers(
+        self, session, client, seeded_application
+    ):
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.commit()
 
         response = client.get(
@@ -58,11 +57,10 @@ class TestGetApplicationBacklogReport:
         assert list(rows[0].keys()) == APPLICATION_BACKLOG_REPORT_HEADERS
 
     def test_200_csv_row_contains_expected_data_for_pending_application(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = session.exec(select(Application)).first()
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application.proceeding)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.commit()
 
         response = client.get(
@@ -75,8 +73,8 @@ class TestGetApplicationBacklogReport:
         rows = parse_csv_rows(response.text)
 
         row = rows[0]
-        assert row["Office account number"] == application.provider.office_id
-        assert row["Proceeding"] == application.proceeding.proceeding_description
+        assert row["Office account number"] == seeded_application.provider.office_id
+        assert row["Proceeding"] == seeded_application.proceeding.proceeding_description
         assert row["Current application status"] == MeritsDecision.SUBMITTED
         for header in APPLICATION_BACKLOG_REPORT_HEADERS:
             if header == "Potential duplicate submitted application reference(s)":
@@ -111,11 +109,10 @@ class TestGetApplicationBacklogReport:
         assert MeritsDecision.REFUSED not in status
 
     def test_200_csv_ordered_by_application_received_date_ascending(
-        self, session, client
+        self, session, client, seeded_application
     ):
-        application = session.exec(select(Application)).first()
-        application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(application.proceeding)
+        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
+        session.add(seeded_application.proceeding)
         session.commit()
 
         older_app = create_application(
