@@ -401,17 +401,15 @@ class TestSearchApplications:
         assert len(result) == 1
         assert result[0].laa_reference == test_app_reference
 
-    def test_returns_empty_list_when_application_is_pending(
-        self, session, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_returns_empty_list_when_application_is_pending(self, session):
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference),
+            str(application.laa_reference),
             TEST_USER_FIRM_CODE,
             frozenset([TEST_USER_OFFICE_ID]),
             MeritsDecision.GRANTED,
@@ -419,17 +417,15 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_empty_list_when_application_is_refused(
-        self, session, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.REFUSED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_returns_empty_list_when_application_is_refused(self, session):
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.REFUSED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference),
+            str(application.laa_reference),
             TEST_USER_FIRM_CODE,
             frozenset([TEST_USER_OFFICE_ID]),
             MeritsDecision.GRANTED,
@@ -437,23 +433,21 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_pending_application_when_no_merits_filter(
-        self, session, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_returns_pending_application_when_no_merits_filter(self, session):
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference),
+            str(application.laa_reference),
             TEST_USER_FIRM_CODE,
             frozenset([TEST_USER_OFFICE_ID]),
         )
 
         assert len(result) == 1
-        assert result[0].laa_reference == seeded_application.laa_reference
+        assert result[0].laa_reference == application.laa_reference
 
     def test_returns_empty_list_when_firm_code_does_not_match(
         self, session, seeded_application
@@ -618,12 +612,10 @@ class TestGetPendingApplications:
                 MeritsDecision.SUBMITTED
             )
 
-    def test_returns_applications_with_pending_decision(
-        self, session, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_returns_applications_with_pending_decision(self, session):
+        create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
@@ -632,10 +624,10 @@ class TestGetPendingApplications:
         assert len(result) == 1
         assert result[0].proceeding.merits_decision == "SUBMITTED"
 
-    def test_excludes_granted_applications(self, session, seeded_application):
-        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_excludes_granted_applications(self, session):
+        create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
@@ -643,10 +635,10 @@ class TestGetPendingApplications:
 
         assert len(result) == 0
 
-    def test_excludes_refused_applications(self, session, seeded_application):
-        seeded_application.proceeding.merits_decision = MeritsDecision.REFUSED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_excludes_refused_applications(self, session):
+        create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.REFUSED}
+        )
 
         adapter = ApplicationRepositoryAdapter(session)
 
@@ -654,10 +646,10 @@ class TestGetPendingApplications:
 
         assert len(result) == 0
 
-    def test_ordered_by_created_at_ascending(self, session, seeded_application):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.flush()
+    def test_ordered_by_created_at_ascending(self, session):
+        create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         older_app = create_application(
             session,
@@ -1256,20 +1248,20 @@ class TestGetPotentialDuplicateApplicationIds:
     @pytest.mark.parametrize(
         "decision", [MeritsDecision.GRANTED, MeritsDecision.REFUSED]
     )
-    def test_returns_nothing_if_application_has_decision(
-        self, session, seeded_application, decision
-    ):
+    def test_returns_nothing_if_application_has_decision(self, session, decision):
         adapter = ApplicationRepositoryAdapter(session)
 
-        seeded_application.proceeding.merits_decision = decision
-        session.add(seeded_application)
-        session.flush()
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": decision}
+        )
 
-        create_application(session)
-        adapter.create_duplicate_records(2, [seeded_application.application_id])
+        other_application = create_application(session)
+        adapter.create_duplicate_records(
+            other_application.application_id, [application.application_id]
+        )
 
         potential_duplicates = adapter.get_potential_duplicate_application_ids(
-            seeded_application.application_id
+            application.application_id
         )
         assert potential_duplicates == []
 

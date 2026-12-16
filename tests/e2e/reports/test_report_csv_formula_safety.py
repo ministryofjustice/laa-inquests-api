@@ -6,10 +6,13 @@ import pytest
 
 from app import api
 from app.auth.rbac import Role
-from app.models.application.enums import MeritsDecision
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.applications import get_provider_details_port
-from tests.factories import create_claim, create_claim_payment_extract
+from tests.factories import (
+    create_application,
+    create_claim,
+    create_claim_payment_extract,
+)
 from tests.helpers.csv_helpers import parse_csv_rows
 
 FORMULA_TRIGGERS = [
@@ -33,10 +36,8 @@ def _provider_details_with_firm_name(firm_name: str) -> None:
 
 @pytest.mark.parametrize("firm_name", FORMULA_TRIGGERS)
 class TestFirmNameIsNeutralisedInEveryReportThatExportsIt:
-    def test_applications_backlog(self, session, client, firm_name, seeded_application):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+    def test_applications_backlog(self, session, client, firm_name):
+        create_application(session)
         _provider_details_with_firm_name(firm_name)
 
         response = client.get(

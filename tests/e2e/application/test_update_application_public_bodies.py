@@ -5,6 +5,7 @@ from app.models.application.enums import MeritsDecision, PublicBodyId
 from app.models.application.index import Application
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
+from tests.factories import create_application
 
 
 def test_204_update_application_public_bodies_updates_the_application_public_bodies(
@@ -63,17 +64,19 @@ def test_204_update_application_public_bodies_creates_history_event(
 
 
 def test_422_update_application_public_bodies_when_application_not_granted(
-    session, client, seeded_application
+    session, client
 ):
+    application = create_application(
+        session,
+        proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED},
+        public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
+    )
     original_public_body_ids = [
-        public_body.public_body_id for public_body in seeded_application.public_bodies
+        public_body.public_body_id for public_body in application.public_bodies
     ]
-    seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-    session.add(seeded_application.proceeding)
-    session.commit()
 
     response = client.patch(
-        f"/applications/{seeded_application.laa_reference}/public-bodies",
+        f"/applications/{application.laa_reference}/public-bodies",
         json={"publicBodies": [PublicBodyId.MINISTRY_OF_DEFENCE]},
         headers={
             "Content-Type": "application/json",
@@ -84,7 +87,7 @@ def test_422_update_application_public_bodies_when_application_not_granted(
     assert response.status_code == 422
     assert response.json() == {"detail": "Application is not granted"}
 
-    updated_application = session.get(Application, seeded_application.application_id)
+    updated_application = session.get(Application, application.application_id)
     assert updated_application is not None
     assert [
         public_body.public_body_id for public_body in updated_application.public_bodies
@@ -92,7 +95,7 @@ def test_422_update_application_public_bodies_when_application_not_granted(
     assert (
         session.exec(
             select(HistoryEvent).where(
-                (HistoryEvent.application_id == seeded_application.application_id)
+                (HistoryEvent.application_id == application.application_id)
                 & (
                     HistoryEvent.event_reference
                     == HistoryEventReference.INTERESTED_PARTY_UPDATED

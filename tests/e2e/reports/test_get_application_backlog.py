@@ -38,12 +38,8 @@ class TestGetApplicationBacklogReport:
             in response.headers["content-disposition"]
         )
 
-    def test_200_csv_contains_expected_headers(
-        self, session, client, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+    def test_200_csv_contains_expected_headers(self, session, client):
+        create_application(session)
 
         response = client.get(
             "/reports/applications/backlog",
@@ -57,11 +53,9 @@ class TestGetApplicationBacklogReport:
         assert list(rows[0].keys()) == APPLICATION_BACKLOG_REPORT_HEADERS
 
     def test_200_csv_row_contains_expected_data_for_pending_application(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        application = create_application(session)
 
         response = client.get(
             "/reports/applications/backlog",
@@ -73,8 +67,8 @@ class TestGetApplicationBacklogReport:
         rows = parse_csv_rows(response.text)
 
         row = rows[0]
-        assert row["Office account number"] == seeded_application.provider.office_id
-        assert row["Proceeding"] == seeded_application.proceeding.proceeding_description
+        assert row["Office account number"] == application.provider.office_id
+        assert row["Proceeding"] == application.proceeding.proceeding_description
         assert row["Current application status"] == MeritsDecision.SUBMITTED
         for header in APPLICATION_BACKLOG_REPORT_HEADERS:
             if header == "Potential duplicate submitted application reference(s)":
@@ -109,11 +103,9 @@ class TestGetApplicationBacklogReport:
         assert MeritsDecision.REFUSED not in status
 
     def test_200_csv_ordered_by_application_received_date_ascending(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        create_application(session)
 
         older_app = create_application(
             session,

@@ -51,10 +51,6 @@ def test_409_refuse_decision_application_already_granted(client, session):
         session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
     )
     laa_reference = application.laa_reference
-    application.proceeding.merits_decision = MeritsDecision.GRANTED
-    session.add(application.proceeding)
-    session.commit()
-    session.refresh(application)
 
     response = client.patch(
         f"/applications/{laa_reference}/refuse-decision",

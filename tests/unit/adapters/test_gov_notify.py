@@ -16,15 +16,18 @@ from tests.factories import (
 )
 
 
-def _create_test_application_and_proceeding():
+def _create_test_application_and_proceeding(**proceeding_fields):
     """Create test application with specific overrides for GovNotify tests."""
     utc = ZoneInfo("UTC")
     application = build_application(
         created_at=datetime(2026, 6, 18, 14, 3, tzinfo=utc),
         proceeding=build_application_proceeding(
-            merits_decision="REFUSED",
-            reason_for_refusal="NOT_IN_SCOPE",
-            justification="The matter does not meet scope requirements.",
+            **{
+                "merits_decision": "REFUSED",
+                "reason_for_refusal": "NOT_IN_SCOPE",
+                "justification": "The matter does not meet scope requirements.",
+                **proceeding_fields,
+            }
         ),
     )
     return application, application.proceeding
@@ -308,9 +311,9 @@ def test_gov_notify_adapter_uses_config_api_key():
 def test_gov_notify_adapter_sends_grant_email_successfully():
     from datetime import date
 
-    application, proceeding = _create_test_application_and_proceeding()
-    proceeding.merits_decision = "GRANTED"
-    proceeding.certificate_issue_date = date(2026, 6, 18)
+    application, proceeding = _create_test_application_and_proceeding(
+        merits_decision="GRANTED", certificate_issue_date=date(2026, 6, 18)
+    )
 
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.return_value = {
@@ -349,9 +352,9 @@ def test_gov_notify_adapter_sends_grant_email_successfully():
 def test_gov_notify_formats_filename():
     from datetime import date
 
-    application, proceeding = _create_test_application_and_proceeding()
-    proceeding.merits_decision = "GRANTED"
-    proceeding.certificate_issue_date = date(2026, 6, 18)
+    application, proceeding = _create_test_application_and_proceeding(
+        merits_decision="GRANTED", certificate_issue_date=date(2026, 6, 18)
+    )
 
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.return_value = {

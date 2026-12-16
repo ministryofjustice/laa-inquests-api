@@ -1,19 +1,27 @@
 from datetime import UTC, datetime
 
 from app.auth.rbac import Role
-from app.models.application.enums import CorrespondenceRecipientType, MeritsDecision
+from app.models.application.enums import (
+    CorrespondenceRecipientType,
+    MeritsDecision,
+    PublicBodyId,
+)
 from tests.factories import create_application
 
 
-def test_200_read_certificate_returns_expected_certificate_context(
-    session, client, seeded_application
-):
-    seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-    session.add(seeded_application)
-    session.commit()
+def test_200_read_certificate_returns_expected_certificate_context(session, client):
+    application = create_application(
+        session,
+        proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
+        public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
+        client_overrides={
+            "client_first_name": "Test",
+            "client_last_name": "Surname",
+        },
+    )
 
     response = client.get(
-        f"/applications/{seeded_application.laa_reference}/certificate",
+        f"/applications/{application.laa_reference}/certificate",
         headers={
             "Content-Type": "application/x-www-form-urlencoded",
             "Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}",
@@ -22,7 +30,7 @@ def test_200_read_certificate_returns_expected_certificate_context(
 
     assert response.status_code == 200
     body = response.json()
-    assert body["laaReference"] == seeded_application.laa_reference
+    assert body["laaReference"] == application.laa_reference
     assert body["clientName"] == "Test Surname"
     assert body["firmName"] == "Test Firm Name"
     assert body["officeAddress"] is not None

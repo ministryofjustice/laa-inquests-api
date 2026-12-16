@@ -1907,15 +1907,13 @@ class TestCreateClaimAutoDecisionRules:
         ).first()
         assert decision is None
 
-    def test_422_create_claim_when_application_not_granted(
-        self, session, client, seeded_application
-    ):
-        seeded_application.proceeding.merits_decision = MeritsDecision.SUBMITTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+    def test_422_create_claim_when_application_not_granted(self, session, client):
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.SUBMITTED}
+        )
 
         response = client.post(
-            f"/applications/{seeded_application.laa_reference}/claim",
+            f"/applications/{application.laa_reference}/claim",
             json=make_poa_claim_request_body(
                 {
                     "totalProfitCostNet": 1000,
@@ -1932,9 +1930,7 @@ class TestCreateClaimAutoDecisionRules:
         assert response.json()["detail"]["errorCode"] == "APPLICATION_NOT_GRANTED"
 
         stored_claims = session.exec(
-            select(Claim).where(
-                Claim.application_id == seeded_application.application_id
-            )
+            select(Claim).where(Claim.application_id == application.application_id)
         ).all()
         assert stored_claims == []
 
@@ -2035,12 +2031,12 @@ class TestCreateClaimAutoDecisionRules:
         assert {r.reason_code for r in decision_reasons} == expected_reasons
 
     def test_201_create_claim_auto_approves_subsequent_claim_after_one_is_rejected(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        laa_reference = seeded_application.laa_reference
-        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+        )
+        laa_reference = application.laa_reference
 
         rejected_response = client.post(
             f"/applications/{laa_reference}/claim",
@@ -2087,12 +2083,12 @@ class TestCreateClaimAutoDecisionRules:
         assert approved_stored.status_id == "PAY_IN_FULL"
 
     def test_201_create_claim_holds_for_manual_review_when_cumulative_approved_claims_exceed_limit(
-        self, session, client, seeded_application
+        self, session, client
     ):
-        laa_reference = seeded_application.laa_reference
-        seeded_application.proceeding.merits_decision = MeritsDecision.GRANTED
-        session.add(seeded_application.proceeding)
-        session.commit()
+        application = create_application(
+            session, proceeding_overrides={"merits_decision": MeritsDecision.GRANTED}
+        )
+        laa_reference = application.laa_reference
 
         for gross in (7000, 2000):
             approved = client.post(
