@@ -16,7 +16,11 @@ from app.models.history.index import HistoryEvent
 from app.use_cases.send_auto_approved_poa_claim_emails import (
     SendAutoApprovedPoaClaimEmailsUseCase,
 )
-from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
+from tests.constants import (
+    TEST_USER_EMAIL,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories import create_application
 from tests.helpers.claim_payloads import make_poa_claim_request_body
 
@@ -100,7 +104,7 @@ def test_single_auto_approved_poa_claim_is_emailed_when_batch_runs(
     gov_notify_port.send_claim_granted_decision_email.assert_called_once()
     call_kwargs = gov_notify_port.send_claim_granted_decision_email.call_args.kwargs
     assert call_kwargs["claim"].claim_id == claim.claim_id
-    assert call_kwargs["recipient_email"] == "test@example.com"
+    assert call_kwargs["recipient_email"] == TEST_USER_EMAIL
     assert call_kwargs["firm_name"] == FIRM_NAME
 
     assert len(_email_sent_events(session, claim.claim_reference)) == 1
@@ -143,7 +147,7 @@ def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
         call.kwargs["recipient_email"]
         for call in gov_notify_port.send_claim_granted_decision_email.call_args_list
     }
-    assert recipients == {"test@example.com", "second@example.com"}
+    assert recipients == {TEST_USER_EMAIL, "second@example.com"}
 
     assert len(_email_sent_events(session, first_claim.claim_reference)) == 1
     assert len(_email_sent_events(session, second_claim.claim_reference)) == 1

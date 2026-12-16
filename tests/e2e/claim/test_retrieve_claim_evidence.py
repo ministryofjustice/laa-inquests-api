@@ -10,6 +10,7 @@ from app.models.claim.enums import ClaimType
 from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import SDSClaimEvidenceRetrievalError
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.e2e.auth import set_token_office_codes
 from tests.factories import (
     create_application,
@@ -24,7 +25,7 @@ def _create_claim_evidence(session, claim_id: int | None = None) -> ClaimEvidenc
         session,
         sds_file_name="stored-claim-evidence_abc123.pdf",
         file_name="claim_evidence.pdf",
-        office_id="0U651L",
+        office_id=TEST_USER_OFFICE_ID,
         claim_id=claim_id,
     )
 
@@ -99,7 +100,7 @@ class TestRetrieveClaimEvidence:
             session,
             sds_file_name="stored-claim-evidence_abc123.xlsx",
             file_name="claim_cost_template.xlsx",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
         )
 
         response = client.get(
@@ -123,7 +124,7 @@ class TestRetrieveClaimEvidence:
             session,
             sds_file_name="stored-claim-evidence_abc123.xls",
             file_name="claim_cost_template.xls",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
         )
 
         response = client.get(
@@ -154,7 +155,7 @@ class TestRetrieveClaimEvidence:
             session,
             sds_file_name="stored-claim-evidence_abc123.exe",
             file_name="claim_evidence.exe",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
         )
 
         response = client.get(
@@ -231,8 +232,8 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
     @pytest.mark.parametrize(
         ("file_office", "token_offices"),
         [
-            ("0U651L", {"0U651L"}),
-            ("002", {"0U651L", "002"}),
+            (TEST_USER_OFFICE_ID, {TEST_USER_OFFICE_ID}),
+            ("002", {TEST_USER_OFFICE_ID, "002"}),
         ],
         ids=["own-office", "second-office-in-token"],
     )
@@ -240,7 +241,9 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
         self, session, client, sds, file_type, file_office, token_offices, disposition
     ):
         set_token_office_codes(token_offices)
-        evidence = self._create_file(session, file_type, file_office, "0A123B")
+        evidence = self._create_file(
+            session, file_type, file_office, TEST_USER_FIRM_CODE
+        )
 
         response = client.get(
             f"/claims/{evidence.claim_evidence_id}?disposition={disposition}",
@@ -257,13 +260,13 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
     )
     @pytest.mark.parametrize(
         ("firm_code", "file_office"),
-        [("0A123B", "002"), ("ZZ999Z", "003")],
+        [(TEST_USER_FIRM_CODE, "002"), ("ZZ999Z", "003")],
         ids=["same-firm-different-office", "different-firm"],
     )
     def test_404_provider_cannot_read_file_when_its_office_id_is_not_in_the_token(
         self, session, client, sds, file_type, firm_code, file_office, disposition
     ):
-        set_token_office_codes({"0U651L"})
+        set_token_office_codes({TEST_USER_OFFICE_ID})
         evidence = self._create_file(session, file_type, file_office, firm_code)
         headers = {"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"}
 

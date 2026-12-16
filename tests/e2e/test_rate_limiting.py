@@ -1,5 +1,6 @@
 from app.auth.rbac import Role
 from app.rate_limit import create_rate_limiter
+from tests.constants import TEST_USER_OFFICE_ID
 
 
 def test_rate_limit_is_shared_across_routes_and_exempts_health(client):
@@ -16,7 +17,7 @@ def test_rate_limit_is_shared_across_routes_and_exempts_health(client):
         )
         claims_response = client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={"file": ("evidence.pdf", b"test content", "application/pdf")},
             headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
         )

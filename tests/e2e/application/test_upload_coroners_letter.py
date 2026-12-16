@@ -13,6 +13,7 @@ from app.models.application.index import CoronersLetter
 from app.ports.sds_port import SdsPort
 from app.routers.applications import CoronersLetterUploadError, get_sds_port
 from app.routers.dependencies import get_current_provider_office_codes
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.helpers.multipart import UNSAFE_FILE_NAMES, raw_file_upload
 
 
@@ -29,7 +30,7 @@ class TestUploadCoronersLetter:
         self, client: TestClient, session: Session
     ) -> None:
         api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
-            {"0U651L", "1A234B"}
+            {TEST_USER_OFFICE_ID, "1A234B"}
         )
 
         response = client.post(
@@ -125,7 +126,7 @@ class TestUploadCoronersLetter:
     def test_422_upload_coroners_letter_with_no_file(self, client):
         response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             headers={"Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}"},
         )
         assert response.status_code == 422
@@ -142,7 +143,7 @@ class TestUploadCoronersLetter:
 
         response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "coroners_letter.pdf",
@@ -166,7 +167,7 @@ class TestUploadCoronersLetter:
 
         response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "coroners_letter.pdf",
@@ -193,7 +194,7 @@ class TestUploadCoronersLetterFileName:
             "/applications/upload-coroners-letter",
             file_name,
             {"Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}"},
-            fields={"office_id": "0U651L"},
+            fields={"office_id": TEST_USER_OFFICE_ID},
         )
 
         assert response.status_code == 422
@@ -216,7 +217,7 @@ class TestUploadCoronersLetterFileName:
             "/applications/upload-coroners-letter",
             file_name,
             {"Authorization": f"Bearer {Role.PROVIDER_APPLICATION_USER.value}"},
-            fields={"office_id": "0U651L"},
+            fields={"office_id": TEST_USER_OFFICE_ID},
         )
 
         assert response.status_code == 201
@@ -230,7 +231,7 @@ class TestUploadCoronersLetterSentryPii:
     def _upload(self, client):
         return client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (PII_FILE_NAME, io.BytesIO(b"test content"), "application/pdf")
             },
@@ -290,7 +291,7 @@ class TestUploadCoronersLetterRbac:
     ):
         response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "coroners_letter.pdf",
@@ -312,7 +313,7 @@ class TestUploadCoronersLetterRbac:
 
         response = client.post(
             "/applications/upload-coroners-letter",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "coroners_letter.pdf",

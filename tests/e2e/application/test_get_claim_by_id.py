@@ -493,7 +493,7 @@ class TestGetClaimCostTemplate:
             claim_evidence_id=file_id,
             sds_file_name="template_abc123.xlsx",
             file_name="final_bill_costs.xlsx",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
             file_size=20480,
         )
         create_claim_cost_template(

@@ -31,6 +31,7 @@ from app.models.claim.index import (
     ClaimInquestOutcome,
     DecisionReason,
 )
+from tests.constants import SEED_LAA_REFERENCE
 from tests.factories import (
     build_claim,
     build_domain_claim,
@@ -628,7 +629,7 @@ class TestIterOgdCostsReportLines:
         assert line.invoice_type == InvoiceTypeCode.FINAL_BILL_FEES
         assert line.invoice_amount == Decimal("0.00")
         assert line.tax_code == TaxCode.GB_VAT_20
-        assert line.laa_reference == "INQ-123-456"
+        assert line.laa_reference == SEED_LAA_REFERENCE
         assert (line.deceased_first_name, line.deceased_last_name) == (
             "Test",
             "Surname",

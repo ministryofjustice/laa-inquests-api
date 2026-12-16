@@ -1,5 +1,6 @@
 from app.auth.rbac import Role
 from app.models.application.enums import MeritsDecision
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import create_application
 
 
@@ -36,8 +37,8 @@ def test_200_search_application_by_reference_returns_expected_fields(
     assert result["clientDateOfBirth"] == "01-02-2003"
     assert "dateSubmitted" in result
     assert result["firmName"] == "Test Firm Name"
-    assert result["firmNumber"] == "0A123B"
-    assert result["officeId"] == "0U651L"
+    assert result["firmNumber"] == TEST_USER_FIRM_CODE
+    assert result["officeId"] == TEST_USER_OFFICE_ID
     assert result["overallDecision"] == MeritsDecision.GRANTED
 
 
@@ -157,7 +158,7 @@ def test_200_search_application_excludes_application_belonging_to_another_office
     other_application = create_application(
         session,
         provider_overrides={
-            "firm_code": "0A123B",
+            "firm_code": TEST_USER_FIRM_CODE,
             "office_id": "00AABB",
             "email_address": "other@example.com",
         },

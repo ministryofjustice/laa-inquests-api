@@ -25,6 +25,7 @@ from app.models.application.index import (
 from app.models.application.index import (
     CoronersLetter as CoronersLetterModel,
 )
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import (
     build_application,
     build_application_proceeding,
@@ -392,7 +393,9 @@ class TestSearchApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(test_app_reference), "0A123B", frozenset(["0U651L"])
+            str(test_app_reference),
+            TEST_USER_FIRM_CODE,
+            frozenset([TEST_USER_OFFICE_ID]),
         )
 
         assert len(result) == 1
@@ -409,8 +412,8 @@ class TestSearchApplications:
 
         result = adapter.search_applications(
             str(seeded_application.laa_reference),
-            "0A123B",
-            frozenset(["0U651L"]),
+            TEST_USER_FIRM_CODE,
+            frozenset([TEST_USER_OFFICE_ID]),
             MeritsDecision.GRANTED,
         )
 
@@ -427,8 +430,8 @@ class TestSearchApplications:
 
         result = adapter.search_applications(
             str(seeded_application.laa_reference),
-            "0A123B",
-            frozenset(["0U651L"]),
+            TEST_USER_FIRM_CODE,
+            frozenset([TEST_USER_OFFICE_ID]),
             MeritsDecision.GRANTED,
         )
 
@@ -444,7 +447,9 @@ class TestSearchApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference), "0A123B", frozenset(["0U651L"])
+            str(seeded_application.laa_reference),
+            TEST_USER_FIRM_CODE,
+            frozenset([TEST_USER_OFFICE_ID]),
         )
 
         assert len(result) == 1
@@ -456,7 +461,9 @@ class TestSearchApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference), "ZZ999Z", frozenset(["0U651L"])
+            str(seeded_application.laa_reference),
+            "ZZ999Z",
+            frozenset([TEST_USER_OFFICE_ID]),
         )
 
         assert result == []
@@ -467,7 +474,9 @@ class TestSearchApplications:
         adapter = ApplicationRepositoryAdapter(session)
 
         result = adapter.search_applications(
-            str(seeded_application.laa_reference), "0A123B", frozenset(["00AABB"])
+            str(seeded_application.laa_reference),
+            TEST_USER_FIRM_CODE,
+            frozenset(["00AABB"]),
         )
 
         assert result == []
@@ -479,7 +488,7 @@ class TestSearchApplications:
 
         result = adapter.search_applications(
             str(seeded_application.laa_reference),
-            "0A123B",
+            TEST_USER_FIRM_CODE,
             frozenset(["00AABB", "00CCDD"]),
         )
 

@@ -1,6 +1,7 @@
 from app.auth.rbac import Role
 from app.models.audit.enums import ReportType
 from app.models.audit.index import ReportAudit
+from tests.constants import TEST_USER_EMAIL
 
 
 class TestAuditReports:
@@ -20,7 +21,7 @@ class TestAuditReports:
         assert audit_entry is not None
         assert audit_entry.report_type == ReportType.CLAIMS_BACKLOG
         assert audit_entry.timestamp is not None
-        assert audit_entry.user_email_address == "test@example.com"
+        assert audit_entry.user_email_address == TEST_USER_EMAIL
         assert audit_entry.parameters is None
 
     def test_applications_backlog_download_creates_an_audit_entry(
@@ -41,7 +42,7 @@ class TestAuditReports:
         assert audit_entry is not None
         assert audit_entry.report_type == ReportType.APPLICATIONS_BACKLOG
         assert audit_entry.timestamp is not None
-        assert audit_entry.user_email_address == "test@example.com"
+        assert audit_entry.user_email_address == TEST_USER_EMAIL
         assert audit_entry.parameters is None
 
     def test_payment_extract_download_creates_an_audit_entry(self, client, session):
@@ -58,5 +59,5 @@ class TestAuditReports:
         assert audit_entry is not None
         assert audit_entry.report_type == ReportType.PAYMENT_EXTRACT
         assert audit_entry.timestamp is not None
-        assert audit_entry.user_email_address == "test@example.com"
+        assert audit_entry.user_email_address == TEST_USER_EMAIL
         assert audit_entry.parameters == {"from": "2024-01-01", "to": "2024-01-30"}

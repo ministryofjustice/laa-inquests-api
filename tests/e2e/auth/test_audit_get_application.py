@@ -8,7 +8,7 @@ from app.auth.rbac import Role
 from app.models.audit.index import ViewApplicationPagesAudit
 from app.routers.dependencies import auditer_permission_checker
 from app.use_cases.exceptions import AuditError
-from tests.constants import SEED_LAA_REFERENCE
+from tests.constants import SEED_LAA_REFERENCE, TEST_USER_EMAIL
 
 # Viewing an application page is audited before permission is enforced:
 #
@@ -51,7 +51,7 @@ def _assert_application_blocked(response, expected_status):
 def _assert_audit_persisted(session, page):
     audit_entries = session.exec(select(ViewApplicationPagesAudit)).all()
     assert len(audit_entries) == 1
-    assert audit_entries[0].user_email_address == "test@example.com"
+    assert audit_entries[0].user_email_address == TEST_USER_EMAIL
     assert audit_entries[0].laa_reference == SEED_LAA_REFERENCE
     assert audit_entries[0].page == page
 

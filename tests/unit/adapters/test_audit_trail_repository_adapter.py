@@ -6,6 +6,11 @@ from app.models.audit.enums import ApplicationPageType, ReportType
 from app.models.audit.index import ReportAudit, ViewApplicationPagesAudit
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
+from tests.constants import (
+    SEED_LAA_REFERENCE,
+    TEST_USER_FIRM_CODE,
+    TEST_USER_OFFICE_ID,
+)
 from tests.factories import (
     create_history_event,
     create_report_audit,
@@ -61,9 +66,9 @@ def test_history_events_include_the_case_reference_and_provider_firm_details(
             occurred_at=IN_RANGE,
             event_reference="EVT-BUS-APP-001",
             username="provider@example.com",
-            laa_reference="INQ-123-456",
-            firm_code="0A123B",
-            office_id="0U651L",
+            laa_reference=SEED_LAA_REFERENCE,
+            firm_code=TEST_USER_FIRM_CODE,
+            office_id=TEST_USER_OFFICE_ID,
             event_data={"key": "value"},
         )
     ]

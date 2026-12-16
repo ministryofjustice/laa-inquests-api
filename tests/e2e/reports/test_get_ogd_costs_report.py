@@ -22,6 +22,7 @@ from app.models.claim.enums import (
 )
 from app.models.claim.index import Claim, ClaimDecision, ClaimPaymentExtract
 from app.routers.reports import get_ogd_costs_report_port
+from tests.constants import SEED_LAA_REFERENCE
 from tests.factories import (
     create_application_public_body,
     create_claim,
@@ -213,7 +214,7 @@ class TestGetOgdCostsReport:
             "Claim Decision": "Pay in full",
             "Bill Type": "Final bill",
             "Public Body(ies)": "Home Office",
-            "Legal Aid Reference": "INQ-123-456",
+            "Legal Aid Reference": SEED_LAA_REFERENCE,
             "Invoice Number": f"{claim.claim_reference}_001",
             "Invoice Amount": "1234.50",
             "Tax Code": "ZERO VAT",

@@ -16,6 +16,7 @@ from app.models.application.index import (
 )
 from app.models.claim.enums import ClaimStatus, ClaimType
 from app.routers.reports import get_cost_limit_forecast_report_port
+from tests.constants import SEED_LAA_REFERENCE
 from tests.factories import (
     create_application,
     create_application_public_body,
@@ -169,7 +170,7 @@ class TestGetCostLimitForecastReport:
 
         assert _rows(client) == [
             {
-                "Case Reference": "INQ-123-456",
+                "Case Reference": SEED_LAA_REFERENCE,
                 "Public Body(ies)": PublicBodyId.DEPARTMENT_FOR_TRANSPORT.value,
                 "Cost Limit": "10000.00",
                 "Total Remaining Cost Limit Value": "10000.00",
@@ -269,7 +270,7 @@ class TestGetCostLimitForecastReport:
             "INQ-000-002",
             "INQ-000-003",
             "INQ-000-004",
-            "INQ-123-456",
+            SEED_LAA_REFERENCE,
         ]
 
     def test_200_excludes_certificates_without_an_effective_date(
@@ -278,7 +279,7 @@ class TestGetCostLimitForecastReport:
         _set_certificate(session, seeded_application)
         _another_application(session, "INQ-000-005", start=None)
 
-        assert _references(client) == ["INQ-123-456"]
+        assert _references(client) == [SEED_LAA_REFERENCE]
 
     def test_200_ignores_legacy_date_query_parameters(
         self, session, client, seeded_application
@@ -293,7 +294,7 @@ class TestGetCostLimitForecastReport:
 
         assert response.status_code == 200
         assert [row["Case Reference"] for row in parse_csv_rows(response.text)] == [
-            "INQ-123-456"
+            SEED_LAA_REFERENCE
         ]
 
     def test_200_orders_by_effective_date_oldest_first(
@@ -318,7 +319,7 @@ class TestGetCostLimitForecastReport:
         _another_application(session, "INQ-000-002")
         _another_application(session, "INQ-999-999")
 
-        assert _references(client) == ["INQ-000-002", "INQ-123-456", "INQ-999-999"]
+        assert _references(client) == ["INQ-000-002", SEED_LAA_REFERENCE, "INQ-999-999"]
 
     @pytest.mark.parametrize(
         "certificate_fields",
@@ -346,7 +347,7 @@ class TestGetCostLimitForecastReport:
     ):
         _set_certificate(session, seeded_application, end=end)
 
-        assert _references(client) == ["INQ-123-456"]
+        assert _references(client) == [SEED_LAA_REFERENCE]
 
     def test_200_excludes_certificate_ending_before_today_but_includes_one_ending_today(
         self, session, client, monkeypatch, seeded_application
@@ -364,7 +365,7 @@ class TestGetCostLimitForecastReport:
         _set_certificate(session, seeded_application, end=date(2019, 6, 1))
         _another_application(session, "INQ-000-002", end=date(2019, 5, 31))
 
-        assert _references(client) == ["INQ-123-456"]
+        assert _references(client) == [SEED_LAA_REFERENCE]
 
     def test_200_excludes_certificate_with_a_pay_in_full_final_bill(
         self, session, client, seeded_application
@@ -397,7 +398,7 @@ class TestGetCostLimitForecastReport:
             session, seeded_application, status, gross="100.00", claim_type=claim_type
         )
 
-        assert _references(client) == ["INQ-123-456"]
+        assert _references(client) == [SEED_LAA_REFERENCE]
 
     @pytest.mark.parametrize("gross", ["10000.00", "10500.00"])
     def test_200_excludes_certificate_with_no_remaining_value(

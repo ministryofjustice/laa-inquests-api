@@ -14,6 +14,7 @@ from app.ports.sds_port import SdsPort
 from app.routers.claims import get_sds_port
 from app.routers.dependencies import get_current_provider_office_codes
 from app.use_cases.exceptions import ClaimEvidenceUploadError
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.helpers.multipart import UNSAFE_FILE_NAMES, raw_file_upload
 from tests.helpers.spreadsheet_files import (
     MACRO_SHEET_XLSX,
@@ -34,7 +35,7 @@ def is_valid_uuid(val):
 
 
 class TestUploadClaimEvidenceOfficeId:
-    @pytest.mark.parametrize("office_id", ["0U651L", "1A234B"])
+    @pytest.mark.parametrize("office_id", [TEST_USER_OFFICE_ID, "1A234B"])
     @pytest.mark.parametrize(
         ("file_name", "content_type", "content"),
         [
@@ -65,7 +66,7 @@ class TestUploadClaimEvidenceOfficeId:
         content: bytes,
     ) -> None:
         api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
-            {"0U651L", "1A234B"}
+            {TEST_USER_OFFICE_ID, "1A234B"}
         )
 
         response = client.post(
@@ -140,7 +141,7 @@ class TestUploadClaimEvidenceOfficeId:
 
         assert response.status_code == 403
         assert "1A234B" not in response.text
-        assert "0U651L" not in response.text
+        assert TEST_USER_OFFICE_ID not in response.text
         mock_sds.virus_check_claim_evidence.assert_not_called()
         mock_sds.save_claim_evidence.assert_not_called()
         assert (
@@ -152,7 +153,7 @@ class TestUploadClaimEvidenceOfficeId:
 def test_201_upload_claim_evidence_returns_claim_evidence_id(client):
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_evidence.pdf",
@@ -172,7 +173,7 @@ def test_201_upload_claim_evidence_stores_file_size(client, session):
     content = b"test content"
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={"file": ("claim_evidence.pdf", io.BytesIO(content), "application/pdf")},
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
     )
@@ -184,7 +185,7 @@ def test_201_upload_claim_evidence_stores_file_size(client, session):
 def test_201_upload_claim_evidence_accepts_xlsx(client):
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_cost_template.xlsx",
@@ -203,7 +204,7 @@ def test_201_upload_claim_evidence_accepts_xlsx(client):
 def _upload_spreadsheet(client, file_name, content, mime_type=XLSX_MIME_TYPE):
     return client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={"file": (file_name, io.BytesIO(content), mime_type)},
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
     )
@@ -297,7 +298,7 @@ def test_422_rejected_spreadsheet_is_not_stored(client, session):
 def test_422_upload_claim_evidence_with_no_file(client):
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
     )
     assert response.status_code == 422
@@ -315,7 +316,7 @@ def test_422_upload_claim_evidence_with_failed_virus_check(client):
 
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_evidence.pdf",
@@ -338,7 +339,7 @@ def test_500_upload_claim_evidence_with_sds_server_error(client):
 
     response = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_evidence.pdf",
@@ -354,7 +355,7 @@ def test_500_upload_claim_evidence_with_sds_server_error(client):
 def test_201_upload_claim_evidence_allows_multiple_uploads(client):
     first = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_evidence_1.pdf",
@@ -366,7 +367,7 @@ def test_201_upload_claim_evidence_allows_multiple_uploads(client):
     )
     second = client.post(
         "/claims/evidence",
-        data={"office_id": "0U651L"},
+        data={"office_id": TEST_USER_OFFICE_ID},
         files={
             "file": (
                 "claim_evidence_2.pdf",
@@ -400,7 +401,7 @@ class TestUploadClaimEvidenceFileName:
             "/claims/evidence",
             file_name,
             {"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
-            fields={"office_id": "0U651L"},
+            fields={"office_id": TEST_USER_OFFICE_ID},
         )
 
         assert response.status_code == 422
@@ -419,9 +420,8 @@ class TestUploadClaimEvidenceFileName:
             "/claims/evidence",
             file_name,
             {"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
-            fields={"office_id": "0U651L"},
+            fields={"office_id": TEST_USER_OFFICE_ID},
         )
-
         assert response.status_code == 201
 
 
@@ -429,7 +429,7 @@ class TestUploadClaimEvidenceRbac:
     def test_201_upload_claim_evidence_with_provider_claims_user_app_role(self, client):
         response = client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "claim_evidence.pdf",
@@ -452,7 +452,7 @@ class TestUploadClaimEvidenceRbac:
 
         response = client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "claim_evidence.pdf",
@@ -473,7 +473,7 @@ class TestUploadClaimEvidenceSentryPii:
     def _upload(self, client):
         return client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (PII_FILE_NAME, io.BytesIO(b"test content"), "application/pdf")
             },
@@ -531,7 +531,7 @@ class TestUploadClaimEvidenceSentryPii:
     ):
         response = client.post(
             "/claims/evidence",
-            data={"office_id": "0U651L"},
+            data={"office_id": TEST_USER_OFFICE_ID},
             files={
                 "file": (
                     "Jane Doe passport.xlsx",

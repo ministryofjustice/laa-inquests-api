@@ -1,6 +1,7 @@
 import pytest
 
 from app.auth.rbac import Role
+from tests.constants import TEST_USER_EMAIL, TEST_USER_OFFICE_ID
 from tests.factories import create_coroners_letter
 
 pytestmark = pytest.mark.usefixtures("mock_gov_notify")
@@ -131,7 +132,7 @@ def test_200_returns_explicit_correspondence_recipient_from_stored_application(
                 "clientRelationshipToDeceased": "guardian",
             },
             "provider": {
-                "officeId": "0U651L",
+                "officeId": TEST_USER_OFFICE_ID,
                 "emailAddress": "provider@example.com",
             },
         },
@@ -184,7 +185,7 @@ def test_200_get_application_includes_provider_email(client, seeded_application)
     )
 
     assert response.status_code == 200
-    assert response.json()["provider"]["emailAddress"] == "test@example.com"
+    assert response.json()["provider"]["emailAddress"] == TEST_USER_EMAIL
 
 
 def test_200_provider_details_included_on_application_response(
@@ -202,7 +203,7 @@ def test_200_provider_details_included_on_application_response(
 
     provider = response.json()["provider"]
     assert provider["firmName"] == "Test Firm Name"
-    assert provider["accountNumber"] == "0U651L"
+    assert provider["accountNumber"] == TEST_USER_OFFICE_ID
     assert provider["officeAddress"]["addressLine1"] == "Test Office Street"
     assert provider["officeAddress"]["townOrCity"] == "Test City"
     assert provider["officeAddress"]["postcode"] == "TE1 1ST"

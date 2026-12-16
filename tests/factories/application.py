@@ -34,6 +34,7 @@ from app.models.application.index import (
     PublicBody,
     PublicBodyId,
 )
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.factories._common import new_laa_reference, persist
 
 # Distinguishes "not provided" from an explicit None.
@@ -85,7 +86,7 @@ def create_address(session: Session, *, commit: bool = True, **overrides) -> Add
 def build_provider(**overrides) -> Provider:
     defaults = {
         "firm_code": "ABC123",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
         "email_address": "provider@example.com",
     }
     return Provider(**(defaults | overrides))
@@ -181,7 +182,7 @@ def build_coroners_letter(**overrides) -> CoronersLetter:
     defaults = {
         "sds_file_name": "test_sds_file.pdf",
         "file_name": "test_file.pdf",
-        "office_id": "0U651L",
+        "office_id": TEST_USER_OFFICE_ID,
     }
     return CoronersLetter(**(defaults | overrides))
 

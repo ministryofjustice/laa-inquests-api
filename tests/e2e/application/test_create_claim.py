@@ -28,6 +28,7 @@ from app.models.claim.index import (
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.models.notifications.enums import NotificationType
+from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import (
     create_application,
     create_claim,
@@ -632,7 +633,7 @@ class TestCreateClaimFundsAndPersistence:
             session,
             sds_file_name="stored.pdf",
             file_name="original.pdf",
-            office_id="0U651L",
+            office_id=TEST_USER_OFFICE_ID,
         )
 
         response = client.post(
@@ -1611,7 +1612,7 @@ class TestCreateClaimValidation:
         other_application = create_application(
             session,
             provider_overrides={
-                "firm_code": "0A123B",
+                "firm_code": TEST_USER_FIRM_CODE,
                 "office_id": "00AABB",
                 "email_address": "other@example.com",
             },

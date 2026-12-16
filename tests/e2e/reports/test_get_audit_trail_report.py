@@ -17,6 +17,7 @@ from app.routers.applications import get_provider_details_port
 from app.use_cases.exceptions import ProviderDetailsRetrievalError
 from tests.constants import (
     SEED_LAA_REFERENCE,
+    TEST_USER_EMAIL,
     TEST_USER_FIRM_CODE,
     TEST_USER_OFFICE_ID,
 )
@@ -651,7 +652,7 @@ class TestGetAuditTrailReport:
         assert response.status_code == 200
         audit_entry = session.exec(select(ReportAudit)).one()
         assert audit_entry.report_type == ReportType.AUDIT_TRAIL
-        assert audit_entry.user_email_address == "test@example.com"
+        assert audit_entry.user_email_address == TEST_USER_EMAIL
         assert audit_entry.parameters == params
 
     @freeze_time("2026-09-01 16:45:01", real_asyncio=True)
@@ -665,7 +666,7 @@ class TestGetAuditTrailReport:
             "Event description": "User Audit Trail downloaded",
             "Event date": "2026-09-01",
             "Event time": "16:45:01",
-            "Username": "test@example.com",
+            "Username": TEST_USER_EMAIL,
             "Case reference": "",
             "Firm name": "",
             "Office account number": "",

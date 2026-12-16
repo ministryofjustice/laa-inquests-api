@@ -1,5 +1,7 @@
 import uuid
 
+from tests.constants import TEST_USER_OFFICE_ID
+
 
 def create_application_payload() -> dict:
     return {
@@ -36,7 +38,7 @@ def create_application_payload() -> dict:
             "clientRelationshipToDeceased": "guardian",
         },
         "provider": {
-            "officeId": "0U651L",
+            "officeId": TEST_USER_OFFICE_ID,
             "emailAddress": "provider@example.com",
         },
     }
