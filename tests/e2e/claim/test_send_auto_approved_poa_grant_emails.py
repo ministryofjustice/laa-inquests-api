@@ -18,8 +18,6 @@ from app.use_cases.send_auto_approved_poa_claim_emails import (
 )
 from tests.constants import (
     TEST_USER_EMAIL,
-    TEST_USER_FIRM_CODE,
-    TEST_USER_OFFICE_ID,
 )
 from tests.factories import create_application
 from tests.helpers.claim_payloads import make_poa_claim_request_body
@@ -125,11 +123,7 @@ def test_multiple_auto_approved_poa_claims_are_emailed_in_a_single_batch_run(
 
     second_application = create_application(
         session,
-        provider_overrides={
-            "firm_code": TEST_USER_FIRM_CODE,
-            "office_id": TEST_USER_OFFICE_ID,
-            "email_address": "second@example.com",
-        },
+        provider_overrides={"email_address": "second@example.com"},
         proceeding_overrides={"merits_decision": MeritsDecision.GRANTED},
     )
     second_claim = _auto_approve_poa_claim(

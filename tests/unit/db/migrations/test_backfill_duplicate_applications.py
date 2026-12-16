@@ -52,11 +52,6 @@ def _add_application(
     laa_reference_number = next(_laa_reference_counter)
     application = create_application(
         session,
-        provider_overrides={
-            "firm_code": "0A123B",
-            "office_id": "0U651L",
-            "email_address": "test@example.com",
-        },
         client_overrides={
             "client_first_name": "Client",
             "client_last_name": "Surname",

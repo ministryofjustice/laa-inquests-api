@@ -329,10 +329,7 @@ class TestListApplicationClaimsOfficeIdCheck:
         set_token_office_codes(token_office_ids)
         application = create_application(
             session,
-            provider_overrides={
-                "office_id": application_office_id,
-                "firm_code": TEST_USER_FIRM_CODE,
-            },
+            provider_overrides={"office_id": application_office_id},
         )
         claim = create_claim(session, application_id=application.application_id)
 
@@ -375,13 +372,7 @@ class TestListApplicationClaimsOfficeIdCheck:
     def test_200_caseworker_can_list_claims_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application(
-            session,
-            provider_overrides={
-                "office_id": TEST_USER_OFFICE_ID,
-                "firm_code": TEST_USER_FIRM_CODE,
-            },
-        )
+        application = create_application(session)
         claim = create_claim(session, application_id=application.application_id)
 
         response = _list_claims(client, application.laa_reference, role=caseworker_role)

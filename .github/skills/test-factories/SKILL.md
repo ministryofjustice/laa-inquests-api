@@ -38,6 +38,7 @@ Import everything from `tests.factories`. Do not import from the submodules.
 `create_application(session)` saves a minimal application with its own provider, client and deceased.
 
 - Customise the created records with `provider_overrides`, `client_overrides`, `deceased_overrides` and `proceeding_overrides`.
+- The provider defaults to the authenticated test user (`TEST_USER_FIRM_CODE`, `TEST_USER_OFFICE_ID`, `TEST_USER_EMAIL` from `tests/constants.py`), so provider endpoints accept the application. Pass `provider_overrides` only for a value that should differ, such as another office or firm in a negative test. Do not restate the test user.
 - Share records between applications by passing `client=`, `deceased=` or `provider=`.
 - Link seeded public bodies with `public_body_ids=[PublicBodyId.HOME_OFFICE]`.
 - Other overrides apply to the Application (`laa_reference`, `status`, `coroners_letter_id`...). A unique `laa_reference` is generated unless you pass one.

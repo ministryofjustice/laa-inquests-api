@@ -576,10 +576,7 @@ class TestGetClaimOfficeIdCheck:
         set_token_office_codes(token_office_ids)
         application = create_application(
             session,
-            provider_overrides={
-                "office_id": application_office_id,
-                "firm_code": TEST_USER_FIRM_CODE,
-            },
+            provider_overrides={"office_id": application_office_id},
         )
         claim = create_claim(session, application_id=application.application_id)
 
@@ -621,13 +618,7 @@ class TestGetClaimOfficeIdCheck:
     def test_200_caseworker_can_get_claim_from_any_office(
         self, session, client, caseworker_role
     ):
-        application = create_application(
-            session,
-            provider_overrides={
-                "office_id": TEST_USER_OFFICE_ID,
-                "firm_code": TEST_USER_FIRM_CODE,
-            },
-        )
+        application = create_application(session)
         claim = create_claim(session, application_id=application.application_id)
 
         response = _get_claim(

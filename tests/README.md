@@ -115,7 +115,9 @@ def test_claim(session):
 `application_id` and `claim_id` are passed as overrides.
 
 `create_application` saves a minimal application: it links the seeded proceeding by id, has no certificate dates and no
-public bodies unless you ask for them, and gets a unique `laa_reference`.
+public bodies unless you ask for them, and gets a unique `laa_reference`. Its provider is the authenticated test user
+(`TEST_USER_FIRM_CODE`, `TEST_USER_OFFICE_ID`, `TEST_USER_EMAIL`), so provider endpoints accept it. Pass
+`provider_overrides` only for a value that should differ, such as another office in a negative test.
 
 ## Unit tests that don't use the database
 `build_application()` returns a complete in-memory graph (client with addresses, deceased, provider, proceeding with

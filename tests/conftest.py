@@ -90,11 +90,6 @@ def seeded_template_db():
             laa_reference=SEED_LAA_REFERENCE,
             coroners_letter_id=coroners_letter.coroners_letter_id,
             public_body_ids=[PublicBodyId.DEPARTMENT_FOR_TRANSPORT],
-            provider_overrides={
-                "firm_code": TEST_USER_FIRM_CODE,
-                "office_id": TEST_USER_OFFICE_ID,
-                "email_address": TEST_USER_EMAIL,
-            },
             client_overrides={
                 "client_first_name": "Test",
                 "client_last_name": "Surname",

@@ -195,10 +195,6 @@ class TestDeleteCoronersLetterAlreadySubmitted:
         letter_id = letter.coroners_letter_id
         create_application(
             session,
-            provider_overrides={
-                "firm_code": TEST_USER_FIRM_CODE,
-                "office_id": TEST_USER_OFFICE_ID,
-            },
             coroners_letter_id=letter_id,
         )
         files, sds = sds_files

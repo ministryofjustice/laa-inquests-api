@@ -158,7 +158,6 @@ def test_200_search_application_excludes_application_belonging_to_another_office
     other_application = create_application(
         session,
         provider_overrides={
-            "firm_code": TEST_USER_FIRM_CODE,
             "office_id": "00AABB",
             "email_address": "other@example.com",
         },
