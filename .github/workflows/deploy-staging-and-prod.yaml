@@ -29,11 +29,6 @@ jobs:
         with:
           allow-list: ${{ needs.get-allowlist.outputs.allowlist }}
           app-environment: staging
-          db-host: ${{ secrets.DB_HOST}}
-          db-name: ${{ secrets.DB_NAME }}
-          db-password: ${{ secrets.DB_PASSWORD }}
-          db-port: ${{ secrets.DB_PORT }}
-          db-user: ${{ secrets.DB_USER }}
           ecr-repository: ${{ vars.ECR_REPOSITORY }}
           ecr-region: ${{ vars.ECR_REGION }}
           ecr-registry_url: ${{ secrets.ECR_REGISTRY_URL }}
@@ -43,12 +38,9 @@ jobs:
           kube-cluster: ${{ secrets.KUBE_CLUSTER }}
           kube-namespace: ${{ secrets.KUBE_NAMESPACE }}
           image-tag: ${{ github.sha }}
-          sentry-dsn: ${{ secrets.SENTRY_DSN }}
           service_name: ${{ vars.SERVICE_NAME }}
           session_name: ${{ vars.SESSION_NAME}}
           session_secret: ${{ secrets.SESSION_SECRET }}
-          provider-api-base-url: ${{ vars.PROVIDER_API_BASE_URL }}
-          provider-api-key: ${{ secrets.PROVIDER_API_KEY }}
   notify-slack-staging:
     permissions:
       contents: read
@@ -83,11 +75,6 @@ jobs:
         with:
           app-environment: prod
           allow-list: ${{ needs.get-allowlist.outputs.allowlist }}
-          db-host: ${{ secrets.DB_HOST}}
-          db-name: ${{ secrets.DB_NAME }}
-          db-password: ${{ secrets.DB_PASSWORD }}
-          db-port: ${{ secrets.DB_PORT }}
-          db-user: ${{ secrets.DB_USER }}
           ecr-repository: ${{ vars.ECR_REPOSITORY }}
           ecr-region: ${{ vars.ECR_REGION }}
           ecr-registry_url: ${{ secrets.ECR_REGISTRY_URL }}
@@ -97,12 +84,9 @@ jobs:
           kube-cluster: ${{ secrets.KUBE_CLUSTER }}
           kube-namespace: ${{ secrets.KUBE_NAMESPACE }}
           image-tag: ${{ github.sha }}
-          sentry-dsn: ${{ secrets.SENTRY_DSN }}
           service_name: ${{ vars.SERVICE_NAME }}
           session_name: ${{ vars.SESSION_NAME}}
           session_secret: ${{ secrets.SESSION_SECRET }}
-          provider-api-base-url: ${{ vars.PROVIDER_API_BASE_URL }}
-          provider-api-key: ${{ secrets.PROVIDER_API_KEY }}
   notify-slack-prod:
     permissions:
       contents: read

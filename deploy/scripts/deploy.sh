@@ -32,11 +32,9 @@ deploy_branch() {
                 --set env.AWS_SECRETS_GOV_NOTIFY_TEMPLATE_IDS="gov-notify-template-ids-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_INQUESTS_API_ENTRA_CONFIG="entra-api-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_SDS_CONFIG="sds-config-$ENVIRONMENT" \
-                --set env.DB_HOST="$DB_HOST" \
-                --set env.DB_NAME="$DB_NAME" \
-                --set env.DB_PASSWORD="$DB_PASSWORD" \
-                --set env.DB_PORT="$DB_PORT" \
-                --set env.DB_USER="$DB_USER" \
+                --set env.AWS_SECRETS_RDS_CONFIG="rds-config-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_PROVIDER_DETAILS_API_CONFIG="provider-details-api-config-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_SENTRY_DSN="sentry-dsn-$ENVIRONMENT" \
                 --set env.DEPARTMENT_NAME="$DEPARTMENT_NAME" \
                 --set env.DEPARTMENT_URL="$DEPARTMENT_URL" \
                 --set env.CONTACT_EMAIL="$CONTACT_EMAIL" \
@@ -47,9 +45,6 @@ deploy_branch() {
                 --set env.SESSION_NAME="$SESSION_NAME" \
                 --set env.SESSION_SECRET="$SESSION_SECRET" \
                 --set env.SERVICE_URL="$SERVICE_URL" \
-                --set env.PROVIDER_API_BASE_URL="$PROVIDER_API_BASE_URL" \
-                --set env.PROVIDER_API_KEY="$PROVIDER_API_KEY" \
-                --set env.SENTRY_DSN="$SENTRY_DSN" \
                 --set env.ENVIRONMENT="$ENVIRONMENT"
 }
 
@@ -65,11 +60,6 @@ deploy_main() {
                 --set image.tag="$IMAGE_TAG" \
                 --set ingress.annotations."external-dns\.alpha\.kubernetes\.io/set-identifier"="$IDENTIFIER" \
                 --set ingress.hosts[0].host="$RELEASE_HOST" \
-                --set env.DB_HOST="$DB_HOST" \
-                --set env.DB_NAME="$DB_NAME" \
-                --set env.DB_PASSWORD="$DB_PASSWORD" \
-                --set env.DB_PORT="$DB_PORT" \
-                --set env.DB_USER="$DB_USER" \
                 --set env.DEPARTMENT_NAME="$DEPARTMENT_NAME" \
                 --set env.DEPARTMENT_URL="$DEPARTMENT_URL" \
                 --set env.AWS_SECRETS_GOV_NOTIFY_API_KEY="gov-notify-api-key-$ENVIRONMENT" \
@@ -77,6 +67,9 @@ deploy_main() {
                 --set env.AWS_SECRETS_GOV_NOTIFY_TEMPLATE_IDS="gov-notify-template-ids-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_INQUESTS_API_ENTRA_CONFIG="entra-api-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_SDS_CONFIG="sds-config-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_RDS_CONFIG="rds-config-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_PROVIDER_DETAILS_API_CONFIG="provider-details-api-config-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_SENTRY_DSN="sentry-dsn-$ENVIRONMENT" \
                 --set env.CONTACT_EMAIL="$CONTACT_EMAIL" \
                 --set env.CONTACT_PHONE="$CONTACT_PHONE" \
                 --set env.NODE_ENV="$NODE_ENV" \
@@ -85,9 +78,6 @@ deploy_main() {
                 --set env.SESSION_NAME="$SESSION_NAME" \
                 --set env.SESSION_SECRET="$SESSION_SECRET" \
                 --set env.SERVICE_URL="$SERVICE_URL" \
-                --set env.PROVIDER_API_BASE_URL="$PROVIDER_API_BASE_URL" \
-                --set env.PROVIDER_API_KEY="$PROVIDER_API_KEY" \
-                --set env.SENTRY_DSN="$SENTRY_DSN" \
                 --set env.ENVIRONMENT="$ENVIRONMENT"
 }
 
