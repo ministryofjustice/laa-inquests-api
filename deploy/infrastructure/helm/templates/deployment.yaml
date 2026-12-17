@@ -39,6 +39,7 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           env:
             {{ include "laa-inquests-api.app.vars" . | nindent 12 }}
+            {{ include "laa-inquests-api.app.secrets" . | nindent 12 }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:

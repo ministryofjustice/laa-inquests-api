@@ -161,6 +161,46 @@ Secret-backed environment variables shared by the app container and cronjobs.
     secretKeyRef:
       name: {{ .Values.env.AWS_SECRETS_SDS_CONFIG }}
       key: SDS_SCOPE
+- name: DB_HOST
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_RDS_CONFIG }}
+      key: DB_HOST
+- name: DB_NAME
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_RDS_CONFIG }}
+      key: DB_NAME
+- name: DB_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_RDS_CONFIG }}
+      key: DB_PASSWORD
+- name: DB_PORT
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_RDS_CONFIG }}
+      key: DB_PORT
+- name: DB_USER
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_RDS_CONFIG }}
+      key: DB_USER
+- name: PROVIDER_API_BASE_URL
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_PROVIDER_DETAILS_API_CONFIG }}
+      key: PROVIDER_API_BASE_URL
+- name: PROVIDER_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_PROVIDER_DETAILS_API_CONFIG }}
+      key: PROVIDER_API_KEY
+- name: SENTRY_DSN
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_SENTRY_DSN }}
+      key: SENTRY_DSN
 {{- end -}}
 
 {{/*

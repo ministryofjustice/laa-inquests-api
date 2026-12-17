@@ -52,11 +52,6 @@ jobs:
         with:
           allow-list: ${{ case(inputs.environment == 'suppliertest', needs.get-allowlist-suppliertest.outputs.allowlist, needs.get-allowlist-fallback.outputs.allowlist) }}
           app-environment: ${{ inputs.environment }}
-          db-host: ${{ secrets.DB_HOST}}
-          db-name: ${{ secrets.DB_NAME }}
-          db-password: ${{ secrets.DB_PASSWORD }}
-          db-port: ${{ secrets.DB_PORT }}
-          db-user: ${{ secrets.DB_USER }}
           ecr-repository: ${{ vars.ECR_REPOSITORY }}
           ecr-registry_url: ${{ secrets.ECR_REGISTRY_URL }}
           ecr-role-to-assume: ${{ secrets.ECR_ROLE_TO_ASSUME }}
@@ -70,8 +65,6 @@ jobs:
           kube-token: ${{ secrets.KUBE_TOKEN }}
           kube-cluster: ${{ secrets.KUBE_CLUSTER }}
           kube-namespace: ${{ secrets.KUBE_NAMESPACE }}
-          provider-api-base-url: ${{ vars.PROVIDER_API_BASE_URL }}
-          provider-api-key: ${{ secrets.PROVIDER_API_KEY }}
           service_name: ${{ vars.SERVICE_NAME }}
           session_name: ${{ vars.SESSION_NAME}}
           session_secret: ${{ secrets.SESSION_SECRET }}
