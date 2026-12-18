@@ -92,7 +92,7 @@ jobs:
       contents: read # This is required for actions/checkout
     uses: ministryofjustice/laa-ip-allowlist/.github/workflows/generate-allowlist.yml@main
     with:
-      groups: "internal staff; external staff; external nat cp"
+      groups: "internal staff; external nat cp"
 
   deploy-dev:
     permissions:
