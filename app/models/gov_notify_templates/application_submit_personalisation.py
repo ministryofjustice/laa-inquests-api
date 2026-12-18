@@ -14,40 +14,48 @@ class NotifyApplicationSubmitTemplatePersonalisation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     laa_reference: str = Field(description="Application LAA reference number")
+    application_submitted_at: str = Field(
+        description="Date and time when the application was submitted"
+    )
     client_first_name: str = Field(description="Client's first name")
     client_last_name: str = Field(description="Client's last name")
+    provider_name: str = Field(description="Firm name")
+    office_address: str = Field(description="Office address")
+    office_number: str = Field(description="Account number")
     client_last_name_at_birth: str = Field(
-        default="N/A", description="Client's last name at birth"
+        default="Not provided", description="Client's last name at birth"
     )
-    date_of_birth: str = Field(description="Client's date of birth")
-    national_insurance_number: str = Field(
-        default="N/A", description="Client's National Insurance number"
+    client_date_of_birth: str = Field(description="Client's date of birth")
+    ni_number: str = Field(
+        default="Not provided", description="Client's National Insurance number"
     )
-    has_applied_previously: str = Field(
+    previously_applied_for_la: str = Field(
         description="Whether client has applied previously (Yes/No/Don't know)"
     )
-    prev_application_reference: str = Field(
-        default="N/A", description="Previous application reference number"
+    previous_la_reference: str = Field(
+        default="Not provided", description="Previous application reference number"
     )
-    client_home_address: str = Field(description="Client's home address")
+    home_address: str = Field(
+        default="No fixed abode", description="Client's home address"
+    )
     correspondence_address: str = Field(description="Correspondence address")
-    correspondence_recipient: str = Field(description="Correspondence recipient")
-    client_relationship_to_deceased: str = Field(
-        description="Client's relationship to deceased"
-    )
-    proceeding_description: str = Field(description="Proceeding description")
+    care_of_recipient: str = Field(description="Correspondence recipient")
+    relationship: str = Field(description="Client's relationship to deceased")
     matter_type: str = Field(description="Matter type")
     deceased_first_name: str = Field(description="Deceased person's first name")
     deceased_last_name: str = Field(description="Deceased person's last name")
-    deceased_date_of_birth: str = Field(description="Deceased person's date of birth")
-    deceased_date_of_death: str = Field(description="Deceased person's date of death")
-    deceased_related_applications_information: str = Field(
-        description="Further info on linked or associated inquests applications concerning the deceased"
+    date_of_birth: str = Field(description="Deceased person's date of birth")
+    date_of_death: str = Field(description="Deceased person's date of death")
+    coroners_reference: str = Field(
+        default="Not provided", description="Coroner's reference number"
     )
-    deceased_has_other_related_applications: str = Field(
-        default="No",
-        description="Boolean representing existence of other applications linked to deceased person",
+    other_la_applications: str = Field(
+        description="Whether there are other applications linked to the deceased person (Yes/No/Don't know)",
     )
-    coroners_reference: str = Field(description="Coroner's reference number")
-    public_body_description: str = Field(description="Public body description")
-    file_name: str = Field(default="N/A", description="Uploaded file names")
+    other_la_applications_details: str = Field(
+        description="Details of any inquests being held alongside"
+    )
+    public_authority: str = Field(
+        description="Public authorities listed as interested parties"
+    )
+    file_name: str = Field(default="Not provided", description="Uploaded file names")
