@@ -21,7 +21,7 @@ class NotifyApplicationSubmitTemplatePersonalisation(BaseModel):
     client_last_name: str = Field(description="Client's last name")
     provider_name: str = Field(description="Firm name")
     office_address: str = Field(description="Office address")
-    office_number: str = Field(description="Account number")
+    office_id: str = Field(description="Account number")
     client_last_name_at_birth: str = Field(
         default="Not provided", description="Client's last name at birth"
     )

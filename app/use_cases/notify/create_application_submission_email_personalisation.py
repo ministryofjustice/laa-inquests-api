@@ -5,6 +5,7 @@ from app.models.application.index import Address, Application
 from app.models.gov_notify_templates.application_submit_personalisation import (
     NotifyApplicationSubmitTemplatePersonalisation,
 )
+from app.ports.provider_details_port import ProviderDetailsPort
 
 PREVIOUS_APPLICATION_ANSWER_LABELS = {
     PreviousApplicationAnswer.YES: "Yes",
@@ -14,13 +15,14 @@ PREVIOUS_APPLICATION_ANSWER_LABELS = {
 
 
 def create_application_submission_email_personalisation(
-    application: Application,
+    application: Application, provider_details_port: ProviderDetailsPort
 ) -> NotifyApplicationSubmitTemplatePersonalisation:
     """
     Build dictionary for populating GovNotify application submission email template.
 
     Args:
         application: Application object with all relationships loaded
+        provider_details_port: Port for fetching provider details
 
     Returns:
         Dictionary with all template variables required by GovNotify application submission email template
@@ -74,14 +76,23 @@ def create_application_submission_email_personalisation(
     else:
         public_body_description = "N/A"
 
+    firm_name = provider_details_port.get_firm_name(
+        application.provider.firm_code, application.provider.office_id
+    )
+    office_address = provider_details_port.get_office_address(
+        application.provider.office_id
+    )
+
+    coroners_letter_name = application.coroners_letter.file_name
+
     return NotifyApplicationSubmitTemplatePersonalisation(
         laa_reference=str(application.laa_reference),
         application_submitted_at=str(application.created_at),
         client_first_name=client.client_first_name,
         client_last_name=client.client_last_name,
-        provider_name=application.provider.provider_id,  # TODO: get firm name
-        office_address=application.provider.provider_id,  # TODO: get office address
-        office_number=application.provider.provider_id,
+        provider_name=firm_name,
+        office_address=office_address,
+        office_id=application.provider.office_id,
         client_last_name_at_birth=client.client_last_name_at_birth or "Not provided",
         client_date_of_birth=client.date_of_birth,
         ni_number=client.national_insurance_number or "Not provided",
@@ -102,5 +113,5 @@ def create_application_submission_email_personalisation(
         other_la_applications="Yes" if deceased.further_information else "No",
         other_la_applications_details=deceased.further_information or "",
         public_authority=public_body_description,
-        file_name="N/A",  # TODO: what should this be?
+        file_name=coroners_letter_name,
     )
