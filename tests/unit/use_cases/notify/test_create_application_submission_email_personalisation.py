@@ -8,12 +8,14 @@ from app.models.gov_notify_templates.application_submit_personalisation import (
 from app.use_cases.notify.create_application_submission_email_personalisation import (
     create_application_submission_email_personalisation,
 )
+from tests.constants import TEST_USER_OFFICE_ID
 from tests.factories import (
     build_address,
     build_application,
     build_client,
     build_deceased,
 )
+from tests.helpers.provider_details import build_mock_provider_details_port
 
 
 def test_create_application_submission_email_personalisation_returns_all_required_fields():
@@ -21,39 +23,55 @@ def test_create_application_submission_email_personalisation_returns_all_require
     Test that create_application_submission_email_personalisation returns all fields required by the GovNotify template.
     """
     application = build_application()
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
     assert isinstance(result, NotifyApplicationSubmitTemplatePersonalisation)
 
     assert result.laa_reference == "INQ-YYY-YYY"
+    assert result.application_submitted_at == str(application.created_at)
     assert result.client_first_name == "Jane"
     assert result.client_last_name == "Doe"
     assert result.client_last_name_at_birth == "Smith"
-    assert result.date_of_birth == "15-06-1985"
-    assert result.national_insurance_number == "AB123456C"
-    assert result.has_applied_previously == "Yes"
-    assert result.prev_application_reference == "LAA-2024-001"
-    assert "123 Main St" in result.client_home_address
-    assert "Apt 4B" in result.client_home_address
-    assert "London" in result.client_home_address
-    assert "SW1A 1AA" in result.client_home_address
+    assert result.client_date_of_birth == "15-06-1985"
+    assert result.ni_number == "AB123456C"
+    assert result.previously_applied_for_la == "Yes"
+    assert result.previous_la_reference == "LAA-2024-001"
+    assert "123 Main St" in result.home_address
+    assert "Apt 4B" in result.home_address
+    assert "London" in result.home_address
+    assert "SW1A 1AA" in result.home_address
+    assert "789 Office Rd" in result.office_address
+    assert "Leeds" in result.office_address
+    assert "LS1 1AA" in result.office_address
     assert "456 Oak Ave" in result.correspondence_address
     assert "Manchester" in result.correspondence_address
     assert "M1 1AA" in result.correspondence_address
-    assert result.correspondence_recipient == "Client"
-    assert result.client_relationship_to_deceased == "Son"
-    assert result.proceeding_description == "Inquest into death"
+    assert result.care_of_recipient == "Client"
+    assert result.relationship == "Son"
     assert result.matter_type == "INQUESTS"
     assert result.deceased_first_name == "Robert"
     assert result.deceased_last_name == "Johnson"
-    assert result.deceased_date_of_birth == "1950-01-01"
-    assert result.deceased_date_of_death == "2025-12-31"
-    assert result.deceased_related_applications_information == "Additional context"
-    assert result.deceased_has_other_related_applications == "Yes"
+    assert result.date_of_birth == "1950-01-01"
+    assert result.date_of_death == "2025-12-31"
+    assert result.other_la_applications_details == "Additional context"
+    assert result.other_la_applications == "Yes"
     assert result.coroners_reference == "COR-2025-123"
-    assert result.public_body_description == "Department for Transport"
-    assert result.file_name == "N/A"
+    assert result.public_authority == "Department for Transport"
+    assert result.file_name == "Not provided"
+    assert result.provider_name == "Test Firm"
+    assert result.office_id == application.provider.office_id
+
+    provider_details_port.get_firm_name.assert_called_once_with(
+        "ABC123",
+        TEST_USER_OFFICE_ID,
+    )
+    provider_details_port.get_office_address.assert_called_once_with(
+        TEST_USER_OFFICE_ID,
+    )
 
 
 @pytest.mark.parametrize(
@@ -69,10 +87,13 @@ def test_create_application_submission_email_personalisation_describes_previous_
 ):
     client = build_client(previous_application_answer=answer)
     application = build_application(client=client)
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
-    assert result.has_applied_previously == expected
+    assert result.previously_applied_for_la == expected
 
 
 def test_application_submit_email_personalisation_rejects_missing_required_fields():
@@ -95,20 +116,23 @@ def test_application_submit_email_personalisation_rejects_extra_fields():
             laa_reference="12345",
             client_first_name="Test",
             client_last_name="User",
-            date_of_birth="01-01-1990",
-            has_applied_previously="No",
-            client_home_address="Test Address",
+            application_submitted_at="18 June 2026",
+            provider_name="Test Firm",
+            office_address="Test Office",
+            office_id="0U1234",
+            client_date_of_birth="01-01-1990",
+            previously_applied_for_la="No",
             correspondence_address="Test Address",
-            correspondence_recipient="Client",
-            client_relationship_to_deceased="Son",
-            proceeding_description="Test Proceeding",
+            care_of_recipient="Client",
+            relationship="Son",
             matter_type="INQUESTS",
             deceased_first_name="Test",
             deceased_last_name="Deceased",
-            deceased_date_of_birth="01-01-1950",
-            deceased_date_of_death="01-01-2025",
-            coroners_reference="COR-123",
-            public_body_description="Test Department",
+            date_of_birth="01-01-1950",
+            date_of_death="01-01-2025",
+            other_la_applications="No",
+            other_la_applications_details="",
+            public_authority="Test Department",
             unexpected_field="This should not be allowed",
         )
 
@@ -136,18 +160,21 @@ def test_create_application_submission_email_personalisation_handles_optional_fi
         client=client,
         deceased=deceased,
     )
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
     assert isinstance(result, NotifyApplicationSubmitTemplatePersonalisation)
     assert result.client_last_name_at_birth == "Not provided"
-    assert result.national_insurance_number == "Not provided"
-    assert result.has_applied_previously == "No"
-    assert result.prev_application_reference == "Not provided"
+    assert result.ni_number == "Not provided"
+    assert result.previously_applied_for_la == "No"
+    assert result.previous_la_reference == "Not provided"
     assert result.correspondence_address == "Same as home address"
-    assert result.correspondence_recipient == "Client"
-    assert result.deceased_related_applications_information == ""
-    assert result.deceased_has_other_related_applications == "No"
+    assert result.care_of_recipient == "Client"
+    assert result.other_la_applications_details == ""
+    assert result.other_la_applications == "No"
 
 
 def test_create_application_submission_email_personalisation_describes_provider_address_source():
@@ -156,8 +183,11 @@ def test_create_application_submission_email_personalisation_describes_provider_
         correspondence_address=None,
     )
     application = build_application(client=client)
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
     assert result.correspondence_address == "Same as office address"
 
@@ -181,12 +211,15 @@ def test_create_application_submission_email_personalisation_formats_address_cor
     application = build_application(
         client=client,
     )
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
     assert isinstance(result, NotifyApplicationSubmitTemplatePersonalisation)
     expected_address = "123 Test Street\nFloor 2\nTest City\nTest County\nTC1 1TC"
-    assert result.client_home_address == expected_address
+    assert result.home_address == expected_address
 
 
 def test_default_home_address_value_set_to_no_fixed_abode_when_not_provided():
@@ -198,12 +231,15 @@ def test_default_home_address_value_set_to_no_fixed_abode_when_not_provided():
     )
 
     application = build_application(client=client)
+    provider_details_port = build_mock_provider_details_port()
 
-    result = create_application_submission_email_personalisation(application)
+    result = create_application_submission_email_personalisation(
+        application, provider_details_port
+    )
 
     assert isinstance(result, NotifyApplicationSubmitTemplatePersonalisation)
 
-    assert result.client_home_address == "No fixed abode"
+    assert result.home_address == "No fixed abode"
     assert "456 Oak Ave" in result.correspondence_address
     assert "Manchester" in result.correspondence_address
     assert "M1 1AA" in result.correspondence_address

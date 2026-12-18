@@ -14,6 +14,7 @@ from tests.factories import (
     build_application_proceeding,
     build_claim,
 )
+from tests.helpers.provider_details import build_mock_provider_details_port
 
 
 def _create_test_application_and_proceeding(**proceeding_fields):
@@ -75,6 +76,7 @@ def test_gov_notify_adapter_sends_confirmation_email_successfully():
     mock_notifications_client.send_email_notification.return_value = {
         "id": "test-notification-id"
     }
+    provider_details_port = build_mock_provider_details_port()
 
     with (
         patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client,
@@ -91,7 +93,7 @@ def test_gov_notify_adapter_sends_confirmation_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_application_submit_confirmation_email(
             application, "provider@example.com"
         )

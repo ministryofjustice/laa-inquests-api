@@ -190,7 +190,7 @@ def get_provider_details_port() -> ProviderDetailsPort:
 
 
 def get_gov_notify_port() -> GovNotifyPort:
-    return GovNotifyAdapter()
+    return GovNotifyAdapter(provider_details_port=get_provider_details_port())
 
 
 def get_pdf_generation_port() -> PdfGenerationPort:
