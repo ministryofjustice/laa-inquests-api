@@ -79,11 +79,15 @@ def create_application_submission_email_personalisation(
     firm_name = provider_details_port.get_firm_name(
         application.provider.firm_code, application.provider.office_id
     )
-    office_address = provider_details_port.get_office_address(
-        application.provider.office_id
+    office_address = format_address(
+        provider_details_port.get_office_address(application.provider.office_id)
     )
 
-    coroners_letter_name = application.coroners_letter.file_name
+    coroners_letter_name = (
+        application.coroners_letter.file_name
+        if application.coroners_letter
+        else "Not provided"
+    )
 
     return NotifyApplicationSubmitTemplatePersonalisation(
         laa_reference=str(application.laa_reference),
