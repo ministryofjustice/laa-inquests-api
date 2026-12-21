@@ -9,7 +9,7 @@ Authorised caseworkers can:
 
 * Read all applications by sending a get request to **/applications/**.
 * Read a given application by sending a get request to **/applications/{laa_reference}**.
-* Read the evidence associated with an application by sending a get request to **/applications/{laa_reference}coroners-letter**.
+* Read a coroner's letter by sending a get request to **/applications/coroners-letter/{coroners_letter_id}**. The legacy **/applications/{laa_reference}/coroners-letter** path remains available for backwards compatibility.
 * Read the claims associated with an application by sending a get request to **/applications/{laa_reference}/claims**. Filter by assessment status with the **assessed** query parameter (true returns claims that are not submitted, false returns submitted claims).
 * Read a single claim for an application by sending a get request to **/applications/{laa_reference}/claims/{claim_id}**. The claim evidence and cost template file include their size in bytes where it is known, and the claim decision includes the assessed profit cost and disbursement amounts where they exist.
 * Update the merits decision for an application to refused by sending a patch request to **/applications/{laa_reference}/refuse-decision**.
@@ -27,12 +27,12 @@ Authorised providers can:
 
 ### Caseworkers
 Authorised caseworkers can:
-* Retrieve a piece of claim evidence from SDS by sending a get request to **/claims/{claim_evidence_id}**.
+* Retrieve a piece of claim evidence from SDS by sending a get request to **/claims/evidence/{claim_evidence_id}**. The legacy **/claims/{claim_evidence_id}** path remains available for backwards compatibility.
 
 ### Providers
 Authorised providers can:
 * Upload claim evidence to SDS by posting to **/claims/evidence**. The size of the uploaded file is stored with the evidence. Spreadsheets must be macro-free **.xlsx** workbooks; other Excel formats, macro-enabled workbooks and files whose content does not match their extension are rejected with a 422 whose `detail` is `{code, message}` (`UNSUPPORTED_FILE_TYPE`, `CONTENT_MISMATCH`, `INVALID_SPREADSHEET` or `MACROS_NOT_ALLOWED`). A file that fails the virus check is rejected with a 422 whose `detail` is a string, as is a file with an invalid name (`detail` is `"Invalid file name"`).
-* Retrieve a piece of claim evidence from SDS by sending a get request to **/claims/{claim_evidence_id}**.
+* Retrieve a piece of claim evidence from SDS by sending a get request to **/claims/evidence/{claim_evidence_id}**.
 
 
 ## Reports

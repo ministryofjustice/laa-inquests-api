@@ -37,6 +37,7 @@ from app.models.application.index import (
     ApplicationCreate,
     ApplicationResponse,
     ApplicationSearchResponse,
+    CoronersLetterResult,
     GrantApplicationUpdate,
     ProviderOfficeResponse,
     PublicBody,
@@ -977,10 +978,14 @@ def get_coroners_letter_use_case(
     application_lookup_port: ApplicationLookupPort = Depends(
         get_application_db_adapter
     ),
+    get_coroners_letter_port: GetCoronersLetterPort = Depends(
+        get_application_db_adapter
+    ),
     sds_port: SdsPort = Depends(get_sds_port),
 ) -> RetrieveCoronersLetterUseCase:
     return RetrieveCoronersLetterUseCase(
         application_lookup_port=application_lookup_port,
+        get_coroners_letter_port=get_coroners_letter_port,
         sds_port=sds_port,
     )
 
@@ -1010,6 +1015,38 @@ def retrieve_coroners_letter(
             status_code=500, detail="Failed to retrieve coroners letter"
         )
 
+    return _stream_coroners_letter(result)
+
+
+@router.get(
+    "/coroners-letter/{coroners_letter_id}",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"image/png": {}}}},
+    dependencies=[Depends(require_permission_from(Permission.APPLICATION_READ))],
+)
+def retrieve_coroners_letter_by_id(
+    coroners_letter_id: uuid.UUID,
+    use_case: RetrieveCoronersLetterUseCase = Depends(get_coroners_letter_use_case),
+) -> StreamingResponse:
+    """Stream a coroner's letter by its identifier."""
+    try:
+        result = use_case.execute_by_id(coroners_letter_id)
+    except CoronersLetterNotFoundError:
+        raise HTTPException(status_code=404, detail="Coroners letter not found")
+    except InvalidCoronersLetterDocumentIdError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid coroners letter document id",
+        )
+    except CoronersLetterRetrievalError:
+        raise HTTPException(
+            status_code=500, detail="Failed to retrieve coroners letter"
+        )
+
+    return _stream_coroners_letter(result)
+
+
+def _stream_coroners_letter(result: CoronersLetterResult) -> StreamingResponse:
     mime_type = guess_type(result.file_name)
     supported_mime_types = ["image/png", "image/jpeg", "image/bmp", "application/pdf"]
     if mime_type[0] not in supported_mime_types:

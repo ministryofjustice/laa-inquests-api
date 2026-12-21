@@ -31,6 +31,19 @@ def _create_claim_evidence(session, claim_id: int | None = None) -> ClaimEvidenc
 
 
 class TestRetrieveClaimEvidence:
+    def test_200_retrieve_claim_evidence_from_evidence_resource_path(
+        self, session, client
+    ):
+        claim_evidence = _create_claim_evidence(session)
+
+        response = client.get(
+            f"/claims/evidence/{claim_evidence.claim_evidence_id}",
+            headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+        )
+
+        assert response.status_code == 200
+        assert response.content == b"file bytes"
+
     def test_200_retrieve_claim_evidence_returns_file_content_before_claim_exists(
         self, session, client
     ):

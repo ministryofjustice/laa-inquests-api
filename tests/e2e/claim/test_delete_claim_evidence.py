@@ -51,6 +51,22 @@ def test_204_delete_claim_evidence(client):
     assert delete_response.status_code == 204
 
 
+def test_204_delete_claim_evidence_from_evidence_resource_path(session, client):
+    evidence = create_claim_evidence(
+        session,
+        sds_file_name="stored-claim-evidence_abc123.pdf",
+        file_name="claim_evidence.pdf",
+        office_id=TEST_USER_OFFICE_ID,
+    )
+
+    response = client.delete(
+        f"/claims/evidence/{evidence.claim_evidence_id}",
+        headers={"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"},
+    )
+
+    assert response.status_code == 204
+
+
 def test_404_delete_claim_evidence_when_unknown_id(client):
     delete_response = client.delete(
         "/claims/00000000-0000-0000-0000-000000000001",
