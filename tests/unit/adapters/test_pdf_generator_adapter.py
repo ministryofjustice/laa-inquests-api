@@ -125,6 +125,22 @@ def test_generate_print_letter_pdf_marks_cover_letter_as_official(print_letter_p
     assert cover_letter_text.count("OFFICIAL") == 2
 
 
+def test_generate_print_letter_pdf_marks_faq_pages_as_official_for_public_release(
+    print_letter_pdf,
+):
+    pages = [page.extract_text() for page in PdfReader(BytesIO(print_letter_pdf)).pages]
+    faq_start = next(i for i, text in enumerate(pages) if "FAQs" in text)
+
+    for text in pages[faq_start:]:
+        assert text.count("OFFICIAL FOR PUBLIC RELEASE") == 2
+        assert text.count("OFFICIAL") == 2
+
+
+def test_generate_pdf_marks_certificate_pages_as_official(certificate_pdf):
+    for page in PdfReader(BytesIO(certificate_pdf)).pages:
+        assert page.extract_text().count("OFFICIAL") == 2
+
+
 def test_generate_print_letter_pdf_contains_certificate_content(print_letter_pdf):
     """Test that the combined PDF contains certificate content."""
     reader = PdfReader(BytesIO(print_letter_pdf))
