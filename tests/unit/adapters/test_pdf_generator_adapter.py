@@ -112,7 +112,9 @@ def test_generate_print_letter_pdf_contains_cover_letter_content(print_letter_pd
 
     assert "Civil Case Management" in pdf_text
     assert "Dear Jane Doe" in pdf_text
-    assert "We issued your legal aid certificate" in pdf_text
+    assert "We've granted your legal aid application" in pdf_text
+    assert "Certificate effective date: 15 July 2026" in pdf_text
+    assert "Yours faithfully" in pdf_text
 
 
 def test_generate_print_letter_pdf_marks_cover_letter_as_official(print_letter_pdf):
