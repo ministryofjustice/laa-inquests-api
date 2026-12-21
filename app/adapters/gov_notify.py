@@ -8,7 +8,6 @@ from io import BytesIO
 from notifications_python_client import prepare_upload
 from notifications_python_client.notifications import NotificationsAPIClient
 
-from app.adapters.provider_details_adapter import ProviderDetailsAdapter
 from app.config import Config
 from app.domain.pay_in_full import PayInFullClaim
 from app.logging_utils import build_log_extra, duration_ms
@@ -48,14 +47,9 @@ logger = logging.getLogger(__name__)
 class GovNotifyAdapter(GovNotifyPort):
     """Gov Notify adapter for application email notifications."""
 
-    def __init__(
-        self, provider_details_port: ProviderDetailsPort | None = None
-    ) -> None:
+    def __init__(self, provider_details_port: ProviderDetailsPort) -> None:
         self.client = NotificationsAPIClient(Config.GOV_NOTIFY_API_KEY)
-        self.provider_details_port = provider_details_port or ProviderDetailsAdapter(
-            base_url=Config.PROVIDER_API_BASE_URL,
-            api_key=Config.PROVIDER_API_KEY,
-        )
+        self.provider_details_port = provider_details_port
 
     def _send_email_notification(
         self,

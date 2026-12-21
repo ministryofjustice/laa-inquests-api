@@ -24,7 +24,7 @@ def send_auto_approved_poa_emails() -> None:
             base_url=Config.PROVIDER_API_BASE_URL,
             api_key=Config.PROVIDER_API_KEY,
         )
-        gov_notify = GovNotifyAdapter()
+        gov_notify = GovNotifyAdapter(provider_details_port=provider_details)
 
         use_case = SendAutoApprovedPoaClaimEmailsUseCase(
             list_auto_approved_poa_claims_port=claim_repository,

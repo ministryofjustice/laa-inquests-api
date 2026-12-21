@@ -51,7 +51,7 @@ def test_gov_notify_adapter_sends_refusal_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_application_refused_decision_email(
             application, proceeding, "provider@example.com"
         )
@@ -137,7 +137,7 @@ def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully()
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_claim_submit_confirmation_email(
             claim,
             application,
@@ -192,7 +192,7 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_claim_rejected_decision_email(
             claim,
             application,
@@ -254,7 +254,7 @@ def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully(
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_claim_rejected_decision_email(
             claim,
             application,
@@ -289,7 +289,7 @@ def test_gov_notify_adapter_raises_exception_on_api_error():
     with patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client:
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
 
         with pytest.raises(Exception) as exc_info:
             adapter.send_application_refused_decision_email(
@@ -305,7 +305,7 @@ def test_gov_notify_adapter_uses_config_api_key():
     with patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client:
         mock_api_client.return_value = mock_notifications_client
 
-        GovNotifyAdapter()
+        GovNotifyAdapter(build_mock_provider_details_port())
 
         mock_api_client.assert_called_once_with(Config.GOV_NOTIFY_API_KEY)
 
@@ -332,7 +332,7 @@ def test_gov_notify_adapter_sends_grant_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_application_granted_decision_email(
             application,
             proceeding,
@@ -379,7 +379,7 @@ def test_gov_notify_formats_filename():
         mock_datetime_module.now.return_value = mock_datetime
         mock_prepare_upload.return_value = {"file": "encoded-content"}
 
-        adapter = GovNotifyAdapter()
+        adapter = GovNotifyAdapter(build_mock_provider_details_port())
         adapter.send_application_granted_decision_email(
             application,
             proceeding,
