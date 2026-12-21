@@ -15,6 +15,7 @@ from app.models.application.index import Application, ApplicationProceeding
 from app.models.claim.enums import ClaimType
 from app.models.claim.index import Claim
 from app.ports.gov_notify_port import GovNotifyPort
+from app.ports.provider_details_port import ProviderDetailsPort
 from app.use_cases.notify.create_application_grant_email_personalisation import (
     create_application_grant_email_personalisation,
 )
@@ -46,8 +47,9 @@ logger = logging.getLogger(__name__)
 class GovNotifyAdapter(GovNotifyPort):
     """Gov Notify adapter for application email notifications."""
 
-    def __init__(self) -> None:
+    def __init__(self, provider_details_port: ProviderDetailsPort) -> None:
         self.client = NotificationsAPIClient(Config.GOV_NOTIFY_API_KEY)
+        self.provider_details_port = provider_details_port
 
     def _send_email_notification(
         self,
@@ -110,7 +112,8 @@ class GovNotifyAdapter(GovNotifyPort):
         self, application: Application, recipient_email: str
     ) -> None:
         personalisation = create_application_submission_email_personalisation(
-            application
+            application,
+            self.provider_details_port,
         )
         self._send_email_notification(
             email_address=recipient_email,
