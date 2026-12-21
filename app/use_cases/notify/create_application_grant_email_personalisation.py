@@ -22,6 +22,8 @@ def create_application_grant_email_personalisation(
 
     return NotifyApplicationGrantTemplatePersonalisation(
         laa_reference=str(application.laa_reference),
+        client_first_name=application.client.client_first_name,
+        client_last_name=application.client.client_last_name,
         issue_date=_format_issue_date(proceeding.certificate_issue_date),
-        link_to_file=certificate_payload,
+        certificate_download_link=certificate_payload,
     )
