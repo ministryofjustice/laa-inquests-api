@@ -222,10 +222,7 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully(
         assert call_kwargs["email_address"] == "claimant-123@provider.co.uk"
         assert call_kwargs["template_id"] == "test-claim-reject-template-id"
         assert isinstance(call_kwargs["personalisation"], dict)
-        assert (
-            call_kwargs["personalisation"]["cert_ref_number"]
-            == application.laa_reference
-        )
+        assert call_kwargs["personalisation"]["ref_number"] == application.laa_reference
         assert call_kwargs["personalisation"]["provider_name"] == "Test Solicitors"
         assert call_kwargs["personalisation"]["client_first_name"] == "Jane"
         assert call_kwargs["personalisation"]["client_last_name"] == "Doe"
@@ -234,11 +231,11 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully(
             == "18 June 2026 14:03 UTC"
         )
         assert call_kwargs["personalisation"]["claim_type"] == "Payment on account"
-        assert call_kwargs["personalisation"]["claim_ref"] == "INQC-ABCD-1234"
-        assert call_kwargs["personalisation"]["total_claim_amount"] == "1,200.00"
+        assert call_kwargs["personalisation"]["claim_reference"] == "INQC-ABCD-1234"
+        assert call_kwargs["personalisation"]["claimed_amount"] == "1,200.00"
         assert call_kwargs["personalisation"]["date_of_rejection"]
         assert (
-            call_kwargs["personalisation"]["justification"]
+            call_kwargs["personalisation"]["reason_for_refusal"]
             == "Rejected following manual review."
         )
 
