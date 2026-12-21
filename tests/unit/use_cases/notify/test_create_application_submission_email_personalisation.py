@@ -1,3 +1,5 @@
+from unittest.mock import MagicMock
+
 import pytest
 from pydantic import ValidationError
 
@@ -5,6 +7,7 @@ from app.models.application.enums import AddressSource, PreviousApplicationAnswe
 from app.models.gov_notify_templates.application_submit_personalisation import (
     NotifyApplicationSubmitTemplatePersonalisation,
 )
+from app.ports.provider_details_port import ProviderDetailsPort
 from app.use_cases.notify.create_application_submission_email_personalisation import (
     create_application_submission_email_personalisation,
 )
@@ -14,16 +17,33 @@ from tests.factories import (
     build_application,
     build_client,
     build_deceased,
+    build_office_address,
 )
-from tests.helpers.provider_details import build_mock_provider_details_port
 
 
-def test_create_application_submission_email_personalisation_returns_all_required_fields():
+@pytest.fixture
+def provider_details_port() -> MagicMock:
+    port = MagicMock(spec=ProviderDetailsPort)
+    port.get_firm_name.return_value = "Test Firm"
+    port.get_office_address.return_value = build_office_address()
+    return port
+
+
+def test_create_application_submission_email_personalisation_returns_all_required_fields(
+    provider_details_port: MagicMock,
+) -> None:
     """
     Test that create_application_submission_email_personalisation returns all fields required by the GovNotify template.
     """
     application = build_application()
-    provider_details_port = build_mock_provider_details_port()
+    provider_details_port.get_firm_name.return_value = "Leeds Solicitors"
+    provider_details_port.get_office_address.return_value = build_office_address(
+        address_line_1="789 Office Rd",
+        address_line_2="Suite 10",
+        town_or_city="Leeds",
+        county="West Yorkshire",
+        postcode="LS1 1AA",
+    )
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port
@@ -44,9 +64,10 @@ def test_create_application_submission_email_personalisation_returns_all_require
     assert "Apt 4B" in result.home_address
     assert "London" in result.home_address
     assert "SW1A 1AA" in result.home_address
-    assert "789 Office Rd" in result.office_address
-    assert "Leeds" in result.office_address
-    assert "LS1 1AA" in result.office_address
+    assert (
+        result.office_address
+        == "789 Office Rd\nSuite 10\nLeeds\nWest Yorkshire\nLS1 1AA"
+    )
     assert "456 Oak Ave" in result.correspondence_address
     assert "Manchester" in result.correspondence_address
     assert "M1 1AA" in result.correspondence_address
@@ -62,7 +83,7 @@ def test_create_application_submission_email_personalisation_returns_all_require
     assert result.coroners_reference == "COR-2025-123"
     assert result.public_authority == "Department for Transport"
     assert result.file_name == "Not provided"
-    assert result.provider_name == "Test Firm"
+    assert result.provider_name == "Leeds Solicitors"
     assert result.office_id == application.provider.office_id
 
     provider_details_port.get_firm_name.assert_called_once_with(
@@ -83,11 +104,10 @@ def test_create_application_submission_email_personalisation_returns_all_require
     ],
 )
 def test_create_application_submission_email_personalisation_describes_previous_application_answer(
-    answer, expected
-):
+    answer: PreviousApplicationAnswer, expected: str, provider_details_port: MagicMock
+) -> None:
     client = build_client(previous_application_answer=answer)
     application = build_application(client=client)
-    provider_details_port = build_mock_provider_details_port()
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port
@@ -137,7 +157,9 @@ def test_application_submit_email_personalisation_rejects_extra_fields():
         )
 
 
-def test_create_application_submission_email_personalisation_handles_optional_fields():
+def test_create_application_submission_email_personalisation_handles_optional_fields(
+    provider_details_port: MagicMock,
+) -> None:
     """
     Test that create_application_submission_email_personalisation handles missing/optional fields correctly.
     """
@@ -160,7 +182,6 @@ def test_create_application_submission_email_personalisation_handles_optional_fi
         client=client,
         deceased=deceased,
     )
-    provider_details_port = build_mock_provider_details_port()
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port
@@ -177,13 +198,14 @@ def test_create_application_submission_email_personalisation_handles_optional_fi
     assert result.other_la_applications == "No"
 
 
-def test_create_application_submission_email_personalisation_describes_provider_address_source():
+def test_create_application_submission_email_personalisation_describes_provider_address_source(
+    provider_details_port: MagicMock,
+) -> None:
     client = build_client(
         correspondence_address_source=AddressSource.USE_PROVIDER_ADDRESS,
         correspondence_address=None,
     )
     application = build_application(client=client)
-    provider_details_port = build_mock_provider_details_port()
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port
@@ -192,7 +214,9 @@ def test_create_application_submission_email_personalisation_describes_provider_
     assert result.correspondence_address == "Same as office address"
 
 
-def test_create_application_submission_email_personalisation_formats_address_correctly():
+def test_create_application_submission_email_personalisation_formats_address_correctly(
+    provider_details_port: MagicMock,
+) -> None:
     """
     Test that addresses are formatted correctly with line breaks.
     """
@@ -211,7 +235,6 @@ def test_create_application_submission_email_personalisation_formats_address_cor
     application = build_application(
         client=client,
     )
-    provider_details_port = build_mock_provider_details_port()
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port
@@ -222,7 +245,9 @@ def test_create_application_submission_email_personalisation_formats_address_cor
     assert result.home_address == expected_address
 
 
-def test_default_home_address_value_set_to_no_fixed_abode_when_not_provided():
+def test_default_home_address_value_set_to_no_fixed_abode_when_not_provided(
+    provider_details_port: MagicMock,
+) -> None:
     """
     Test that default value for home address is set correctly.
     """
@@ -231,7 +256,6 @@ def test_default_home_address_value_set_to_no_fixed_abode_when_not_provided():
     )
 
     application = build_application(client=client)
-    provider_details_port = build_mock_provider_details_port()
 
     result = create_application_submission_email_personalisation(
         application, provider_details_port

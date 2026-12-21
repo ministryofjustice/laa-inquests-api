@@ -9,12 +9,18 @@ import pytest
 from app.adapters.gov_notify import GovNotifyAdapter
 from app.config import Config
 from app.models.claim.enums import ClaimType
+from app.ports.provider_details_port import ProviderDetailsPort
 from tests.factories import (
     build_application,
     build_application_proceeding,
     build_claim,
+    build_office_address,
 )
-from tests.helpers.provider_details import build_mock_provider_details_port
+
+
+@pytest.fixture
+def provider_details_port() -> Mock:
+    return Mock(spec=ProviderDetailsPort)
 
 
 def _create_test_application_and_proceeding(**proceeding_fields):
@@ -34,7 +40,9 @@ def _create_test_application_and_proceeding(**proceeding_fields):
     return application, application.proceeding
 
 
-def test_gov_notify_adapter_sends_refusal_email_successfully():
+def test_gov_notify_adapter_sends_refusal_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     application, proceeding = _create_test_application_and_proceeding()
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.return_value = {
@@ -51,7 +59,7 @@ def test_gov_notify_adapter_sends_refusal_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_application_refused_decision_email(
             application, proceeding, "provider@example.com"
         )
@@ -70,13 +78,16 @@ def test_gov_notify_adapter_sends_refusal_email_successfully():
         )
 
 
-def test_gov_notify_adapter_sends_confirmation_email_successfully():
+def test_gov_notify_adapter_sends_confirmation_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     application, _ = _create_test_application_and_proceeding()
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.return_value = {
         "id": "test-notification-id"
     }
-    provider_details_port = build_mock_provider_details_port()
+    provider_details_port.get_firm_name.return_value = "Test Firm"
+    provider_details_port.get_office_address.return_value = build_office_address()
 
     with (
         patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client,
@@ -107,9 +118,12 @@ def test_gov_notify_adapter_sends_confirmation_email_successfully():
             call_kwargs["personalisation"]["laa_reference"] == application.laa_reference
         )
         assert call_kwargs["personalisation"]["client_first_name"] == "Jane"
+        assert call_kwargs["personalisation"]["client_last_name"] == "Doe"
 
 
-def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully():
+def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     application, _ = _create_test_application_and_proceeding()
     claim = build_claim(
         claim_id=1,
@@ -137,7 +151,7 @@ def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully()
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_claim_submit_confirmation_email(
             claim,
             application,
@@ -164,7 +178,9 @@ def test_gov_notify_adapter_sends_claim_submit_confirmation_email_successfully()
         assert call_kwargs["personalisation"]["claimed_amount"] == "1,200.00"
 
 
-def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
+def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     application, _ = _create_test_application_and_proceeding()
     claim = build_claim(
         claim_id=7,
@@ -192,7 +208,7 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_claim_rejected_decision_email(
             claim,
             application,
@@ -227,7 +243,9 @@ def test_gov_notify_adapter_sends_claim_rejected_decision_email_successfully():
         )
 
 
-def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully():
+def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     application, _ = _create_test_application_and_proceeding()
     claim = build_claim(
         claim_id=7,
@@ -254,7 +272,7 @@ def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully(
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_claim_rejected_decision_email(
             claim,
             application,
@@ -279,7 +297,9 @@ def test_gov_notify_adapter_sends_final_bill_claim_rejection_email_successfully(
         }
 
 
-def test_gov_notify_adapter_raises_exception_on_api_error():
+def test_gov_notify_adapter_raises_exception_on_api_error(
+    provider_details_port: Mock,
+) -> None:
     application, proceeding = _create_test_application_and_proceeding()
     mock_notifications_client = Mock()
     mock_notifications_client.send_email_notification.side_effect = Exception(
@@ -289,7 +309,7 @@ def test_gov_notify_adapter_raises_exception_on_api_error():
     with patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client:
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
 
         with pytest.raises(Exception) as exc_info:
             adapter.send_application_refused_decision_email(
@@ -299,18 +319,20 @@ def test_gov_notify_adapter_raises_exception_on_api_error():
         assert "API Error: Invalid API key" in str(exc_info.value)
 
 
-def test_gov_notify_adapter_uses_config_api_key():
+def test_gov_notify_adapter_uses_config_api_key(provider_details_port: Mock) -> None:
     mock_notifications_client = Mock()
 
     with patch("app.adapters.gov_notify.NotificationsAPIClient") as mock_api_client:
         mock_api_client.return_value = mock_notifications_client
 
-        GovNotifyAdapter(build_mock_provider_details_port())
+        GovNotifyAdapter(provider_details_port)
 
         mock_api_client.assert_called_once_with(Config.GOV_NOTIFY_API_KEY)
 
 
-def test_gov_notify_adapter_sends_grant_email_successfully():
+def test_gov_notify_adapter_sends_grant_email_successfully(
+    provider_details_port: Mock,
+) -> None:
     from datetime import date
 
     application, proceeding = _create_test_application_and_proceeding(
@@ -332,7 +354,7 @@ def test_gov_notify_adapter_sends_grant_email_successfully():
     ):
         mock_api_client.return_value = mock_notifications_client
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_application_granted_decision_email(
             application,
             proceeding,
@@ -351,7 +373,7 @@ def test_gov_notify_adapter_sends_grant_email_successfully():
         assert call_kwargs["personalisation"]["issue_date"] == "18 June 2026"
 
 
-def test_gov_notify_formats_filename():
+def test_gov_notify_formats_filename(provider_details_port: Mock) -> None:
     from datetime import date
 
     application, proceeding = _create_test_application_and_proceeding(
@@ -379,7 +401,7 @@ def test_gov_notify_formats_filename():
         mock_datetime_module.now.return_value = mock_datetime
         mock_prepare_upload.return_value = {"file": "encoded-content"}
 
-        adapter = GovNotifyAdapter(build_mock_provider_details_port())
+        adapter = GovNotifyAdapter(provider_details_port)
         adapter.send_application_granted_decision_email(
             application,
             proceeding,
