@@ -26,7 +26,23 @@
             line-height: 1.2;
         }
 
+        @page cover-letter {
+            @top-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            @bottom-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+        }
+
         .page {
+            page: cover-letter;
             position: relative;
             width: 100%;
             min-height: 297mm;

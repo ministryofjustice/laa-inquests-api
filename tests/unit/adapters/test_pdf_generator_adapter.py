@@ -115,6 +115,14 @@ def test_generate_print_letter_pdf_contains_cover_letter_content(print_letter_pd
     assert "We issued your legal aid certificate" in pdf_text
 
 
+def test_generate_print_letter_pdf_marks_cover_letter_as_official(print_letter_pdf):
+    """Test that the cover letter is marked OFFICIAL at the top and bottom."""
+    reader = PdfReader(BytesIO(print_letter_pdf))
+    cover_letter_text = reader.pages[0].extract_text()
+
+    assert cover_letter_text.count("OFFICIAL") == 2
+
+
 def test_generate_print_letter_pdf_contains_certificate_content(print_letter_pdf):
     """Test that the combined PDF contains certificate content."""
     reader = PdfReader(BytesIO(print_letter_pdf))
