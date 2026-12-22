@@ -11,6 +11,17 @@ from tests.factories import create_application, create_coroners_letter
 
 
 class TestRetrieveCoronersLetter:
+    def test_200_retrieve_coroners_letter_from_coroners_letter_resource_path(
+        self, client, seeded_application
+    ):
+        response = client.get(
+            f"/applications/coroners-letter/{seeded_application.coroners_letter_id}",
+            headers={"Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}"},
+        )
+
+        assert response.status_code == 200
+        assert response.content == b"file bytes"  # Set in SDS mock in client fixture
+
     def test_200_retrieve_coroners_letter(self, client, seeded_application):
         response = client.get(
             f"/applications/{seeded_application.laa_reference}/coroners-letter",

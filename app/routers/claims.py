@@ -198,6 +198,16 @@ async def upload_claim_evidence(
 
 
 @router.get(
+    "/evidence/{claim_evidence_id}",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"image/png": {}}}},
+    dependencies=[
+        Depends(
+            require_permission_from([Permission.CLAIM_CREATE, Permission.CLAIM_READ])
+        )
+    ],
+)
+@router.get(
     "/{claim_evidence_id}",
     response_class=StreamingResponse,
     responses={200: {"content": {"image/png": {}}}},
@@ -285,6 +295,11 @@ def retrieve_application_for_claim(
         raise HTTPException(status_code=404, detail="Claim not found")
 
 
+@router.delete(
+    "/evidence/{claim_evidence_id}",
+    status_code=204,
+    dependencies=[Depends(require_permission_from(Permission.CLAIM_CREATE))],
+)
 @router.delete(
     "/{claim_evidence_id}",
     status_code=204,

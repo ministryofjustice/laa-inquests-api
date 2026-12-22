@@ -56,6 +56,10 @@ EXPECTED_ROUTE_PERMISSIONS: dict[
         "GET",
         "/applications/{laa_reference}/coroners-letter",
     ): Permission.APPLICATION_READ,
+    (
+        "GET",
+        "/applications/coroners-letter/{coroners_letter_id}",
+    ): Permission.APPLICATION_READ,
     ("GET", "/applications/{laa_reference}/history"): Permission.HISTORY_READ,
     (
         "PATCH",
@@ -87,10 +91,18 @@ EXPECTED_ROUTE_PERMISSIONS: dict[
         Permission.CLAIM_CREATE,
         Permission.CLAIM_READ,
     ],
+    ("GET", "/claims/evidence/{claim_evidence_id}"): [
+        Permission.CLAIM_CREATE,
+        Permission.CLAIM_READ,
+    ],
     ("GET", "/claims/{claim_reference}/application"): Permission.CLAIM_READ,
     (
         "DELETE",
         "/claims/{claim_evidence_id}",
+    ): Permission.CLAIM_CREATE,
+    (
+        "DELETE",
+        "/claims/evidence/{claim_evidence_id}",
     ): Permission.CLAIM_CREATE,
     # Notifications
     ("POST", "/notifications/callback"): PUBLIC,
