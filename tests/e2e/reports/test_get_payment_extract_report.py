@@ -428,7 +428,7 @@ class TestGetPaymentExtractReport:
         claim = _claim(session, seeded_application)
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.FINAL_BILL_FEES)
         mock_port = MagicMock()
-        mock_port.get_firms_by_ids.return_value = []
+        mock_port.get_firms_by_codes.return_value = []
         _override_provider_details_port(mock_port)
 
         response = _get(client)
@@ -442,7 +442,7 @@ class TestGetPaymentExtractReport:
         claim = _claim(session, seeded_application)
         _add_extract(session, claim, invoice_type=InvoiceTypeCode.FINAL_BILL_FEES)
         mock_port = MagicMock()
-        mock_port.get_firms_by_ids.side_effect = ProviderDetailsRetrievalError()
+        mock_port.get_firms_by_codes.side_effect = ProviderDetailsRetrievalError()
         _override_provider_details_port(mock_port)
 
         response = _get(client)

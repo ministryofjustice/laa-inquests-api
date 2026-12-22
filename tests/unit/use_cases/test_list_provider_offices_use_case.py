@@ -8,11 +8,11 @@ from app.use_cases.exceptions import ProviderDetailsRetrievalError
 from app.use_cases.list_provider_offices import ListProviderOfficesUseCase
 
 
-def test_execute_returns_provider_offices_for_firm_id():
+def test_execute_returns_provider_offices_for_firm_code():
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
-    provider_details_port.get_provider_offices_by_firm_id.return_value = [
+    provider_details_port.get_provider_offices_by_firm_code.return_value = [
         {
-            "office_code": "0A123A",
+            "office_id": "0A123A",
             "address": {
                 "address_line_1": "1 Test Street",
                 "address_line_2": "",
@@ -27,12 +27,12 @@ def test_execute_returns_provider_offices_for_firm_id():
         "123", frozenset({"0A123A"})
     )
 
-    provider_details_port.get_provider_offices_by_firm_id.assert_called_once_with(
+    provider_details_port.get_provider_offices_by_firm_code.assert_called_once_with(
         "123", frozenset({"0A123A"})
     )
     assert result == [
         {
-            "office_code": "0A123A",
+            "office_id": "0A123A",
             "address": {
                 "address_line_1": "1 Test Street",
                 "address_line_2": "",
@@ -46,7 +46,7 @@ def test_execute_returns_provider_offices_for_firm_id():
 
 def test_execute_raises_when_provider_details_lookup_fails():
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
-    provider_details_port.get_provider_offices_by_firm_id.side_effect = (
+    provider_details_port.get_provider_offices_by_firm_code.side_effect = (
         ProviderDetailsRetrievalError("upstream error")
     )
 
@@ -58,9 +58,9 @@ def test_execute_raises_when_provider_details_lookup_fails():
 
 def test_execute_logs_success(caplog):
     provider_details_port = MagicMock(spec=ProviderDetailsPort)
-    provider_details_port.get_provider_offices_by_firm_id.return_value = [
+    provider_details_port.get_provider_offices_by_firm_code.return_value = [
         {
-            "office_code": "0A123A",
+            "office_id": "0A123A",
             "address": {
                 "address_line_1": "1 Test Street",
                 "address_line_2": "",

@@ -22,13 +22,13 @@ class SearchApplicationUseCase:
         self,
         laa_reference: str,
         firm_code: str,
-        office_codes: frozenset[str],
+        office_ids: frozenset[str],
         merits_decision: MeritsDecision | None = None,
     ) -> list[ApplicationSearchResponse]:
         try:
             laa_reference = laa_reference.strip().upper()
             matching_applications = self.search_application_port.search_applications(
-                laa_reference, firm_code, office_codes, merits_decision
+                laa_reference, firm_code, office_ids, merits_decision
             )
             if not matching_applications:
                 logger.info(
@@ -55,7 +55,7 @@ class SearchApplicationUseCase:
                     client_date_of_birth=application.client.date_of_birth,
                     date_submitted=application.created_at,
                     firm_name=firm_name,
-                    firm_number=application.provider.firm_code,
+                    firm_code=application.provider.firm_code,
                     office_id=application.provider.office_id,
                     overall_decision=application.overall_decision,
                 )
@@ -78,7 +78,7 @@ class SearchApplicationUseCase:
                     event="search_application_failed",
                     laa_reference=laa_reference,
                     firm_code=firm_code,
-                    office_codes=office_codes,
+                    office_codes=office_ids,
                 ),
             )
             raise

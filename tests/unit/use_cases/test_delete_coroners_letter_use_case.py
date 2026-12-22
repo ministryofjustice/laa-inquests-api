@@ -62,7 +62,7 @@ def test_execute_raises_not_found_when_coroners_letter_missing():
     delete_coroners_letter_port.delete_coroners_letter_by_id.assert_not_called()
 
 
-def test_execute_raises_not_found_when_office_id_not_in_user_office_codes():
+def test_execute_raises_not_found_when_office_id_not_in_user_office_ids():
     get_coroners_letter_port = MagicMock(spec=GetCoronersLetterPort)
     get_coroners_letter_port.get_coroners_letter_by_id.return_value = (
         build_domain_coroners_letter()

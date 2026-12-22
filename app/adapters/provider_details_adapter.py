@@ -209,15 +209,15 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                 f"Unexpected provider-offices response for office {office_id}"
             ) from exc
 
-    def get_firms_by_ids(self, firm_ids: list[str]) -> list[dict]:
-        if not firm_ids:
+    def get_firms_by_codes(self, firm_codes: list[str]) -> list[dict]:
+        if not firm_codes:
             return []
         started_at = time.perf_counter()
         try:
             url = f"{self.base_url}/api/v1/provider-firms"
             response = httpx.post(
                 url,
-                json={"firmIds": firm_ids},
+                json={"firmIds": firm_codes},
                 headers={"X-Authorization": self.api_key},
             )
             response.raise_for_status()
@@ -230,7 +230,7 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                     method="POST",
                     status_code=response.status_code,
                     duration_ms=duration_ms(started_at),
-                    requested_count=len(firm_ids),
+                    requested_count=len(firm_codes),
                     result_count=len(firms),
                 ),
             )
@@ -243,19 +243,19 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                     route="provider-details:provider-firms",
                     method="POST",
                     duration_ms=duration_ms(started_at),
-                    requested_count=len(firm_ids),
+                    requested_count=len(firm_codes),
                 ),
             )
             raise ProviderDetailsRetrievalError(
                 f"Failed to retrieve firms from provider details API: #{exc}"
             ) from exc
 
-    def get_provider_offices_by_firm_id(
-        self, firm_id: str, candidate_office_codes: frozenset[str]
+    def get_provider_offices_by_firm_code(
+        self, firm_code: str, candidate_office_ids: frozenset[str]
     ) -> list[dict]:
         started_at = time.perf_counter()
         try:
-            url = f"{self.base_url}/api/v1/provider-firms/{firm_id}/provider-offices"
+            url = f"{self.base_url}/api/v1/provider-firms/{firm_code}/provider-offices"
             response = httpx.get(
                 url,
                 headers={"X-Authorization": self.api_key},
@@ -265,25 +265,25 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                 # 204 is ambiguous upstream: firm not found, or firm has no offices.
                 # Doesn't mean the user's own known offices are invalid, so resolve them individually.
                 logger.info(
-                    f"No offices found for firm {firm_id}, falling back to per-office lookups",
+                    f"No offices found for firm {firm_code}, falling back to per-office lookups",
                     extra=build_log_extra(
                         event="provider_details_offices_by_firm_fallback_used",
                         route="provider-details:provider-firms:provider-offices",
                         method="GET",
                         status_code=response.status_code,
                         duration_ms=duration_ms(started_at),
-                        firm_id=firm_id,
-                        candidate_office_count=len(candidate_office_codes),
+                        firm_id=firm_code,
+                        candidate_office_count=len(candidate_office_ids),
                     ),
                 )
-                return self._get_offices_from_candidates(candidate_office_codes)
+                return self._get_offices_from_candidates(candidate_office_ids)
 
             response.raise_for_status()
 
             offices = response.json()["offices"]
             result = [
                 {
-                    "office_code": office["firmOfficeCode"],
+                    "office_id": office["firmOfficeCode"],
                     "address": {
                         "address_line_1": office.get("addressLine1", ""),
                         "address_line_2": office.get("addressLine2", ""),
@@ -303,7 +303,7 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                     method="GET",
                     status_code=response.status_code,
                     duration_ms=duration_ms(started_at),
-                    firm_id=firm_id,
+                    firm_id=firm_code,
                     result_count=len(result),
                 ),
             )
@@ -316,7 +316,7 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                     route="provider-details:provider-firms:provider-offices",
                     method="GET",
                     duration_ms=duration_ms(started_at),
-                    firm_id=firm_id,
+                    firm_id=firm_code,
                 ),
             )
             raise ProviderDetailsRetrievalError(
@@ -330,18 +330,18 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                     route="provider-details:provider-firms:provider-offices",
                     method="GET",
                     duration_ms=duration_ms(started_at),
-                    firm_id=firm_id,
+                    firm_id=firm_code,
                 ),
             )
             raise ProviderDetailsRetrievalError(
-                f"Unexpected provider-offices response for firm {firm_id}"
+                f"Unexpected provider-offices response for firm {firm_code}"
             ) from exc
 
-    def _get_offices_from_candidates(self, office_codes: frozenset[str]) -> list[dict]:
+    def _get_offices_from_candidates(self, office_ids: frozenset[str]) -> list[dict]:
         results = []
-        for office_code in office_codes:
+        for office_id in office_ids:
             try:
-                address = self.get_office_address(office_code)
+                address = self.get_office_address(office_id)
             except ProviderDetailsRetrievalError:
                 # Best-effort: a single office failing (genuinely not found, or a
                 # transient error) shouldn't hide the caller's other valid offices.
@@ -351,13 +351,13 @@ class ProviderDetailsAdapter(ProviderDetailsPort):
                         event="provider_details_offices_by_firm_fallback_candidate_skipped",
                         route="provider-details:provider-offices",
                         method="GET",
-                        office_code=office_code,
+                        office_code=office_id,
                     ),
                 )
                 continue
             results.append(
                 {
-                    "office_code": office_code,
+                    "office_id": office_id,
                     "address": {
                         "address_line_1": address.address_line_1,
                         "address_line_2": address.address_line_2 or "",

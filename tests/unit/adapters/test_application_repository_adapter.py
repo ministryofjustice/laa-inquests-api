@@ -462,7 +462,7 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_empty_list_when_office_id_does_not_match_office_code(
+    def test_returns_empty_list_when_office_id_does_not_match_office_ids(
         self, session, seeded_application
     ):
         adapter = ApplicationRepositoryAdapter(session)
@@ -475,7 +475,7 @@ class TestSearchApplications:
 
         assert result == []
 
-    def test_returns_empty_list_when_office_id_does_not_match_multiple_office_codes(
+    def test_returns_empty_list_when_office_id_does_not_match_multiple_office_ids(
         self, session, seeded_application
     ):
         adapter = ApplicationRepositoryAdapter(session)

@@ -26,7 +26,7 @@ sds_response_body = SDSUploadClaimEvidenceResponse(
     sds_file_name="test_file.pdf", status="SUCCESS"
 )
 OFFICE_ID = "0U651L"
-USER_OFFICE_CODES = frozenset({OFFICE_ID})
+USER_OFFICE_IDS = frozenset({OFFICE_ID})
 
 
 def test_execute_returns_claim_evidence_id_when_call_is_successful():
@@ -47,7 +47,7 @@ def test_execute_returns_claim_evidence_id_when_call_is_successful():
         claim_evidence=request_body["claim_evidence"],
         file_name=request_body["file_name"],
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     assert claim_evidence_id == expected_id
@@ -69,7 +69,7 @@ def test_execute_stores_claim_evidence_in_database():
         claim_evidence=request_body["claim_evidence"],
         file_name=request_body["file_name"],
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     upload_port.save_uploaded_claim_evidence.assert_called_once()
@@ -93,7 +93,7 @@ def test_execute_stores_claim_evidence_with_submitted_office_id():
         claim_evidence=request_body["claim_evidence"],
         file_name=request_body["file_name"],
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     upload_port.save_uploaded_claim_evidence.assert_called_once()
@@ -122,7 +122,7 @@ def test_execute_stores_file_size_in_bytes():
         claim_evidence=request_body["claim_evidence"],
         file_name=request_body["file_name"],
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     saved_claim_evidence = upload_port.save_uploaded_claim_evidence.call_args[0][0]
@@ -145,7 +145,7 @@ def test_execute_raises_an_error_when_virus_check_fails():
             claim_evidence=request_body["claim_evidence"],
             file_name=request_body["file_name"],
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     sds_port.save_claim_evidence.assert_not_called()
@@ -171,7 +171,7 @@ def test_execute_raises_an_error_when_sds_save_fails():
             claim_evidence=request_body["claim_evidence"],
             file_name=request_body["file_name"],
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     upload_port.save_uploaded_claim_evidence.assert_not_called()
@@ -194,14 +194,14 @@ def test_execute_raises_an_error_when_virus_check_returns_server_error():
             claim_evidence=request_body["claim_evidence"],
             file_name=request_body["file_name"],
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     sds_port.save_claim_evidence.assert_not_called()
     upload_port.save_uploaded_claim_evidence.assert_not_called()
 
 
-def test_execute_raises_an_error_when_office_id_is_not_in_user_office_codes():
+def test_execute_raises_an_error_when_office_id_is_not_in_user_office_ids():
     sds_port = MagicMock(spec=SdsPort)
     upload_port = MagicMock(spec=UploadClaimEvidencePort)
 
@@ -215,7 +215,7 @@ def test_execute_raises_an_error_when_office_id_is_not_in_user_office_codes():
             claim_evidence=request_body["claim_evidence"],
             file_name=request_body["file_name"],
             office_id="1A234B",
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     sds_port.virus_check_claim_evidence.assert_not_called()
@@ -237,7 +237,7 @@ def test_execute_rejects_macro_enabled_spreadsheet_before_calling_sds():
             claim_evidence=MACRO_XLSX,
             file_name="claim_cost_template.xlsx",
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     assert exc_info.value.code == "MACROS_NOT_ALLOWED"
@@ -262,7 +262,7 @@ def test_execute_rejects_invalid_file_name_before_any_side_effect(file_name):
             claim_evidence=request_body["claim_evidence"],
             file_name=file_name,
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     sds_port.virus_check_claim_evidence.assert_not_called()

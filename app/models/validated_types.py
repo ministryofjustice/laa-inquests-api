@@ -17,7 +17,7 @@ MAX_PREVIOUS_REFERENCE_LENGTH = 35
 MAX_NINO_LENGTH = 15
 MIN_POSTCODE_LENGTH = 5
 MAX_POSTCODE_LENGTH = 8
-MAX_OFFICE_CODE_LENGTH = 20
+MAX_OFFICE_ID_LENGTH = 20
 MAX_EMAIL_LENGTH = 254
 MAX_REFERENCE_PARAM_LENGTH = 20
 MAX_SEARCH_REFERENCE_LENGTH = 50
@@ -50,7 +50,7 @@ _ORGANISATION_NAME_PATTERN = rf"^(?:{_ORGANISATION_BODY})?$"
 
 _REFERENCE_TEXT_PATTERN = r"^(?:[A-Za-z0-9][A-Za-z0-9 ./-]*)?$"
 _POSTCODE_PATTERN = r"^[A-Za-z0-9 ]+$"
-_OFFICE_CODE_PATTERN = r"^[A-Za-z0-9]+$"
+_OFFICE_ID_PATTERN = r"^[A-Za-z0-9]+$"
 _REFERENCE_PARAM_PATTERN = r"^[A-Za-z0-9-]+$"
 _FIRM_CODE_PATTERN = r"^[A-Za-z0-9]+$"
 
@@ -258,10 +258,10 @@ Postcode = Annotated[
     AfterValidator(str.upper),
 ]
 
-OfficeCode = Annotated[
+OfficeId = Annotated[
     str,
     StringConstraints(
-        min_length=1, max_length=MAX_OFFICE_CODE_LENGTH, pattern=_OFFICE_CODE_PATTERN
+        min_length=1, max_length=MAX_OFFICE_ID_LENGTH, pattern=_OFFICE_ID_PATTERN
     ),
     BeforeValidator(_normalise_short_text),
 ]

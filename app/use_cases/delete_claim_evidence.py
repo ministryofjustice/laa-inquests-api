@@ -26,14 +26,14 @@ class DeleteClaimEvidenceUseCase:
         self.sds_port = sds_port
 
     def execute(
-        self, claim_evidence_id: uuid.UUID, user_office_codes: frozenset[str]
+        self, claim_evidence_id: uuid.UUID, user_office_ids: frozenset[str]
     ) -> None:
         claim_evidence = self.get_claim_evidence_port.get_claim_evidence_by_id(
             claim_evidence_id
         )
         if (
             claim_evidence is None
-            or not is_office_authorised(claim_evidence.office_id, user_office_codes)
+            or not is_office_authorised(claim_evidence.office_id, user_office_ids)
             or claim_evidence.is_submitted
         ):
             logger.error(

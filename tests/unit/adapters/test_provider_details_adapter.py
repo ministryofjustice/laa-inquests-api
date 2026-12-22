@@ -270,7 +270,7 @@ def test_provider_office_not_found_error_is_a_provider_details_retrieval_error()
     assert issubclass(ProviderOfficeNotFoundError, ProviderDetailsRetrievalError)
 
 
-class TestGetFirmsByIds:
+class TestGetFirmsByCodes:
     def test_returns_list_of_firms_from_successful_api_response(self, adapter):
         mock_response = MagicMock()
         mock_response.json.return_value = {
@@ -281,7 +281,7 @@ class TestGetFirmsByIds:
         }
 
         with patch("httpx.post", return_value=mock_response):
-            result = adapter.get_firms_by_ids(["1234", "4567"])
+            result = adapter.get_firms_by_codes(["1234", "4567"])
 
         assert len(result) == 2
         assert result[0]["firmNumber"] == "1234"
@@ -294,7 +294,7 @@ class TestGetFirmsByIds:
         mock_response.json.return_value = {"firms": []}
 
         with patch("httpx.post", return_value=mock_response) as mock_post:
-            adapter.get_firms_by_ids(["1234", "4567"])
+            adapter.get_firms_by_codes(["1234", "4567"])
 
         mock_post.assert_called_once_with(
             "https://example.com/api/v1/provider-firms",
@@ -302,8 +302,8 @@ class TestGetFirmsByIds:
             headers={"X-Authorization": "test-key"},
         )
 
-    def test_returns_empty_list_when_firm_ids_is_empty(self, adapter):
-        result = adapter.get_firms_by_ids([])
+    def test_returns_empty_list_when_firm_codes_is_empty(self, adapter):
+        result = adapter.get_firms_by_codes([])
 
         assert result == []
 
@@ -317,17 +317,17 @@ class TestGetFirmsByIds:
             patch("httpx.post", return_value=mock_response),
             pytest.raises(ProviderDetailsRetrievalError),
         ):
-            adapter.get_firms_by_ids(["1234"])
+            adapter.get_firms_by_codes(["1234"])
 
     def test_raises_provider_details_retrieval_error_on_request_error(self, adapter):
         with (
             patch("httpx.post", side_effect=_httpx.RequestError("connection failed")),
             pytest.raises(ProviderDetailsRetrievalError),
         ):
-            adapter.get_firms_by_ids(["1234"])
+            adapter.get_firms_by_codes(["1234"])
 
 
-class TestGetProviderOfficesByFirmId:
+class TestGetProviderOfficesByFirmCode:
     def test_returns_required_data_from_successful_api_response(self, adapter):
         mock_response = MagicMock()
         mock_response.json.return_value = {
@@ -352,11 +352,11 @@ class TestGetProviderOfficesByFirmId:
         }
 
         with patch("httpx.get", return_value=mock_response):
-            result = adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            result = adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
         assert result == [
             {
-                "office_code": "0A123A",
+                "office_id": "0A123A",
                 "address": {
                     "address_line_1": "1 Test Street",
                     "address_line_2": "Suite 2",
@@ -366,7 +366,7 @@ class TestGetProviderOfficesByFirmId:
                 },
             },
             {
-                "office_code": "0A456A",
+                "office_id": "0A456A",
                 "address": {
                     "address_line_1": "2 Test Street",
                     "address_line_2": "Suite 3",
@@ -382,7 +382,7 @@ class TestGetProviderOfficesByFirmId:
         mock_response.json.return_value = {"offices": []}
 
         with patch("httpx.get", return_value=mock_response) as mock_get:
-            adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
         mock_get.assert_called_once_with(
             "https://example.com/api/v1/provider-firms/1234/provider-offices",
@@ -399,7 +399,7 @@ class TestGetProviderOfficesByFirmId:
             patch("httpx.get", return_value=mock_response),
             pytest.raises(ProviderDetailsRetrievalError),
         ):
-            adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
     def test_raises_provider_details_retrieval_error_with_message_on_http_error(
         self, adapter
@@ -413,7 +413,7 @@ class TestGetProviderOfficesByFirmId:
             patch("httpx.get", return_value=mock_response),
             pytest.raises(ProviderDetailsRetrievalError) as exc_info,
         ):
-            adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
         assert (
             str(exc_info.value)
@@ -428,7 +428,7 @@ class TestGetProviderOfficesByFirmId:
             patch("httpx.get", return_value=mock_response),
             pytest.raises(ProviderDetailsRetrievalError) as exc_info,
         ):
-            adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
         assert (
             str(exc_info.value) == "Unexpected provider-offices response for firm 1234"
@@ -451,13 +451,13 @@ class TestGetProviderOfficesByFirmId:
         }
 
         with patch("httpx.get", side_effect=[firm_response, office_response]):
-            result = adapter.get_provider_offices_by_firm_id(
+            result = adapter.get_provider_offices_by_firm_code(
                 "1234", frozenset({"0A123A"})
             )
 
         assert result == [
             {
-                "office_code": "0A123A",
+                "office_id": "0A123A",
                 "address": {
                     "address_line_1": "1 Test Street",
                     "address_line_2": "Suite 2",
@@ -494,13 +494,13 @@ class TestGetProviderOfficesByFirmId:
             return not_found_response
 
         with patch("httpx.get", side_effect=fake_get):
-            result = adapter.get_provider_offices_by_firm_id(
+            result = adapter.get_provider_offices_by_firm_code(
                 "1234", frozenset({"0A123A", "0A999Z"})
             )
 
         assert result == [
             {
-                "office_code": "0A123A",
+                "office_id": "0A123A",
                 "address": {
                     "address_line_1": "1 Test Street",
                     "address_line_2": "",
@@ -518,7 +518,7 @@ class TestGetProviderOfficesByFirmId:
         office_response.status_code = 204
 
         with patch("httpx.get", side_effect=[firm_response, office_response]):
-            result = adapter.get_provider_offices_by_firm_id(
+            result = adapter.get_provider_offices_by_firm_code(
                 "1234", frozenset({"0A123A"})
             )
 
@@ -529,6 +529,6 @@ class TestGetProviderOfficesByFirmId:
         firm_response.status_code = 204
 
         with patch("httpx.get", return_value=firm_response):
-            result = adapter.get_provider_offices_by_firm_id("1234", frozenset())
+            result = adapter.get_provider_offices_by_firm_code("1234", frozenset())
 
         assert result == []

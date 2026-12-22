@@ -18,7 +18,7 @@ def test_search_application_calls_use_case_with_the_laa_reference():
             "  1  ",
             merits_decision=None,
             firm_code="0A123B",
-            office_codes=frozenset(["0U651L"]),
+            office_ids=frozenset(["0U651L"]),
             use_case=use_case,
         )
     )
@@ -37,7 +37,7 @@ def test_search_application_calls_use_case_with_merits_decision_when_provided():
             "1",
             merits_decision=MeritsDecision.GRANTED,
             firm_code="0A123B",
-            office_codes=frozenset(["0U651L"]),
+            office_ids=frozenset(["0U651L"]),
             use_case=use_case,
         )
     )
@@ -56,7 +56,7 @@ def test_search_application_returns_empty_list_when_use_case_returns_empty():
             "99999",
             merits_decision=None,
             firm_code="0A123B",
-            office_codes=frozenset(["0U651L"]),
+            office_ids=frozenset(["0U651L"]),
             use_case=use_case,
         )
     )
@@ -74,7 +74,7 @@ def test_search_application_raises_500_when_provider_details_lookup_fails():
                 "1",
                 merits_decision=None,
                 firm_code="0A123B",
-                office_codes=frozenset(["0U651L"]),
+                office_ids=frozenset(["0U651L"]),
                 use_case=use_case,
             )
         )

@@ -69,14 +69,14 @@ def test_422_search_reference_longer_than_50_characters(client):
 
 
 @pytest.mark.parametrize(
-    "firm_id", ["a%3Fb", "a%23b", "a.b", "a%20b", "%3Cb%3E", "A" * 21]
+    "firm_code", ["a%3Fb", "a%23b", "a.b", "a%20b", "%3Cb%3E", "A" * 21]
 )
-def test_422_provider_offices_firm_id_that_could_alter_the_outbound_url(
-    client, firm_id
+def test_422_provider_offices_firm_code_that_could_alter_the_outbound_url(
+    client, firm_code
 ):
     response = _get(
         client,
-        f"/applications/provider-offices/{firm_id}",
+        f"/applications/provider-offices/{firm_code}",
         Role.PROVIDER_APPLICATION_USER,
     )
 

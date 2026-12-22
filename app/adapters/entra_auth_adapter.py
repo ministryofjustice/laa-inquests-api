@@ -90,7 +90,7 @@ class EntraAuthAdapter:
             token_roles = frozenset(payload.get("roles") or [])
             app_roles = self._parse_app_roles(payload.get("LAA_APP_ROLES"))
             accounts = payload.get("ACCOUNTS")
-            office_codes = (
+            office_ids = (
                 frozenset(accounts)
                 if isinstance(accounts, list)
                 else frozenset([accounts])
@@ -103,7 +103,7 @@ class EntraAuthAdapter:
             )
             return AuthenticatedUser(
                 firm_code=payload.get("FIRM_CODE"),
-                office_codes=office_codes,
+                office_ids=office_ids,
                 scopes=token_scopes | token_roles,
                 name=self._format_name(payload.get("name")),
                 entra_object_id=payload.get("oid"),

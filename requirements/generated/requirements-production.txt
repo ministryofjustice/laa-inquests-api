@@ -76,7 +76,7 @@ sentry-sdk[fastapi]==2.70.0
 shellingham==1.5.4
 sqlalchemy[asyncio]==2.0.54
 sqlmodel==0.0.47
-starlette==1.7.0
+starlette==1.11.2
 tinycss2==1.5.1
 tinyhtml5==2.1.0
 truststore==0.10.5

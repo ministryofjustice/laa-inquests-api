@@ -735,7 +735,7 @@ class TestGetAuditTrailReport:
     ):
         _add_history_event(session, seeded_application)
         mock_port = MagicMock()
-        mock_port.get_firms_by_ids.return_value = []
+        mock_port.get_firms_by_codes.return_value = []
         _override_provider_details_port(mock_port)
 
         response = _get(client)
@@ -748,7 +748,7 @@ class TestGetAuditTrailReport:
         _add_history_event(session, seeded_application)
         _add_history_event(session, _other_provider_application(session))
         mock_port = MagicMock()
-        mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
+        mock_port.get_firms_by_codes.side_effect = lambda firm_codes: [
             {"firmNumber": TEST_USER_FIRM_CODE, "firmName": SEEDED_FIRM_NAME}
         ]
         _override_provider_details_port(mock_port)
@@ -762,7 +762,7 @@ class TestGetAuditTrailReport:
     ):
         _add_history_event(session, seeded_application)
         mock_port = MagicMock()
-        mock_port.get_firms_by_ids.side_effect = ProviderDetailsRetrievalError()
+        mock_port.get_firms_by_codes.side_effect = ProviderDetailsRetrievalError()
         _override_provider_details_port(mock_port)
 
         response = _get(client)

@@ -89,5 +89,5 @@ class GenerateApplicationBacklogReportUseCase:
         self, applications: list[ApplicationBacklogRecord]
     ) -> dict[str, str]:
         firm_codes = list({app.firm_code for app in applications})
-        firms = self.provider_details_port.get_firms_by_ids(firm_codes)
+        firms = self.provider_details_port.get_firms_by_codes(firm_codes)
         return {firm["firmNumber"]: firm["firmName"] for firm in firms}

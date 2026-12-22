@@ -74,7 +74,7 @@ class GenerateAuditTrailReportUseCase:
         if not firm_codes:
             return {}
 
-        firms = self.provider_details_port.get_firms_by_ids(firm_codes)
+        firms = self.provider_details_port.get_firms_by_codes(firm_codes)
         firm_names = {firm["firmNumber"]: firm["firmName"] for firm in firms}
         for firm_code in firm_codes:
             if firm_names.get(firm_code) is None:

@@ -14,7 +14,7 @@ from app.use_cases.exceptions import (
     SDSClaimEvidenceRetrievalError,
 )
 
-PROVIDER = ProviderCaller(office_codes=frozenset({"0U651L"}))
+PROVIDER = ProviderCaller(office_ids=frozenset({"0U651L"}))
 
 
 def _make_claim_evidence(
@@ -98,7 +98,7 @@ def test_execute_raises_error_when_claim_evidence_is_none():
     sds_port.retrieve_claim_evidence.assert_not_called()
 
 
-def test_execute_raises_not_found_when_file_office_id_not_in_providers_office_codes():
+def test_execute_raises_not_found_when_file_office_id_not_in_providers_office_ids():
     get_claim_evidence_port = MagicMock(spec=GetClaimEvidencePort)
     get_claim_evidence_port.get_claim_evidence_by_id.return_value = (
         _make_claim_evidence(office_id="not-providers-office")

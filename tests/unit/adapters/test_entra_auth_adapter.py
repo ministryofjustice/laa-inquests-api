@@ -45,7 +45,7 @@ def test_verify_token_returns_user_with_required_data_when_token_is_valid(adapte
     assert user.entra_object_id == "some-entra-object-id"
     assert "User.Provider" in user.scopes
     assert user.app_roles == frozenset({Role.PROVIDER_APPLICATION_USER.value})
-    assert user.office_codes == frozenset(["A001B", "A002B"])
+    assert user.office_ids == frozenset(["A001B", "A002B"])
 
 
 def test_verify_token_returns_email_address_from_preferred_username(adapter):
@@ -101,7 +101,7 @@ def test_verify_token_returns_user_with_required_data_when_accounts_is_single_va
     assert user.entra_object_id == "some-entra-object-id"
     assert "User.Provider" in user.scopes
     assert user.app_roles == frozenset({Role.PROVIDER_APPLICATION_USER.value})
-    assert user.office_codes == frozenset(["A001B"])
+    assert user.office_ids == frozenset(["A001B"])
 
 
 def test_verify_token_returns_none_firm_code_when_claim_absent(adapter):

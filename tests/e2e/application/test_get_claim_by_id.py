@@ -17,7 +17,7 @@ from app.models.claim.index import (
     ClaimDecision,
 )
 from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
-from tests.e2e.auth import set_token_office_codes
+from tests.e2e.auth import set_token_office_ids
 from tests.factories import (
     create_application,
     create_claim,
@@ -573,7 +573,7 @@ class TestGetClaimOfficeIdCheck:
     def test_200_provider_gets_claim_when_application_office_id_matches_theirs_in_the_token(
         self, session, client, application_office_id, token_office_ids
     ):
-        set_token_office_codes(token_office_ids)
+        set_token_office_ids(token_office_ids)
         application = create_application(
             session,
             provider_overrides={"office_id": application_office_id},
@@ -593,7 +593,7 @@ class TestGetClaimOfficeIdCheck:
     def test_404_provider_cannot_get_claim_when_application_office_id_mismatches_with_the_one_in_the_token(
         self, session, client, firm_code, application_office_id
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         application = create_application(
             session,
             provider_overrides={

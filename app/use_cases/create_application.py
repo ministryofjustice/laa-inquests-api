@@ -43,9 +43,9 @@ class CreateApplicationUseCase:
         self,
         request: ApplicationCreate,
         firm_code: str,
-        user_office_codes: frozenset[str],
+        user_office_ids: frozenset[str],
     ) -> Application:
-        if request.provider.office_id not in user_office_codes:
+        if request.provider.office_id not in user_office_ids:
             logger.error(
                 f"Office id {request.provider.office_id} is not in the user's office codes"
             )

@@ -27,7 +27,7 @@ def _build_use_case(
     backlog_port.get_application_backlog_records.return_value = applications or []
 
     provider_details_port = MagicMock()
-    provider_details_port.get_firms_by_ids.return_value = firms_response or []
+    provider_details_port.get_firms_by_codes.return_value = firms_response or []
 
     return GenerateApplicationBacklogReportUseCase(
         application_backlog_port=backlog_port,
@@ -53,7 +53,7 @@ class TestGenerateApplicationBacklogReportUseCase:
             backlog_port = MagicMock()
             backlog_port.get_application_backlog_records.return_value = [record]
             provider_details_port = MagicMock()
-            provider_details_port.get_firms_by_ids.return_value = [
+            provider_details_port.get_firms_by_codes.return_value = [
                 {"firmNumber": "123", "firmName": "Test Firm"}
             ]
             use_case = GenerateApplicationBacklogReportUseCase(
@@ -87,7 +87,7 @@ class TestGenerateApplicationBacklogReportUseCase:
             backlog_port = MagicMock()
             backlog_port.get_application_backlog_records.return_value = [record]
             provider_details_port = MagicMock()
-            provider_details_port.get_firms_by_ids.return_value = [
+            provider_details_port.get_firms_by_codes.return_value = [
                 {"firmNumber": "123", "firmName": "Test Firm"}
             ]
             use_case = GenerateApplicationBacklogReportUseCase(
@@ -211,7 +211,7 @@ class TestGenerateApplicationBacklogReportUseCase:
         backlog_port.get_application_backlog_records.return_value = [application]
 
         provider_details_port = MagicMock()
-        provider_details_port.get_firms_by_ids.side_effect = (
+        provider_details_port.get_firms_by_codes.side_effect = (
             ProviderDetailsRetrievalError("Provider API unavailable")
         )
 
@@ -223,7 +223,7 @@ class TestGenerateApplicationBacklogReportUseCase:
         with pytest.raises(ProviderDetailsRetrievalError):
             use_case.execute()
 
-    def test_deduplicates_firm_ids_before_calling_port(self):
+    def test_deduplicates_firm_codes_before_calling_port(self):
         app1 = build_application_backlog_record(laa_reference="INQ-AAA-001")
         app2 = build_application_backlog_record(laa_reference="INQ-AAA-002")
 
@@ -231,7 +231,7 @@ class TestGenerateApplicationBacklogReportUseCase:
         backlog_port.get_application_backlog_records.return_value = [app1, app2]
 
         provider_details_port = MagicMock()
-        provider_details_port.get_firms_by_ids.return_value = [
+        provider_details_port.get_firms_by_codes.return_value = [
             {"firmNumber": "123", "firmName": "Shared Firm"}
         ]
 
@@ -242,4 +242,4 @@ class TestGenerateApplicationBacklogReportUseCase:
 
         use_case.execute()
 
-        provider_details_port.get_firms_by_ids.assert_called_once_with(["123"])
+        provider_details_port.get_firms_by_codes.assert_called_once_with(["123"])

@@ -39,7 +39,7 @@ from app.models.validated_types import (
     EmailAddress,
     FurtherInformation,
     Nino,
-    OfficeCode,
+    OfficeId,
     PersonName,
     Postcode,
     PreviousReference,
@@ -478,7 +478,7 @@ class ProviderCreate(BaseModel):
         populate_by_name=True,
         from_attributes=True,
     )
-    office_id: OfficeCode = PydanticField(examples=["0U651L"])
+    office_id: OfficeId = PydanticField(examples=["0U651L"])
     email_address: EmailAddress = PydanticField(examples=["provider@example.com"])
 
 
@@ -599,7 +599,7 @@ class ProviderOfficeResponse(BaseModel):
         alias_generator=to_camel,
         populate_by_name=True,
     )
-    office_code: str
+    office_id: str
     address: AddressResponse
 
 
@@ -646,7 +646,7 @@ class ProviderResponse(BaseModel):
         from_attributes=True,
     )
     firm_name: str | None = None
-    account_number: str | None = None
+    office_id: str | None = None
     email_address: str
     office_address: AddressResponse | None = None
 
@@ -717,7 +717,7 @@ class ApplicationSearchResponse(BaseModel):
     client_date_of_birth: str
     date_submitted: datetime
     firm_name: str | None
-    firm_number: str
+    firm_code: str
     office_id: str
     overall_decision: str
 
