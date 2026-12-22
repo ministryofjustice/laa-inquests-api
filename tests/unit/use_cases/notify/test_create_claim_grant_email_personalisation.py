@@ -43,9 +43,9 @@ def test_create_claim_grant_email_personalisation_returns_expected_data():
     assert result.provider_name == "Test Solicitors"
     assert result.client_first_name == "Jane"
     assert result.client_last_name == "Doe"
-    assert result.date_of_claim == "18 June 2026 14:03 UTC"
+    assert result.claim_submitted_at == "18 June 2026 14:03 UTC"
     assert result.claim_type == "Payment on account"
-    assert result.claim_ref == "INQC-0007-0007"
+    assert result.claim_reference == "INQC-0007-0007"
     assert result.zero_vat_POA_costs == "1,150.00"
     assert result.net_POA_costs == "1,000.00"
     assert result.gross_POA_costs == "1,200.00"
@@ -99,9 +99,9 @@ def test_model_rejects_extra_fields():
             provider_name="Firm",
             client_first_name="Jane",
             client_last_name="Doe",
-            date_of_claim="18 June 2026 14:03 UTC",
+            claim_submitted_at="18 June 2026 14:03 UTC",
             claim_type="Payment on account",
-            claim_ref="7",
+            claim_reference="7",
             zero_vat_POA_costs="0.00",
             net_POA_costs="0.00",
             gross_POA_costs="0.00",
