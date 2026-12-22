@@ -666,6 +666,7 @@ class CoronersLetterResponse(BaseModel):
         populate_by_name=True,
         from_attributes=True,
     )
+    coroners_letter_id: uuid.UUID
     file_name: str
 
 
