@@ -34,8 +34,10 @@ def test_create_application_grant_email_personalisation_returns_all_required_fie
 
     assert isinstance(result, NotifyApplicationGrantTemplatePersonalisation)
     assert result.laa_reference == "INQ-YYY-YYY"
+    assert result.client_first_name == "Jane"
+    assert result.client_last_name == "Doe"
     assert result.issue_date == "18 June 2026"
-    assert result.link_to_file == certificate_payload
+    assert result.certificate_download_link == certificate_payload
 
 
 def test_create_application_grant_email_personalisation_rejects_missing_required_fields():
@@ -52,10 +54,12 @@ def test_create_application_grant_email_personalisation_rejects_extra_fields():
     """
     Test that NotifyApplicationGrantTemplatePersonalisation model rejects creation with extra/unexpected fields.
     """
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         NotifyApplicationGrantTemplatePersonalisation(
             laa_reference="12345",
+            client_first_name="Jane",
+            client_last_name="Doe",
             issue_date="18 June 2026",
-            link_to_file={"file": "dGVzdA=="},
+            certificate_download_link={"file": "dGVzdA=="},
             unexpected_field="This should not be allowed",
         )

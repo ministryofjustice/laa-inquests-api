@@ -1,4 +1,8 @@
 from datetime import UTC, date, datetime
+from unittest.mock import Mock
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from app.auth.rbac import Role
 from app.models.application.enums import CorrespondenceRecipientType, MeritsDecision
@@ -33,6 +37,27 @@ def test_204_grant_decision_to_granted(session, client):
     assert application.proceeding.certificate_start_date == date(2000, 1, 1)
     assert application.proceeding.certificate_issue_date == datetime.now(UTC).date()
     assert application.proceeding.substantive_cost_limitation == 10000
+
+
+def test_204_grant_decision_sends_email_to_provider(
+    session: Session, client: TestClient, mock_gov_notify: Mock
+) -> None:
+    provider_email = "grant-recipient@example.com"
+    application = create_application(
+        session, provider_overrides={"email_address": provider_email}
+    )
+
+    response = client.patch(
+        f"/applications/{application.laa_reference}/grant-decision",
+        json=_grant_decision_payload(),
+        headers={"Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}"},
+    )
+
+    assert response.status_code == 204
+    send_grant_email = mock_gov_notify.send_application_granted_decision_email
+    send_grant_email.assert_called_once()
+    _, _, recipient, _ = send_grant_email.call_args.args
+    assert recipient == provider_email
 
 
 def test_204_grant_decision_does_not_persist_care_of_recipient_into_client_address(
