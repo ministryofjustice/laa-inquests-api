@@ -47,19 +47,19 @@ def test_create_claim_rejection_email_personalisation_returns_expected_data(
     )
 
     assert isinstance(result, NotifyClaimRejectTemplatePersonalisation)
-    assert result.cert_ref_number == "INQ-YYY-YYY"
+    assert result.ref_number == "INQ-YYY-YYY"
     assert result.provider_name == "Test Solicitors"
     assert result.client_first_name == "Jane"
     assert result.client_last_name == "Doe"
     assert result.claim_submitted_at == "18 June 2026 14:03 UTC"
     assert result.claim_type == "Payment on account"
-    assert result.claim_ref == "INQC-ABCD-1234"
-    assert result.total_claim_amount == "1,200.00"
+    assert result.claim_reference == "INQC-ABCD-1234"
+    assert result.claimed_amount == "1,200.00"
     assert result.date_of_rejection == "18 August 2026 09:30 UTC"
-    assert result.justification == "Rejected following manual review."
+    assert result.reason_for_refusal == "Rejected following manual review."
 
 
-def test_total_claim_amount_uses_gross_when_no_vat_zero():
+def test_claimed_amount_uses_gross_when_no_vat_zero():
     claim = _claim(
         total_profit_cost_net=Decimal("2000.00"),
         total_profit_cost_gross=Decimal("2400.00"),
@@ -70,7 +70,7 @@ def test_total_claim_amount_uses_gross_when_no_vat_zero():
         claim, build_application(), "reason", "Firm"
     )
 
-    assert result.total_claim_amount == "2,400.00"
+    assert result.claimed_amount == "2,400.00"
 
 
 def test_prefers_gross_when_vat_zero_also_present():
@@ -83,7 +83,7 @@ def test_prefers_gross_when_vat_zero_also_present():
         claim, build_application(), "reason", "Firm"
     )
 
-    assert result.total_claim_amount == "1,320.00"
+    assert result.claimed_amount == "1,320.00"
 
 
 @pytest.mark.parametrize("gross", [None, Decimal("0.00")])
@@ -97,17 +97,17 @@ def test_uses_vat_zero_amount_when_gross_missing_or_zero(gross):
         claim, build_application(), "reason", "Firm"
     )
 
-    assert result.total_claim_amount == "500.00"
+    assert result.claimed_amount == "500.00"
 
 
-def test_total_claim_amount_is_zero_when_neither_vat_zero_nor_gross_is_set():
+def test_claimed_amount_is_zero_when_neither_vat_zero_nor_gross_is_set():
     claim = _claim(total_profit_cost_gross=None, total_profit_cost_vat_zero=None)
 
     result = create_claim_rejection_email_personalisation(
         claim, build_application(), "reason", "Firm"
     )
 
-    assert result.total_claim_amount == "0.00"
+    assert result.claimed_amount == "0.00"
 
 
 def test_claim_type_final_bill_uses_friendly_label():
