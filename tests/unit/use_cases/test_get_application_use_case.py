@@ -105,7 +105,7 @@ def test_execute_raises_exception_when_provider_details_port_get_firm_name_raise
     assert str(exc_info.value) == "Provider details service error"
 
 
-def test_execute_returns_correct_account_number():
+def test_execute_returns_correct_office_id():
     get_application_port = MagicMock(spec=GetApplicationPort)
     provider = build_provider(office_id="042")
     get_application_port.get_application_by_laa_reference.return_value = (
@@ -123,7 +123,7 @@ def test_execute_returns_correct_account_number():
     )
     result = use_case.execute("1")
 
-    assert result.provider.account_number == "042"
+    assert result.provider.office_id == "042"
 
 
 def test_execute_returns_provider_email_in_response():

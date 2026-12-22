@@ -62,7 +62,7 @@ logger = logging.getLogger(__name__)
 class CreateClaimCommand:
     laa_reference: str
     firm_code: str
-    office_codes: frozenset[str]
+    office_ids: frozenset[str]
     claim_type: ClaimType
     poa_type: POAType | None
     net: Decimal | None
@@ -139,7 +139,7 @@ class CreateClaimUseCase:
         if application is None or application.provider.firm_code != command.firm_code:
             raise ApplicationNotFoundError(command.laa_reference)
 
-        if application.provider.office_id not in command.office_codes:
+        if application.provider.office_id not in command.office_ids:
             logger.error(
                 "Claim creation blocked by provider office mismatch",
                 extra=build_log_extra(

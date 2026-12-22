@@ -12,7 +12,7 @@ from app.auth.rbac import Permission, Role, get_current_user_permissions
 from app.models.application.index import CoronersLetter
 from app.ports.sds_port import SdsPort
 from app.routers.applications import CoronersLetterUploadError, get_sds_port
-from app.routers.dependencies import get_current_provider_office_codes
+from app.routers.dependencies import get_current_provider_office_ids
 from tests.constants import TEST_USER_OFFICE_ID
 from tests.helpers.multipart import UNSAFE_FILE_NAMES, raw_file_upload
 
@@ -29,7 +29,7 @@ class TestUploadCoronersLetter:
     def test_201_upload_coroners_letter_returns_coroners_letter_id(
         self, client: TestClient, session: Session
     ) -> None:
-        api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
+        api.dependency_overrides[get_current_provider_office_ids] = lambda: frozenset(
             {TEST_USER_OFFICE_ID, "1A234B"}
         )
 

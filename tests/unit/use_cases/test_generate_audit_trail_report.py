@@ -99,7 +99,7 @@ def _build_use_case(
     report_port.iter_report_events.side_effect = lambda *_: iter(reports or [])
 
     provider_details_port = MagicMock()
-    provider_details_port.get_firms_by_ids.return_value = (
+    provider_details_port.get_firms_by_codes.return_value = (
         [{"firmNumber": "0A123B", "firmName": "Test Firm"}] if firms is None else firms
     )
     use_case = GenerateAuditTrailReportUseCase(
@@ -191,7 +191,7 @@ class TestCsvContent:
 
         assert parse_csv_fieldnames(content) == AUDIT_TRAIL_REPORT_HEADERS
         assert parse_csv_rows(content) == []
-        provider_details_port.get_firms_by_ids.assert_not_called()
+        provider_details_port.get_firms_by_codes.assert_not_called()
 
     def test_formats_a_provider_row_with_firm_details(self):
         use_case, _, _ = _build_use_case(history=[_history(_at(14, 5, 9))])
@@ -300,8 +300,8 @@ class TestFirmDetails:
 
         rows = parse_csv_rows(use_case.execute(FROM_DATE, TO_DATE))
 
-        provider_details_port.get_firms_by_ids.assert_called_once()
-        (requested,) = provider_details_port.get_firms_by_ids.call_args.args
+        provider_details_port.get_firms_by_codes.assert_called_once()
+        (requested,) = provider_details_port.get_firms_by_codes.call_args.args
         assert sorted(requested) == ["0A123B", "0B999C"]
         assert [(row["Firm name"], row["Office account number"]) for row in rows] == [
             ("Firm A", "0U651L"),
@@ -316,7 +316,7 @@ class TestFirmDetails:
 
         use_case.execute(FROM_DATE, TO_DATE)
 
-        provider_details_port.get_firms_by_ids.assert_not_called()
+        provider_details_port.get_firms_by_codes.assert_not_called()
 
     def test_fails_when_a_firm_name_is_not_found(self):
         use_case, _, _ = _build_use_case(history=[_history()], firms=[])
@@ -326,7 +326,7 @@ class TestFirmDetails:
 
     def test_lets_a_provider_details_failure_propagate(self):
         use_case, _, provider_details_port = _build_use_case(history=[_history()])
-        provider_details_port.get_firms_by_ids.side_effect = (
+        provider_details_port.get_firms_by_codes.side_effect = (
             ProviderDetailsRetrievalError()
         )
 

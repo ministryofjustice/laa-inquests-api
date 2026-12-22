@@ -9,7 +9,7 @@ from app.use_cases.retrieve_application_for_claim import (
     RetrieveApplicationForClaimUseCase,
 )
 
-PROVIDER = ProviderCaller(office_codes=frozenset({"0U651L"}))
+PROVIDER = ProviderCaller(office_ids=frozenset({"0U651L"}))
 
 
 def _claim(office_id: str = "0U651L"):

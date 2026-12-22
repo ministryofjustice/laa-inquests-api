@@ -37,7 +37,7 @@ def test_200_search_application_by_reference_returns_expected_fields(
     assert result["clientDateOfBirth"] == "01-02-2003"
     assert "dateSubmitted" in result
     assert result["firmName"] == "Test Firm Name"
-    assert result["firmNumber"] == TEST_USER_FIRM_CODE
+    assert result["firmCode"] == TEST_USER_FIRM_CODE
     assert result["officeId"] == TEST_USER_OFFICE_ID
     assert result["overallDecision"] == MeritsDecision.GRANTED
 

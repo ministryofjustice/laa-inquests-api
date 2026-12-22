@@ -28,8 +28,8 @@ FORMULA_TRIGGERS = [
 
 def _provider_details_with_firm_name(firm_name: str) -> None:
     mock_port = MagicMock()
-    mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
-        {"firmNumber": firm_id, "firmName": firm_name} for firm_id in firm_ids
+    mock_port.get_firms_by_codes.side_effect = lambda firm_codes: [
+        {"firmNumber": firm_code, "firmName": firm_name} for firm_code in firm_codes
     ]
     api.dependency_overrides[get_provider_details_port] = lambda: mock_port
 

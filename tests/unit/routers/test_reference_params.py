@@ -2,7 +2,7 @@ import pytest
 
 from app import api
 
-REFERENCE_PARAMS = {"laa_reference", "claim_reference", "firm_id"}
+REFERENCE_PARAMS = {"laa_reference", "claim_reference", "firm_code"}
 
 
 def _reference_params():

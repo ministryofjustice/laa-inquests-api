@@ -12,7 +12,7 @@ from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import ClaimEvidenceDeleteError
 from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
-from tests.e2e.auth import set_token_office_codes
+from tests.e2e.auth import set_token_office_ids
 from tests.factories import (
     create_application,
     create_claim,
@@ -170,7 +170,7 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
     def test_204_deletes_file_when_its_office_id_is_in_the_token(
         self, session, client, sds_files, file_type, file_office, token_offices
     ):
-        set_token_office_codes(token_offices)
+        set_token_office_ids(token_offices)
         evidence = self._create_file(
             session, file_type, file_office, TEST_USER_FIRM_CODE, linked=False
         )
@@ -198,7 +198,7 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
     def test_404_does_not_delete_file_when_its_office_id_is_not_in_the_token(
         self, session, client, sds_files, file_type, firm_code, file_office
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         evidence = self._create_file(session, file_type, file_office, firm_code)
         evidence_id = evidence.claim_evidence_id
         existing_claim_id = evidence.claim_id
@@ -223,7 +223,7 @@ class TestDeleteClaimEvidenceOfficeIdCheck:
     def test_404_does_not_delete_file_when_it_is_linked_to_a_submitted_claim(
         self, session, client, sds_files, file_type
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         evidence = self._create_file(
             session, file_type, TEST_USER_OFFICE_ID, TEST_USER_FIRM_CODE
         )

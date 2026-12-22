@@ -11,7 +11,7 @@ from app.models.application.index import CoronersLetter
 from app.routers.applications import get_sds_port
 from app.use_cases.exceptions import CoronersLetterDeleteError
 from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
-from tests.e2e.auth import set_token_office_codes
+from tests.e2e.auth import set_token_office_ids
 from tests.factories import create_application, create_coroners_letter
 
 
@@ -94,7 +94,7 @@ class TestDeleteCoronersLetterOfficeIdCheck:
     def test_204_deletes_letter_when_its_office_id_is_in_the_token(
         self, session, client, sds_files, file_office, token_offices
     ):
-        set_token_office_codes(token_offices)
+        set_token_office_ids(token_offices)
         letter = create_coroners_letter(
             session,
             sds_file_name="stored-file-key",
@@ -122,7 +122,7 @@ class TestDeleteCoronersLetterOfficeIdCheck:
     def test_404_does_not_delete_letter_when_its_office_id_is_not_in_the_token(
         self, session, client, sds_files, firm_code, file_office
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         letter = create_coroners_letter(
             session,
             sds_file_name="stored-file-key",
@@ -188,7 +188,7 @@ class TestDeleteCoronersLetterAlreadySubmitted:
     def test_404_does_not_delete_letter_when_it_is_linked_to_a_submitted_application(
         self, session, client, sds_files
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         letter = create_coroners_letter(
             session, sds_file_name="stored-file-key", file_name="letter.pdf"
         )

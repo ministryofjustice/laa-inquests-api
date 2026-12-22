@@ -11,7 +11,7 @@ from app.models.claim.index import ClaimEvidence
 from app.routers.claims import get_sds_port
 from app.use_cases.exceptions import SDSClaimEvidenceRetrievalError
 from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
-from tests.e2e.auth import set_token_office_codes
+from tests.e2e.auth import set_token_office_ids
 from tests.factories import (
     create_application,
     create_claim,
@@ -253,7 +253,7 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
     def test_200_provider_reads_file_when_its_office_id_is_in_the_token(
         self, session, client, sds, file_type, file_office, token_offices, disposition
     ):
-        set_token_office_codes(token_offices)
+        set_token_office_ids(token_offices)
         evidence = self._create_file(
             session, file_type, file_office, TEST_USER_FIRM_CODE
         )
@@ -279,7 +279,7 @@ class TestRetrieveClaimEvidenceOfficeIdCheck:
     def test_404_provider_cannot_read_file_when_its_office_id_is_not_in_the_token(
         self, session, client, sds, file_type, firm_code, file_office, disposition
     ):
-        set_token_office_codes({TEST_USER_OFFICE_ID})
+        set_token_office_ids({TEST_USER_OFFICE_ID})
         evidence = self._create_file(session, file_type, file_office, firm_code)
         headers = {"Authorization": f"Bearer {Role.PROVIDER_CLAIMS_USER.value}"}
 

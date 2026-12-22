@@ -77,7 +77,7 @@ def _build_use_case(
     report_port.iter_payment_extract_report_lines.return_value = iter(lines)
 
     provider_details_port = MagicMock()
-    provider_details_port.get_firms_by_ids.return_value = (
+    provider_details_port.get_firms_by_codes.return_value = (
         [{"firmNumber": "ABC123", "firmName": "Test Firm"}] if firms is None else firms
     )
 
@@ -181,7 +181,7 @@ class TestGeneratePaymentExtractReportUseCase:
 
         rows = parse_csv_rows(_csv(use_case.execute(FROM_DATE, TO_DATE)))
 
-        provider_details_port.get_firms_by_ids.assert_called_once_with(
+        provider_details_port.get_firms_by_codes.assert_called_once_with(
             ["ABC123", "XYZ789"]
         )
         assert [row["Vendor Name"] for row in rows] == ["Firm A", "Firm A", "Firm X"]
@@ -191,7 +191,7 @@ class TestGeneratePaymentExtractReportUseCase:
 
         _csv(use_case.execute(FROM_DATE, TO_DATE))
 
-        provider_details_port.get_firms_by_ids.assert_not_called()
+        provider_details_port.get_firms_by_codes.assert_not_called()
 
     def test_raises_before_streaming_when_firm_name_missing(self):
         use_case, report_port, _ = _build_use_case(lines=[_line()], firms=[])
@@ -203,7 +203,7 @@ class TestGeneratePaymentExtractReportUseCase:
 
     def test_propagates_provider_details_retrieval_error(self):
         use_case, report_port, provider_details_port = _build_use_case(lines=[_line()])
-        provider_details_port.get_firms_by_ids.side_effect = (
+        provider_details_port.get_firms_by_codes.side_effect = (
             ProviderDetailsRetrievalError()
         )
 

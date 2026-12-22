@@ -43,7 +43,7 @@ EXPECTED_ROUTE_PERMISSIONS: dict[
     ("GET", "/applications/search"): Permission.APPLICATION_SEARCH,
     (
         "GET",
-        "/applications/provider-offices/{firm_id}",
+        "/applications/provider-offices/{firm_code}",
     ): Permission.PROVIDER_OFFICES_READ,
     ("GET", "/applications/{laa_reference}"): Permission.APPLICATION_READ,
     ("GET", "/applications/{laa_reference}/certificate"): Permission.CERTIFICATE_READ,

@@ -33,9 +33,9 @@ class UploadCoronersLetterUseCase:
         coroners_letter: bytes,
         file_name: str,
         office_id: str,
-        user_office_codes: frozenset[str],
+        user_office_ids: frozenset[str],
     ) -> uuid.UUID:
-        if not is_office_authorised(office_id, user_office_codes):
+        if not is_office_authorised(office_id, user_office_ids):
             logger.warning(
                 "Coroners letter upload rejected: office not in user's office codes",
                 extra=build_log_extra(

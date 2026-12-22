@@ -27,7 +27,7 @@ def _build_use_case(
     claim_backlog_port.get_open_claims.return_value = claims or []
 
     provider_details_port = MagicMock()
-    provider_details_port.get_firms_by_ids.return_value = (
+    provider_details_port.get_firms_by_codes.return_value = (
         [{"firmNumber": "ABC123", "firmName": "Test Firm"}] if firms is None else firms
     )
 
@@ -101,7 +101,7 @@ class TestGenerateClaimBacklogReportUseCase:
         claim_backlog_port.get_open_claims.return_value = [claim]
 
         provider_details_port = MagicMock()
-        provider_details_port.get_firms_by_ids.side_effect = (
+        provider_details_port.get_firms_by_codes.side_effect = (
             ProviderDetailsRetrievalError()
         )
 
@@ -138,7 +138,7 @@ class TestGenerateClaimBacklogReportUseCase:
         claim_backlog_port.get_open_claims.return_value = [claim_1, claim_2]
 
         provider_details_port = MagicMock()
-        provider_details_port.get_firms_by_ids.return_value = [
+        provider_details_port.get_firms_by_codes.return_value = [
             {"firmNumber": "ABC123", "firmName": "Test Firm"}
         ]
 
@@ -149,5 +149,5 @@ class TestGenerateClaimBacklogReportUseCase:
 
         use_case.execute()
 
-        provider_details_port.get_firms_by_ids.assert_called_once_with(["ABC123"])
-        provider_details_port.get_firms_by_ids.assert_called_once_with(["ABC123"])
+        provider_details_port.get_firms_by_codes.assert_called_once_with(["ABC123"])
+        provider_details_port.get_firms_by_codes.assert_called_once_with(["ABC123"])

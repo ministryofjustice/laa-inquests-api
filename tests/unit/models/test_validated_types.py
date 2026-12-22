@@ -11,7 +11,7 @@ from app.models.validated_types import (
     FurtherInformation,
     LaaReference,
     Nino,
-    OfficeCode,
+    OfficeId,
     OrganisationName,
     PersonName,
     Postcode,
@@ -482,15 +482,15 @@ class TestPreviousReference:
             validate(PreviousReference, value)
 
 
-class TestOfficeCode:
+class TestOfficeId:
     @pytest.mark.parametrize(
         "value", ["0U651L", "1A234B", "ABC123", "0u651l", "A", "A" * 20]
     )
     def test_accepts_letters_and_digits(self, value):
-        assert validate(OfficeCode, value) == value
+        assert validate(OfficeId, value) == value
 
     def test_trims(self):
-        assert validate(OfficeCode, " 0U651L\n") == "0U651L"
+        assert validate(OfficeId, " 0U651L\n") == "0U651L"
 
     @pytest.mark.parametrize(
         "value",
@@ -508,12 +508,12 @@ class TestOfficeCode:
     )
     def test_rejects_everything_else(self, value):
         with pytest.raises(ValidationError):
-            validate(OfficeCode, value)
+            validate(OfficeId, value)
 
     @pytest.mark.parametrize("value", [None, 123])
     def test_rejects_non_string_input(self, value):
         with pytest.raises(ValidationError):
-            validate(OfficeCode, value)
+            validate(OfficeId, value)
 
 
 class TestEmailAddress:

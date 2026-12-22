@@ -201,7 +201,7 @@ re-validated.
 | Claim rejection reason | as above, and must contain a visible character | 1–500 |
 | Case note | as above, and must contain a visible character | 1–10,000 |
 | `laa_reference`, `claim_reference` in URLs | letters, digits, `-`; the exact format is not checked, so an unknown reference is still a 404 | 1–20 |
-| `firm_id` in URLs | ASCII letters and digits (it is put into a provider details URL) | 1–20 |
+| `firm_code` in URLs | ASCII letters and digits (it is put into a provider details URL) | 1–20 |
 | `laa_reference` search query | length only, so a mistyped reference finds nothing instead of erroring | up to 50 |
 | GOV.UK Notify callback strings | single line, no control characters | id 64, reference 100, to 254, timestamps 40 |
 

@@ -68,7 +68,7 @@ def _make_command(overrides=None) -> CreateClaimCommand:
     payload = {
         "laa_reference": "12345",
         "firm_code": "0A123B",
-        "office_codes": frozenset(["0U651L"]),
+        "office_ids": frozenset(["0U651L"]),
         "claim_type": ClaimType.PAYMENT_ON_ACCOUNT,
         "poa_type": POAType.PROFIT_COST,
         "net": Decimal("1000.00"),
@@ -257,10 +257,10 @@ class TestOnlyCreatesClaimForProvidersOwnGrantedApplication:
             use_case.execute(command)
         create_claim_port.create_claim.assert_not_called()
 
-    def test_execute_raises_provider_office_mismatch_when_office_id_not_in_office_codes(
+    def test_execute_raises_provider_office_mismatch_when_office_id_not_in_office_ids(
         self,
     ):
-        command = _make_command(overrides={"office_codes": frozenset(["00AABB"])})
+        command = _make_command(overrides={"office_ids": frozenset(["00AABB"])})
         create_claim_port = MagicMock(spec=CreateClaimPort)
         use_case = _make_use_case(
             create_claim_port=create_claim_port,
@@ -272,9 +272,9 @@ class TestOnlyCreatesClaimForProvidersOwnGrantedApplication:
             use_case.execute(command)
         create_claim_port.create_claim.assert_not_called()
 
-    def test_execute_creates_claim_when_office_id_is_one_of_multiple_office_codes(self):
+    def test_execute_creates_claim_when_office_id_is_one_of_multiple_office_ids(self):
         command = _make_command(
-            overrides={"office_codes": frozenset(["00AABB", "0U651L", "00CCDD"])}
+            overrides={"office_ids": frozenset(["00AABB", "0U651L", "00CCDD"])}
         )
         create_claim_port = MagicMock(spec=CreateClaimPort)
         create_claim_port.create_claim.return_value = _make_created_claim()

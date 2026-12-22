@@ -60,7 +60,7 @@ from app.models.validated_types import (
     ClaimReference,
     FirmCode,
     LaaReference,
-    OfficeCode,
+    OfficeId,
     SearchReference,
 )
 from app.ports.application_lookup_port import ApplicationLookupPort
@@ -109,7 +109,7 @@ from app.routers.dependencies import (
     get_caller,
     get_claim_db_adapter,
     get_current_provider_firm_code,
-    get_current_provider_office_codes,
+    get_current_provider_office_ids,
     get_sds_port,
 )
 from app.routers.dependencies.auditer_permission_checker import (
@@ -579,14 +579,14 @@ def get_delete_coroners_letter_use_case(
 def create_application(
     request: ApplicationCreate,
     firm_code: Annotated[str, Depends(get_current_provider_firm_code)],
-    user_office_codes: Annotated[
-        frozenset[str], Depends(get_current_provider_office_codes)
+    user_office_ids: Annotated[
+        frozenset[str], Depends(get_current_provider_office_ids)
     ],
     use_case: CreateApplicationUseCase = Depends(get_create_application_use_case),
 ) -> Application:
     """Creates a new application with proceedings and public bodies."""
     try:
-        application = use_case.execute(request, firm_code, user_office_codes)
+        application = use_case.execute(request, firm_code, user_office_ids)
         return application
     except CoronersLetterNotFoundError:
         raise HTTPException(status_code=404, detail="Coroners letter not found")
@@ -605,11 +605,11 @@ def create_application(
     dependencies=[Depends(require_permission_from(Permission.APPLICATION_CREATE))],
 )
 async def upload_coroners_letter(
-    user_office_codes: Annotated[
-        frozenset[str], Depends(get_current_provider_office_codes)
+    user_office_ids: Annotated[
+        frozenset[str], Depends(get_current_provider_office_ids)
     ],
     office_id: Annotated[
-        OfficeCode,
+        OfficeId,
         Form(
             description="Office uploading the letter; must be one of the user's office codes.",
         ),
@@ -634,7 +634,7 @@ async def upload_coroners_letter(
             contents,
             file_name,
             office_id,
-            user_office_codes,
+            user_office_ids,
         )
     except ProviderOfficeMismatchError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -683,7 +683,7 @@ def create_claim(
     laa_reference: LaaReference,
     request: ClaimCreate,
     firm_code: Annotated[str, Depends(get_current_provider_firm_code)],
-    office_codes: Annotated[frozenset[str], Depends(get_current_provider_office_codes)],
+    office_ids: Annotated[frozenset[str], Depends(get_current_provider_office_ids)],
     use_case: CreateClaimUseCase = Depends(get_create_claim_use_case),
 ) -> ClaimResponse:
     """Creates a new claim against an application."""
@@ -691,7 +691,7 @@ def create_claim(
         command = CreateClaimCommand(
             laa_reference=laa_reference,
             firm_code=firm_code,
-            office_codes=office_codes,
+            office_ids=office_ids,
             claim_type=request.claim_type,
             poa_type=request.poa_type_id,
             net=request.total_profit_cost_net,
@@ -810,7 +810,7 @@ def list_public_bodies(
 async def search_application(
     laa_reference: SearchReference,
     firm_code: Annotated[str, Depends(get_current_provider_firm_code)],
-    office_codes: Annotated[frozenset[str], Depends(get_current_provider_office_codes)],
+    office_ids: Annotated[frozenset[str], Depends(get_current_provider_office_ids)],
     merits_decision: MeritsDecision | None = None,
     request: Request = None,
     use_case: SearchApplicationUseCase = Depends(get_search_application_use_case),
@@ -818,7 +818,7 @@ async def search_application(
     """Search for an application by exact LAA reference number."""
     try:
         results = use_case.execute(
-            laa_reference, firm_code, office_codes, merits_decision
+            laa_reference, firm_code, office_ids, merits_decision
         )
         return results
     except ProviderDetailsRetrievalError:
@@ -840,18 +840,18 @@ async def search_application(
 
 
 @router.get(
-    "/provider-offices/{firm_id}",
+    "/provider-offices/{firm_code}",
     response_model=list[ProviderOfficeResponse],
     dependencies=[Depends(require_permission_from(Permission.PROVIDER_OFFICES_READ))],
 )
 async def list_provider_offices(
-    firm_id: FirmCode,
-    office_codes: Annotated[frozenset[str], Depends(get_current_provider_office_codes)],
+    firm_code: FirmCode,
+    office_ids: Annotated[frozenset[str], Depends(get_current_provider_office_ids)],
     use_case: ListProviderOfficesUseCase = Depends(get_list_provider_offices_use_case),
     request: Request = None,
 ) -> list[dict]:
     try:
-        provider_offices = use_case.execute(firm_id, office_codes)
+        provider_offices = use_case.execute(firm_code, office_ids)
         return provider_offices
     except ProviderDetailsRetrievalError:
         logger.warning(
@@ -861,7 +861,7 @@ async def list_provider_offices(
                 route=_route(request),
                 method=_method(request),
                 status_code=500,
-                firm_id=firm_id,
+                firm_id=firm_code,
             ),
         )
         raise HTTPException(
@@ -1230,8 +1230,8 @@ def refuse_decision(
 )
 def delete_coroners_letter(
     coroners_letter_id: uuid.UUID,
-    user_office_codes: Annotated[
-        frozenset[str], Depends(get_current_provider_office_codes)
+    user_office_ids: Annotated[
+        frozenset[str], Depends(get_current_provider_office_ids)
     ],
     use_case: DeleteCoronersLetterUseCase = Depends(
         get_delete_coroners_letter_use_case
@@ -1240,7 +1240,7 @@ def delete_coroners_letter(
 ) -> Response:
     """Delete an uploaded coroner's letter from document storage and the database."""
     try:
-        use_case.execute(coroners_letter_id, user_office_codes)
+        use_case.execute(coroners_letter_id, user_office_ids)
     except CoronersLetterNotFoundError:
         logger.warning(
             "Coroners letter delete failed: not found",

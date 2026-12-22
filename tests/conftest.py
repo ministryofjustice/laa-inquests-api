@@ -176,8 +176,8 @@ def client_fixture(session: Session):
     def get_provider_details_port_override():
         mock_port = MagicMock()
         mock_port.get_firm_name.return_value = "Test Firm Name"
-        mock_port.get_firms_by_ids.side_effect = lambda firm_ids: [
-            {"firmNumber": fid, "firmName": f"Firm {fid}"} for fid in firm_ids
+        mock_port.get_firms_by_codes.side_effect = lambda firm_codes: [
+            {"firmNumber": code, "firmName": f"Firm {code}"} for code in firm_codes
         ]
         mock_port.get_office_address.return_value = build_address(
             address_line_1="Test Office Street",
@@ -249,7 +249,7 @@ def client_fixture(session: Session):
                 scopes=scopes,
                 name="Test Name",
                 app_roles=app_roles,
-                office_codes=frozenset([TEST_USER_OFFICE_ID]),
+                office_ids=frozenset([TEST_USER_OFFICE_ID]),
             )
 
         def get_user_email_address(token: str) -> str:

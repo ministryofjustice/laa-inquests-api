@@ -55,7 +55,7 @@ class DecisionsReportSourceRecord:
 @dataclass(frozen=True)
 class DecisionsReportRow:
     submission_type: str
-    case_reference: str
+    laa_reference: str
     claim_reference: str
     decision: str
     submission_date: str
@@ -68,7 +68,7 @@ class DecisionsReportRow:
     def as_list(self) -> list[str]:
         return [
             self.submission_type,
-            self.case_reference,
+            self.laa_reference,
             self.claim_reference,
             self.decision,
             self.submission_date,
@@ -164,7 +164,7 @@ def _build_row(
     decided_at = as_utc(record.decided_at)
     return DecisionsReportRow(
         submission_type=submission_type.value,
-        case_reference=record.laa_reference,
+        laa_reference=record.laa_reference,
         claim_reference=claim_reference,
         decision=decision,
         submission_date=as_utc(submitted_at).strftime(_DATE_FORMAT),

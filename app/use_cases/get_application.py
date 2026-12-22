@@ -54,7 +54,7 @@ class GetApplicationUseCase:
 
         provider_response = ProviderResponse(
             firm_name=firm_name,
-            account_number=application.provider.office_id,
+            office_id=application.provider.office_id,
             email_address=application.provider.email_address,
             office_address=office_address,
         )

@@ -59,16 +59,16 @@ def get_current_provider_firm_code(
     return user.firm_code
 
 
-def get_current_provider_office_codes(
+def get_current_provider_office_ids(
     user: Annotated[AuthenticatedUser, Depends(verify_entra_provider_token)],
 ) -> frozenset[str]:
-    if not user.office_codes:
+    if not user.office_ids:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Provider office codes missing from token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return user.office_codes
+    return user.office_ids
 
 
 def get_caller(
@@ -76,7 +76,7 @@ def get_caller(
 ) -> Caller:
     """Identify the caller as a provider or a caseworker."""
     if "User.Provider" in user.scopes:
-        return ProviderCaller(office_codes=get_current_provider_office_codes(user))
+        return ProviderCaller(office_ids=get_current_provider_office_ids(user))
     if "User.Caseworker" in user.scopes:
         return CaseworkerCaller()
     raise HTTPException(

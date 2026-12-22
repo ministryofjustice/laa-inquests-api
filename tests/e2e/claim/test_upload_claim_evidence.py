@@ -12,7 +12,7 @@ from app.auth.rbac import Permission, Role, get_current_user_permissions
 from app.models.claim.index import ClaimEvidence
 from app.ports.sds_port import SdsPort
 from app.routers.claims import get_sds_port
-from app.routers.dependencies import get_current_provider_office_codes
+from app.routers.dependencies import get_current_provider_office_ids
 from app.use_cases.exceptions import ClaimEvidenceUploadError
 from tests.constants import TEST_USER_OFFICE_ID
 from tests.helpers.multipart import UNSAFE_FILE_NAMES, raw_file_upload
@@ -65,7 +65,7 @@ class TestUploadClaimEvidenceOfficeId:
         content_type: str,
         content: bytes,
     ) -> None:
-        api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
+        api.dependency_overrides[get_current_provider_office_ids] = lambda: frozenset(
             {TEST_USER_OFFICE_ID, "1A234B"}
         )
 

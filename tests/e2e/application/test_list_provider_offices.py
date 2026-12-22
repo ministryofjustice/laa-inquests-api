@@ -16,7 +16,7 @@ def test_200_list_provider_offices_returns_expected_response_shape(client):
     assert response.status_code == 200
     assert response.json() == [
         {
-            "officeCode": "0A123A",
+            "officeId": "0A123A",
             "address": {
                 "addressLine1": "1 Test Street",
                 "addressLine2": "",

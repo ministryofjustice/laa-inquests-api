@@ -26,14 +26,14 @@ class DeleteCoronersLetterUseCase:
         self.sds_port = sds_port
 
     def execute(
-        self, coroners_letter_id: uuid.UUID, user_office_codes: frozenset[str]
+        self, coroners_letter_id: uuid.UUID, user_office_ids: frozenset[str]
     ) -> None:
         coroners_letter = self.get_coroners_letter_port.get_coroners_letter_by_id(
             coroners_letter_id
         )
         if (
             coroners_letter is None
-            or not is_office_authorised(coroners_letter.office_id, user_office_codes)
+            or not is_office_authorised(coroners_letter.office_id, user_office_ids)
             or coroners_letter.is_submitted
         ):
             logger.error(

@@ -14,7 +14,7 @@ from app.use_cases.exceptions import ApplicationNotFoundError
 from app.use_cases.list_application_claims import ListApplicationClaimsUseCase
 from tests.factories import build_claim, build_claim_decision
 
-PROVIDER = ProviderCaller(office_codes=frozenset({"0U651L"}))
+PROVIDER = ProviderCaller(office_ids=frozenset({"0U651L"}))
 
 
 def _claim(claim_id: int, status: ClaimStatus) -> Claim:
@@ -123,7 +123,7 @@ def test_claim_decision_status_is_none_when_no_decision_exists():
     assert result[0].claim_decision_status is None
 
 
-def test_raises_application_not_found_when_application_office_id_not_in_providers_office_codes():
+def test_raises_application_not_found_when_application_office_id_not_in_providers_office_ids():
     port = MagicMock(spec=GetClaimsForApplicationPort)
     lookup_port = MagicMock(spec=ApplicationLookupPort)
     application = MagicMock(application_id=1)

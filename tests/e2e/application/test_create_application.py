@@ -10,7 +10,7 @@ from app.models.application.index import Application
 from app.models.history.enums import ActorType, HistoryEventReference
 from app.models.history.index import HistoryEvent
 from app.routers.applications import get_provider_details_port
-from app.routers.dependencies.entra_auth import get_current_provider_office_codes
+from app.routers.dependencies.entra_auth import get_current_provider_office_ids
 from app.use_cases.exceptions import ProviderOfficeNotFoundError
 from tests.constants import TEST_USER_FIRM_CODE, TEST_USER_OFFICE_ID
 from tests.factories import create_coroners_letter
@@ -442,7 +442,7 @@ class TestCreateApplication:
             office_id="OTHER_OFFICE",
         )
 
-        api.dependency_overrides[get_current_provider_office_codes] = lambda: frozenset(
+        api.dependency_overrides[get_current_provider_office_ids] = lambda: frozenset(
             {TEST_USER_OFFICE_ID, "OTHER_OFFICE"}
         )
 
@@ -1490,11 +1490,11 @@ class TestCreateApplication:
     ):
         body = _make_request_body()
 
-        def get_current_provider_office_codes_override():
+        def get_current_provider_office_ids_override():
             return ["1"]
 
-        api.dependency_overrides[get_current_provider_office_codes] = (
-            get_current_provider_office_codes_override
+        api.dependency_overrides[get_current_provider_office_ids] = (
+            get_current_provider_office_ids_override
         )
 
         response = client.post(

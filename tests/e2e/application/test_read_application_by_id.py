@@ -203,7 +203,7 @@ def test_200_provider_details_included_on_application_response(
 
     provider = response.json()["provider"]
     assert provider["firmName"] == "Test Firm Name"
-    assert provider["accountNumber"] == TEST_USER_OFFICE_ID
+    assert provider["officeId"] == TEST_USER_OFFICE_ID
     assert provider["officeAddress"]["addressLine1"] == "Test Office Street"
     assert provider["officeAddress"]["townOrCity"] == "Test City"
     assert provider["officeAddress"]["postcode"] == "TE1 1ST"

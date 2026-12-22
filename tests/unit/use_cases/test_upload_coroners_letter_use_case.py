@@ -19,7 +19,7 @@ from app.use_cases.upload_coroners_letter import UploadCoronersLetterUseCase
 CORONERS_LETTER: bytes = b"test"
 FILE_NAME = "test_file.pdf"
 OFFICE_ID = "0U651L"
-USER_OFFICE_CODES = frozenset({OFFICE_ID})
+USER_OFFICE_IDS = frozenset({OFFICE_ID})
 
 sds_response_body = SDSUploadCoronersLetterResponse(
     sds_file_name="test_file.pdf", status="SUCCESS"
@@ -42,7 +42,7 @@ def test_execute_returns_coroners_letter_id_when_call_is_successful():
         coroners_letter=CORONERS_LETTER,
         file_name=FILE_NAME,
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     assert coroners_letter_id == expected_id
@@ -62,7 +62,7 @@ def test_execute_stores_coroners_letter_in_database():
         coroners_letter=CORONERS_LETTER,
         file_name=FILE_NAME,
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     upload_port.save_uploaded_coroners_letter.assert_called_once()
@@ -86,7 +86,7 @@ def test_execute_stores_coroners_letter_with_submitted_office_id():
         coroners_letter=CORONERS_LETTER,
         file_name=FILE_NAME,
         office_id=OFFICE_ID,
-        user_office_codes=USER_OFFICE_CODES,
+        user_office_ids=USER_OFFICE_IDS,
     )
 
     upload_port.save_uploaded_coroners_letter.assert_called_once()
@@ -117,7 +117,7 @@ def test_execute_raises_an_error_when_sds_fails():
             coroners_letter=CORONERS_LETTER,
             file_name=FILE_NAME,
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
 
@@ -137,7 +137,7 @@ def test_execute_raises_an_error_when_virus_check_fails():
             coroners_letter=CORONERS_LETTER,
             file_name=FILE_NAME,
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     port.save_coroners_letter.assert_not_called()
@@ -161,14 +161,14 @@ def test_execute_raises_an_error_when_virus_check_returns_server_error():
             coroners_letter=CORONERS_LETTER,
             file_name=FILE_NAME,
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     port.save_coroners_letter.assert_not_called()
     upload_port.save_uploaded_coroners_letter.assert_not_called()
 
 
-def test_execute_raises_an_error_when_office_id_is_not_in_user_office_codes():
+def test_execute_raises_an_error_when_office_id_is_not_in_user_office_ids():
     port = MagicMock(spec=SdsPort)
     upload_port = MagicMock(spec=UploadCoronersLetterPort)
 
@@ -182,7 +182,7 @@ def test_execute_raises_an_error_when_office_id_is_not_in_user_office_codes():
             coroners_letter=CORONERS_LETTER,
             file_name=FILE_NAME,
             office_id="1A234B",
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     port.virus_check_coroners_letter.assert_not_called()
@@ -205,7 +205,7 @@ def test_execute_rejects_invalid_file_name_before_any_side_effect(file_name):
             coroners_letter=CORONERS_LETTER,
             file_name=file_name,
             office_id=OFFICE_ID,
-            user_office_codes=USER_OFFICE_CODES,
+            user_office_ids=USER_OFFICE_IDS,
         )
 
     port.virus_check_coroners_letter.assert_not_called()

@@ -37,7 +37,7 @@ from tests.factories import (
     build_provider,
 )
 
-PROVIDER = ProviderCaller(office_codes=frozenset({"0U651L"}))
+PROVIDER = ProviderCaller(office_ids=frozenset({"0U651L"}))
 
 
 def _application(
@@ -341,7 +341,7 @@ class TestGetClaimNotFound:
 
 
 class TestGetClaimOfficeIdCheck:
-    def test_raises_application_not_found_when_application_office_id_not_in_providers_office_codes(
+    def test_raises_application_not_found_when_application_office_id_not_in_providers_office_ids(
         self,
     ):
         use_case = _build_use_case(

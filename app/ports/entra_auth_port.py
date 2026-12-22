@@ -10,7 +10,7 @@ class AuthenticatedUser:
     entra_object_id: str | None = None
     email_address: str | None = None
     app_roles: frozenset[str] = frozenset()
-    office_codes: frozenset[str] = frozenset()
+    office_ids: frozenset[str] = frozenset()
 
 
 class EntraAuthPort(Protocol):

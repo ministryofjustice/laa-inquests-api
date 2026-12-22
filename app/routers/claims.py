@@ -19,7 +19,7 @@ from app.auth.rbac import Permission, require_permission_from
 from app.domain.caller import Caller
 from app.logging_utils import build_log_extra
 from app.models.claim.index import ClaimApplicationResponse, UploadClaimEvidenceResponse
-from app.models.validated_types import ClaimReference, OfficeCode
+from app.models.validated_types import ClaimReference, OfficeId
 from app.ports.claim.delete_claim_evidence_port import DeleteClaimEvidencePort
 from app.ports.claim.get_claim_by_id_port import GetClaimByIdPort
 from app.ports.claim.get_claim_evidence_port import GetClaimEvidencePort
@@ -29,7 +29,7 @@ from app.routers.content_disposition import content_disposition
 from app.routers.dependencies import (
     get_caller,
     get_claim_db_adapter,
-    get_current_provider_office_codes,
+    get_current_provider_office_ids,
     get_sds_port,
 )
 from app.use_cases.delete_claim_evidence import DeleteClaimEvidenceUseCase
@@ -118,11 +118,11 @@ def get_retrieve_application_for_claim_use_case(
     dependencies=[Depends(require_permission_from(Permission.CLAIM_CREATE))],
 )
 async def upload_claim_evidence(
-    user_office_codes: Annotated[
-        frozenset[str], Depends(get_current_provider_office_codes)
+    user_office_ids: Annotated[
+        frozenset[str], Depends(get_current_provider_office_ids)
     ],
     office_id: Annotated[
-        OfficeCode,
+        OfficeId,
         Form(
             description="Office uploading the evidence; must be one of the user's office codes.",
         ),
@@ -143,7 +143,7 @@ async def upload_claim_evidence(
             contents,
             file_name,
             office_id,
-            user_office_codes,
+            user_office_ids,
         )
     except ProviderOfficeMismatchError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -307,14 +307,14 @@ def retrieve_application_for_claim(
 )
 def delete_claim_evidence(
     claim_evidence_id: uuid.UUID,
-    user_office_codes: Annotated[
-        frozenset[str], Depends(get_current_provider_office_codes)
+    user_office_ids: Annotated[
+        frozenset[str], Depends(get_current_provider_office_ids)
     ],
     use_case: DeleteClaimEvidenceUseCase = Depends(get_delete_claim_evidence_use_case),
     request: Request = None,
 ) -> Response:
     try:
-        use_case.execute(claim_evidence_id, user_office_codes)
+        use_case.execute(claim_evidence_id, user_office_ids)
     except ClaimEvidenceNotFoundError:
         logger.warning(
             "Claim evidence delete failed: not found",

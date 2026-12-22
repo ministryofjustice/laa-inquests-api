@@ -69,7 +69,7 @@ def test_execute_raises_not_found_when_claim_evidence_missing():
     delete_claim_evidence_port.delete_claim_evidence_by_id.assert_not_called()
 
 
-def test_execute_raises_not_found_when_office_id_not_in_user_office_codes():
+def test_execute_raises_not_found_when_office_id_not_in_user_office_ids():
     get_claim_evidence_port = MagicMock(spec=GetClaimEvidencePort)
     get_claim_evidence_port.get_claim_evidence_by_id.return_value = (
         _make_claim_evidence()
