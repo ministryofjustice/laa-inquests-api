@@ -271,6 +271,29 @@ def test_200_read_application_response_includes_coroners_letter_file_name(
     assert response.json()["coronersLetter"]["fileName"] == "test-document.pdf"
 
 
+def test_200_coroners_letter_id_in_application_response_can_be_used_to_retrieve_file(
+    client, seeded_application
+):
+    headers = {"Authorization": f"Bearer {Role.APPLICATIONS_CASEWORKER.value}"}
+    response = client.get(
+        f"/applications/{seeded_application.laa_reference}", headers=headers
+    )
+
+    assert response.status_code == 200
+    coroners_letter = response.json()["coronersLetter"]
+    assert coroners_letter["coronersLetterId"] == str(
+        seeded_application.coroners_letter_id
+    )
+    assert coroners_letter["fileName"]
+
+    letter_response = client.get(
+        f"/applications/coroners-letter/{coroners_letter['coronersLetterId']}",
+        headers=headers,
+    )
+    assert letter_response.status_code == 200
+    assert letter_response.content == b"file bytes"
+
+
 def test_200_potential_duplicate_applications_is_empty_when_no_duplicates_exist(
     client, seeded_application
 ):

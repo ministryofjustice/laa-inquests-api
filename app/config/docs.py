@@ -8,7 +8,7 @@ A valid access token is required to perform the below requests.
 Authorised caseworkers can:
 
 * Read all applications by sending a get request to **/applications/**.
-* Read a given application by sending a get request to **/applications/{laa_reference}**.
+* Read a given application by sending a get request to **/applications/{laa_reference}**. When present, **coronersLetter** includes **coronersLetterId** and **fileName**.
 * Read a coroner's letter by sending a get request to **/applications/coroners-letter/{coroners_letter_id}**. The legacy **/applications/{laa_reference}/coroners-letter** path remains available for backwards compatibility.
 * Read the claims associated with an application by sending a get request to **/applications/{laa_reference}/claims**. Filter by assessment status with the **assessed** query parameter (true returns claims that are not submitted, false returns submitted claims).
 * Read a single claim for an application by sending a get request to **/applications/{laa_reference}/claims/{claim_id}**. The claim evidence and cost template file include their size in bytes where it is known, and the claim decision includes the assessed profit cost and disbursement amounts where they exist.
