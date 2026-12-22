@@ -12,6 +12,26 @@
             margin: 5mm 15mm;
         }
 
+        @page faq {
+            margin: 10mm 15mm;
+            @top-center {
+                content: "OFFICIAL FOR PUBLIC RELEASE";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            @bottom-center {
+                content: "OFFICIAL FOR PUBLIC RELEASE";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+        }
+
+        .faq-content {
+            page: faq;
+        }
+
         /* Override font-family to use Arial consistently for PDF generation since GDS Transport fonts are not available */
         * {
             font-family: Arial, sans-serif !important;

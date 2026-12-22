@@ -12,6 +12,27 @@
             margin: 5mm 15mm;
         }
 
+        @page certificate {
+            margin: 10mm 15mm;
+            @top-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            @bottom-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+        }
+
+        .govuk-skip-link,
+        .govuk-width-container {
+            page: certificate;
+        }
+
         /* Override font-family to use Arial consistently for PDF generation since GDS Transport fonts are not available */
         * {
             font-family: Arial, sans-serif !important;

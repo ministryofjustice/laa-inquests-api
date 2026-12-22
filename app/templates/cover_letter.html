@@ -26,7 +26,24 @@
             line-height: 1.2;
         }
 
+        @page cover-letter {
+            margin: 10mm 15mm;
+            @top-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            @bottom-center {
+                content: "OFFICIAL";
+                font-family: Arial, sans-serif;
+                font-size: 12px;
+                font-weight: bold;
+            }
+        }
+
         .page {
+            page: cover-letter;
             position: relative;
             width: 100%;
             min-height: 297mm;
@@ -92,7 +109,7 @@
 
         .address-window {
             display: block;
-            margin-top: 8mm; /* 9.5mm minus the line height padding of 1.5mm */
+            margin-top: 3mm; /* 9.5mm minus the line height padding of 1.5mm, minus the extra 5mm top page margin */
             margin-bottom: 33mm;
             margin-left: 9.6mm;
             max-height: 26.8mm;
@@ -101,10 +118,6 @@
 
         .body-text{
             margin-bottom: 5mm;
-        }
-
-        .write-to-address {
-            display: block;
         }
 
         .write-to-address-header {
@@ -162,40 +175,37 @@
 
     <div class="header govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
-            <p class="body-text"><strong>Certificate number:</strong> {{ laa_reference }}</p>
+            <p class="body-text"><strong>We've granted your legal aid application</strong></p>
 
             <p class="body-text">Dear {{ client_name }},</p>
 
             <p class="body-text">
-                We issued your legal aid certificate on {{ date_created.strftime("%d %B %Y") }} and a copy is included with this letter.
+                Your application has been granted and a legal aid certificate has been issued.
             </p>
 
             <p class="body-text">
-                There is also a frequently asked questions (FAQs) document included.
+                A copy of the certificate is enclosed with this letter, along with some frequently asked questions.
             </p>
+
+            <p class="body-text">Here are the details of the legal aid certificate:</p>
+
+            <div class="body-text">
+                <p>Client name: {{ client_name }}</p>
+                <p>Legal aid certificate reference: {{ laa_reference }}</p>
+                <p>Certificate effective date: {{ date_created.strftime("%d %B %Y") }}</p>
+            </div>
 
             <p class="body-text"><strong>Contact us</strong></p>
             <p class="body-text">If you have any questions, you can:</p>
 
             <div class="body-text">
-                <p>
-                    Telephone: {{ LAA_CONTACT_PHONE_NUMBER }}
-                </p>
-                <p>
-                    <span class="write-to-address">
-                    Write to:<br>
-                    {{ LAA_CONTACT_ADDRESS | replace("\n", "<br>") | safe }}
-                    </span>
-                </p>
-                <p>
-                    E-mail: {{ LAA_CONTACT_EMAIL_ADDRESS }}
-                </p>
+                <p>Phone: {{ LAA_CONTACT_PHONE_NUMBER }}</p>
+                <p>Email: {{ LAA_CONTACT_EMAIL_ADDRESS }}</p>
             </div>
 
             <div class="signature-block">
-                <p>Yours sincerely,</p>
-                <p>{{ LAA_TEAM_NAME }}</p>
-                <p>On behalf of Director of Legal Aid Casework</p>
+                <p class="body-text">Yours faithfully,</p>
+                <p class="body-text">{{ LAA_TEAM_NAME }}</p>
             </div>
         </div>
     </div>
