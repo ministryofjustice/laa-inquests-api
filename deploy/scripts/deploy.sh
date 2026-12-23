@@ -27,8 +27,7 @@ deploy_branch() {
                 --set-string ingress.allowlist="${ALLOW_LIST//,/\\,}" \
                 --set image.repository="$REGISTRY/$REPOSITORY" \
                 --set image.tag="$IMAGE_TAG" \
-                --set env.AWS_SECRETS_GOV_NOTIFY_API_KEY="gov-notify-api-key-$ENVIRONMENT" \
-                --set env.AWS_SECRETS_GOV_NOTIFY_CALLBACK_BEARER_TOKEN="gov-notify-callback-bearer-token-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_GOV_NOTIFY_CONFIG="gov-notify-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_GOV_NOTIFY_TEMPLATE_IDS="gov-notify-template-ids-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_INQUESTS_API_ENTRA_CONFIG="entra-api-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_SDS_CONFIG="sds-config-$ENVIRONMENT" \
@@ -62,8 +61,7 @@ deploy_main() {
                 --set ingress.hosts[0].host="$RELEASE_HOST" \
                 --set env.DEPARTMENT_NAME="$DEPARTMENT_NAME" \
                 --set env.DEPARTMENT_URL="$DEPARTMENT_URL" \
-                --set env.AWS_SECRETS_GOV_NOTIFY_API_KEY="gov-notify-api-key-$ENVIRONMENT" \
-                --set env.AWS_SECRETS_GOV_NOTIFY_CALLBACK_BEARER_TOKEN="gov-notify-callback-bearer-token-$ENVIRONMENT" \
+                --set env.AWS_SECRETS_GOV_NOTIFY_CONFIG="gov-notify-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_GOV_NOTIFY_TEMPLATE_IDS="gov-notify-template-ids-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_INQUESTS_API_ENTRA_CONFIG="entra-api-config-$ENVIRONMENT" \
                 --set env.AWS_SECRETS_SDS_CONFIG="sds-config-$ENVIRONMENT" \
