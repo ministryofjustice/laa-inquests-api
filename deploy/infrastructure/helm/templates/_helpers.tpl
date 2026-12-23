@@ -89,8 +89,13 @@ Secret-backed environment variables shared by the app container and cronjobs.
 - name: GOV_NOTIFY_API_KEY
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.env.AWS_SECRETS_GOV_NOTIFY_API_KEY }}
+      name: {{ .Values.env.AWS_SECRETS_GOV_NOTIFY_CONFIG }}
       key: GOV_NOTIFY_API_KEY
+- name: GOV_NOTIFY_CALLBACK_BEARER_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.env.AWS_SECRETS_GOV_NOTIFY_CONFIG }}
+      key: GOV_NOTIFY_CALLBACK_BEARER_TOKEN
 - name: GOV_NOTIFY_APPLICATION_SUBMIT_TEMPLATE_ID
   valueFrom:
     secretKeyRef:
@@ -131,11 +136,6 @@ Secret-backed environment variables shared by the app container and cronjobs.
     secretKeyRef:
       name: {{ .Values.env.AWS_SECRETS_GOV_NOTIFY_TEMPLATE_IDS }}
       key: GOV_NOTIFY_POA_CLAIM_AUTO_APPROVE_TEMPLATE_ID
-- name: GOV_NOTIFY_CALLBACK_BEARER_TOKEN
-  valueFrom:
-    secretKeyRef:
-      name: {{ .Values.env.AWS_SECRETS_GOV_NOTIFY_CALLBACK_BEARER_TOKEN }}
-      key: GOV_NOTIFY_CALLBACK_BEARER_TOKEN
 - name: SDS_BASE_URL
   valueFrom:
     secretKeyRef:
