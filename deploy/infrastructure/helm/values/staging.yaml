@@ -63,6 +63,10 @@ ingress:
       SecRuleEngine On
       SecDefaultAction "phase:2,pass,log,tag:github_team=laa-inquests"
       SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:tx.allowed_methods=GET HEAD POST OPTIONS PATCH DELETE"
+  redirects:
+    - path: /.well-known/security.txt
+      pathType: Exact
+      target: https://raw.githubusercontent.com/ministryofjustice/security-guidance/main/contact/vulnerability-disclosure-security.txt
 
 resources:
   limits:
